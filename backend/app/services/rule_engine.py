@@ -1,4 +1,5 @@
 """Small deterministic rule-engine foundation. Only verified rules may be evaluated."""
+from __future__ import annotations
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
@@ -14,7 +15,7 @@ class Condition(BaseModel):
 
 class RuleGroup(BaseModel):
     logic: Literal["ALL", "ANY"]
-    items: list[Condition | "RuleGroup"] = Field(default_factory=list)
+    items: list[Condition | RuleGroup] = Field(default_factory=list)
 
 class SchemeRules(BaseModel):
     scheme_id: str
