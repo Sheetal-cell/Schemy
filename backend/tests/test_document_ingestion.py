@@ -146,3 +146,24 @@ def test_structure_aware_chunking_preserves_hindi_headings():
     )
     assert chunks[0]["section_title"] == "पात्रता मानदंड"
     assert "पात्रता मानदंड" in chunks[0]["text"]
+def test_roman_list_items_are_not_detected_as_headings():
+    examples = [
+        "i. Institutions of National Importance;",
+        "iii. Deemed Universities;",
+        "Iv. All Private Universities recognized by State/Centre;",
+        "Vi. Recognized schools/colleges for Classes XI and class XII;",
+        "Vil. Diploma granting Institutions as recognized by State/UT Governments;",
+    ]
+
+    for line in examples:
+        assert ingestion._heading_level(line) is None
+
+
+def test_uppercase_roman_heading_is_detected():
+    assert ingestion._heading_level("I. DEFINITIONS") == 1
+
+
+def test_uppercase_roman_list_item_is_not_detected():
+    assert ingestion._heading_level(
+        "I. All Private Universities recognized by State/Centre;"
+    ) is None

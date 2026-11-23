@@ -14,17 +14,32 @@ from typing import Any
 
 import pymupdf
 
-_NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*|[IVXLCDM]+)[.)]?\s+\S")
+_NUMBERED_HEADING = re.compile(
+    r"^\s*(\d+(?:\.\d+)*)[.)]?\s+\S"
+)
+_ROMAN_HEADING = re.compile(
+    r"^\s*([IVXLCDM]+)[.)]?\s+(.+)$"
+)
 _KEYWORD_HEADING = re.compile(
     r"^\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
-    r"à¤…à¤§à¥à¤¯à¤¾à¤¯|à¤–à¤‚à¤¡|à¤…à¤¨à¥à¤¸à¥‚à¤šà¥€|à¤ªà¤°à¤¿à¤¶à¤¿à¤·à¥à¤Ÿ)\b",
+    r"\u0905\u0927\u094d\u092f\u093e\u092f|"
+    r"\u0916\u0902\u0921|"
+    r"\u0905\u0928\u0941\u0938\u0942\u091a\u0940|"
+   r"\u092a\u0930\u093f\u0936\u093f\u0937\u094d\u091f)(?=\s|$)",
     re.I,
 )
 _KNOWN_HEADING = re.compile(
     r"^\s*(?:eligibility(?: criteria)?|income limit|scholarship amount|"
     r"selection process|application process|documents required|"
-    r"à¤ªà¤¾à¤¤à¥à¤°à¤¤à¤¾(?: à¤®à¤¾à¤¨à¤¦à¤‚à¤¡)?|à¤†à¤¯ à¤¸à¥€à¤®à¤¾|à¤›à¤¾à¤¤à¥à¤°à¤µà¥ƒà¤¤à¥à¤¤à¤¿ à¤°à¤¾à¤¶à¤¿|à¤šà¤¯à¤¨ à¤ªà¥à¤°à¤•à¥à¤°à¤¿à¤¯à¤¾|"
-    r"à¤†à¤µà¥‡à¤¦à¤¨ à¤ªà¥à¤°à¤•à¥à¤°à¤¿à¤¯à¤¾|à¤†à¤µà¤¶à¥à¤¯à¤• à¤¦à¤¸à¥à¤¤à¤¾à¤µà¥‡à¤œ)\s*:?\s*$",
+    r"\u092a\u093e\u0924\u094d\u0930\u0924\u093e"
+    r"(?: \u092e\u093e\u0928\u0926\u0902\u0921)?|"
+    r"\u0906\u092f \u0938\u0940\u092e\u093e|"
+    r"\u091b\u093e\u0924\u094d\u0930\u0935\u0943\u0924\u094d\u0924\u093f "
+    r"\u0930\u093e\u0936\u093f|"
+    r"\u091a\u092f\u0928 \u092a\u094d\u0930\u0915\u094d\u0930\u093f\u092f\u093e|"
+    r"\u0906\u0935\u0947\u0926\u0928 \u092a\u094d\u0930\u0915\u094d\u0930\u093f\u092f\u093e|"
+    r"\u0906\u0935\u0936\u094d\u092f\u0915 \u0926\u0938\u094d\u0924\u093e\u0935\u0947\u091c"
+    r")\s*:?\s*$",
     re.I,
 )
 
@@ -44,8 +59,14 @@ def _heading_level(line: str) -> int | None:
         return None
     numbered = _NUMBERED_HEADING.match(candidate)
     if numbered:
-        number = numbered.group(1)
-        return number.count(".") + 1 if number[0].isdigit() else 1
+        
+        return numbered.group(1).count(".") + 1
+    roman = _ROMAN_HEADING.match(candidate)
+    if roman:
+        title = roman.group(2)
+        letters = [char for char in title if char.isalpha()]
+        if letters and all(char.isupper() for char in letters):
+            return 1
     if _KEYWORD_HEADING.match(candidate) or _KNOWN_HEADING.match(candidate):
         return 1
     letters = [char for char in candidate if char.isalpha()]
