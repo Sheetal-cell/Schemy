@@ -1,4 +1,4 @@
-# SchemeGuide
+﻿# SchemeGuide
 
 A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
 
@@ -70,7 +70,7 @@ cd SchemeGuide
 code .
 ```
 
-If `code .` is not recognized, open VS Code manually and select **File → Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update it before starting work:
+If `code .` is not recognized, open VS Code manually and select **File â†’ Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update it before starting work:
 
 ```powershell
 git pull origin main
@@ -347,3 +347,50 @@ docker compose -f infra/docker-compose.yml down -v
 - End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
 
 The setup instructions prepare the local development environment and run the current scaffold/ingestion pipeline. They do **not** imply that the complete scholarship assistant is already operational.
+
+
+
+---
+
+## Shared Model Infrastructure
+
+SchemeGuide uses a separate shared model service for embedding generation and document reranking. Backend teammates should call this service through HTTP instead of installing or loading transformer models locally.
+
+### Pinned models
+
+The canonical model configuration is `configs/models.json`.
+
+| Component | Model | Revision |
+|---|---|---|
+| Embedding | `intfloat/multilingual-e5-small` | `614241f622f53c4eeff9890bdc4f31cfecc418b3` |
+| Reranker | `BAAI/bge-reranker-v2-m3` | `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e` |
+
+The embedding dimension is 384. Query and passage prefixes, sequence limits, normalization, and model revisions are defined in the same configuration file. Do not independently change these values on individual machines.
+
+### Prerequisites
+
+- Python 3.11
+- Docker Desktop with the Docker engine running
+- Git
+- PowerShell on Windows
+
+### Initial environment setup
+
+From the repository root:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item model-service/.env.example model-service/.env
+Set the same `MODEL_SERVICE_API_KEY` in both `.env` files. Replace the example value with a long, random development secret. Never commit either actual `.env` file.
+
+For local API-contract testing, set this in `model-service/.env`:
+
+```dotenv
+FAKE_MODELS=1
+### Initial environment setup
+
+From the repository root, create local environment files:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item model-service/.env.example model-service/.env
