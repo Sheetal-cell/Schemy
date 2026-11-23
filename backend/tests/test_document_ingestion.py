@@ -5,10 +5,10 @@ import pymupdf
 import app.services.document_ingestion as ingestion
 from app.services.document_ingestion import (
     build_document_records,
+    chunk_page_sections,
     chunk_page_text,
     extract_pdf_pages,
     normalize_text,
-    chunk_page_sections,
 )
 
 

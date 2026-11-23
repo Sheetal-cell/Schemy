@@ -1,4 +1,4 @@
-"""Page-aware PDF extraction, OCR, and structure-aware chunking.
+﻿"""Page-aware PDF extraction, OCR, and structure-aware chunking.
 
 OCR is attempted only for pages without a usable text layer. Extracted text is
 retrieval evidence, never an automatically verified eligibility ruleset.
@@ -14,18 +14,17 @@ from typing import Any
 
 import pymupdf
 
-
 _NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*|[IVXLCDM]+)[.)]?\s+\S")
 _KEYWORD_HEADING = re.compile(
     r"^\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
-    r"अध्याय|खंड|अनुसूची|परिशिष्ट)\b",
+    r"à¤…à¤§à¥à¤¯à¤¾à¤¯|à¤–à¤‚à¤¡|à¤…à¤¨à¥à¤¸à¥‚à¤šà¥€|à¤ªà¤°à¤¿à¤¶à¤¿à¤·à¥à¤Ÿ)\b",
     re.I,
 )
 _KNOWN_HEADING = re.compile(
     r"^\s*(?:eligibility(?: criteria)?|income limit|scholarship amount|"
     r"selection process|application process|documents required|"
-    r"पात्रता(?: मानदंड)?|आय सीमा|छात्रवृत्ति राशि|चयन प्रक्रिया|"
-    r"आवेदन प्रक्रिया|आवश्यक दस्तावेज)\s*:?\s*$",
+    r"à¤ªà¤¾à¤¤à¥à¤°à¤¤à¤¾(?: à¤®à¤¾à¤¨à¤¦à¤‚à¤¡)?|à¤†à¤¯ à¤¸à¥€à¤®à¤¾|à¤›à¤¾à¤¤à¥à¤°à¤µà¥ƒà¤¤à¥à¤¤à¤¿ à¤°à¤¾à¤¶à¤¿|à¤šà¤¯à¤¨ à¤ªà¥à¤°à¤•à¥à¤°à¤¿à¤¯à¤¾|"
+    r"à¤†à¤µà¥‡à¤¦à¤¨ à¤ªà¥à¤°à¤•à¥à¤°à¤¿à¤¯à¤¾|à¤†à¤µà¤¶à¥à¤¯à¤• à¤¦à¤¸à¥à¤¤à¤¾à¤µà¥‡à¤œ)\s*:?\s*$",
     re.I,
 )
 
