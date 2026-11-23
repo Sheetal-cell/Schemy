@@ -352,45 +352,61 @@ The setup instructions prepare the local development environment and run the cur
 
 ---
 
-## Shared Model Infrastructure
+## Track A: one index builder, verified PostgreSQL snapshots
 
-SchemeGuide uses a separate shared model service for embedding generation and document reranking. Backend teammates should call this service through HTTP instead of installing or loading transformer models locally.
+Track A is the canonical team workflow for the retrieval index. One designated builder machine extracts the PDFs, creates the 384-dimensional passage embeddings with the exact pinned model revision, writes the chunks and vectors into PostgreSQL/pgvector, and exports a portable PostgreSQL custom-format dump. Teammates restore that dump instead of rebuilding embeddings.
 
-### Pinned models
+## Non-negotiable compatibility
 
-The canonical model configuration is `configs/models.json`.
+The canonical model manifest is `configs/models.json`. The index builder refuses a model-service health response that differs from it, refuses `FAKE_MODELS=1`, and stores the embedding model ID and revision with every row. Export and import scripts validate model metadata, fake-vector status, row count and SHA-256. A dump built with another model revision must not be used with this checkout.
 
-| Component | Model | Revision |
-|---|---|---|
-| Embedding | `intfloat/multilingual-e5-small` | `614241f622f53c4eeff9890bdc4f31cfecc418b3` |
-| Reranker | `BAAI/bge-reranker-v2-m3` | `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e` |
+The embedding model is `intfloat/multilingual-e5-small`, revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`, dimension 384. The reranker is `BAAI/bge-reranker-v2-m3`, revision `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`.
 
-The embedding dimension is 384. Query and passage prefixes, sequence limits, normalization, and model revisions are defined in the same configuration file. Do not independently change these values on individual machines.
+## Builder machine
 
-### Prerequisites
+1. Check out `chore/shared-model-infrastructure` and install backend dependencies in the Python 3.11 backend virtual environment.
+2. Start PostgreSQL:
+   ```powershell
+   docker compose -f infra/docker-compose.yml up -d db
+   ```
+3. Start the shared model service with real model weights and `FAKE_MODELS=0`. Set the same strong `MODEL_SERVICE_API_KEY` in the root `.env` and `model-service/.env`. Do not commit or share the key in chat.
+4. Put the reviewed source PDFs in `data/raw/`, following `data/sources.json`, then extract:
+   ```powershell
+   python scripts/extract_scheme_pdfs.py --ocr
+   ```
+5. Build the vector index:
+   ```powershell
+   python scripts/build_index.py
+   ```
+6. Export the database snapshot:
+   ```powershell
+   .\scripts\export_index.ps1
+   ```
+7. Distribute both files in `data/index-export/` through an approved private team file channel:
+   - `schemeguide.dump`
+   - `manifest.json`
 
-- Python 3.11
-- Docker Desktop with the Docker engine running
-- Git
-- PowerShell on Windows
+The dump may contain source-document text. Keep it private and do not commit it to Git.
 
-### Initial environment setup
+## Teammate restore
 
-From the repository root:
+Each teammate checks out the same branch/revision, starts a fresh local database, copies the dump and manifest into the same directory, then runs:
 
 ```powershell
-Copy-Item .env.example .env
-Copy-Item model-service/.env.example model-service/.env
-Set the same `MODEL_SERVICE_API_KEY` in both `.env` files. Replace the example value with a long, random development secret. Never commit either actual `.env` file.
+docker compose -f infra/docker-compose.yml up -d db
+.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+```
 
-For local API-contract testing, set this in `model-service/.env`:
+The import script checks the checksum and exact model revisions before restore, then checks the restored row count and metadata. Restore replaces matching database objects; back up any local database data first.
 
-```dotenv
-FAKE_MODELS=1
-### Initial environment setup
+## Important: query-time embeddings
 
-From the repository root, create local environment files:
+A PostgreSQL dump contains the already-created passage vectors. It does **not** remove the need to embed a new user query. When semantic retrieval is connected to the backend, each teammate must send query text to the same pinned embedding model/revision, either through the designated builder machine's reachable model-service endpoint or another centrally hosted inference endpoint. Do not generate query vectors with a different model or revision. The reranker must also use the pinned revision.
 
-```powershell
-Copy-Item .env.example .env
-Copy-Item model-service/.env.example model-service/.env
+## Hugging Face Free hosting limitation
+
+A free Hugging Face account cannot create a compute-backed Docker or Gradio Space under the current Spaces documentation; those require PRO/Team/Enterprise. Static Spaces are free but cannot run this FastAPI model service. The default CPU Basic hardware is 2 vCPU/16 GB RAM/50 GB non-persistent disk and sleeps after inactivity; it is not an always-on inference service. Therefore Track A does not depend on HF hosting. If the team later chooses a Docker Space, the account owner must upgrade to an eligible plan and configure the Space secrets. See the [Spaces overview](https://huggingface.co/docs/hub/spaces-overview) and [Space management guide](https://huggingface.co/docs/huggingface_hub/guides/manage-spaces).
+
+## Offline CI
+
+GitHub Actions runs backend tests and model-service API-contract tests with `FAKE_MODELS=1`. These tests deliberately do not download transformer weights and do not validate semantic retrieval quality. Only the builder's real-model index build creates distributable vectors.
