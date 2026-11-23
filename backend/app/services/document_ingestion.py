@@ -1,4 +1,4 @@
-"""Page-aware extraction, optional OCR, and chunking for official scheme PDFs.
+"""Page-aware PDF extraction, OCR, and structure-aware chunking.
 
 OCR is attempted only for pages without a usable text layer. Extracted text is
 retrieval evidence, never an automatically verified eligibility ruleset.
@@ -15,12 +15,47 @@ from typing import Any
 import pymupdf
 
 
+_NUMBERED_HEADING = re.compile(r"^\\s*(\\d+(?:\\.\\d+)*|[IVXLCDM]+)[.)]?\\s+\\S", re.I)
+_KEYWORD_HEADING = re.compile(
+    r"^\\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
+    r"अध्याय|खंड|अनुसूची|परिशिष्ट)\\b",
+    re.I,
+)
+_KNOWN_HEADING = re.compile(
+    r"^\\s*(?:eligibility(?: criteria)?|income limit|scholarship amount|"
+    r"selection process|application process|documents required|"
+    r"पात्रता(?: मानदंड)?|आय सीमा|छात्रवृत्ति राशि|चयन प्रक्रिया|"
+    r"आवेदन प्रक्रिया|आवश्यक दस्तावेज)\\s*:?\\s*$",
+    re.I,
+)
+
+
 def normalize_text(value: str) -> str:
     """Normalize whitespace without deleting meaningful punctuation or Hindi text."""
-    value = value.replace("\u00ad", "")
-    value = re.sub(r"[ \t]+", " ", value)
-    value = re.sub(r"\n{3,}", "\n\n", value)
+    value = value.replace("\\u00ad", "")
+    value = re.sub(r"[ \\t]+", " ", value)
+    value = re.sub(r"\\n{3,}", "\\n\\n", value)
     return value.strip()
+
+
+def _heading_level(line: str) -> int | None:
+    """Return a conservative heading depth; avoid classifying ordinary sentences."""
+    candidate = line.strip()
+    if not candidate or len(candidate) > 120:
+        return None
+    numbered = _NUMBERED_HEADING.match(candidate)
+    if numbered:
+        number = numbered.group(1)
+        return number.count(".") + 1 if number[0].isdigit() else 1
+    if _KEYWORD_HEADING.match(candidate) or _KNOWN_HEADING.match(candidate):
+        return 1
+    letters = [char for char in candidate if char.isalpha()]
+    if 5 <= len(candidate) <= 90 and len(letters) >= 4:
+        # Many government PDFs print section titles in uppercase. Restrict this
+        # heuristic to short, punctuation-light lines to avoid prose false positives.
+        if sum(char.isupper() for char in letters) / len(letters) >= 0.85 and not re.search(r"[.!?;]", candidate):
+            return 1
+    return None
 
 
 def chunk_page_text(
@@ -32,7 +67,7 @@ def chunk_page_text(
     text = normalize_text(text)
     if not text:
         return []
-    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    paragraphs = [part.strip() for part in re.split(r"\\n\\s*\\n", text) if part.strip()]
     chunks: list[str] = []
     current = ""
 
@@ -51,15 +86,78 @@ def chunk_page_text(
                 cut = chunk_size
             emit(paragraph[:cut])
             paragraph = paragraph[max(cut - overlap, 0):].lstrip()
-        candidate = f"{current}\n\n{paragraph}" if current else paragraph
+        candidate = f"{current}\\n\\n{paragraph}" if current else paragraph
         if len(candidate) <= chunk_size:
             current = candidate
         else:
             emit(current)
             tail = current[-overlap:] if overlap else ""
-            current = f"{tail}\n{paragraph}".strip() if tail else paragraph
+            current = f"{tail}\\n{paragraph}".strip() if tail else paragraph
     emit(current)
     return chunks
+
+
+def chunk_page_sections(
+    text: str, *, chunk_size: int = 1200, overlap: int = 180
+) -> list[dict[str, Any]]:
+    """Chunk one page while retaining detected section hierarchy.
+
+    Section detection is deliberately conservative. When no heading is detected,
+    content remains in a single unsectioned block. Page boundaries are enforced by
+    the caller, so a section can never cause chunks to cross PDF pages.
+    """
+    normalized = normalize_text(text)
+    if not normalized:
+        return []
+
+    lines = [line.strip() for line in normalized.splitlines()]
+    section_stack: list[tuple[int, str]] = []
+    segments: list[dict[str, Any]] = []
+    body: list[str] = []
+    active_path: list[str] = []
+    active_title: str | None = None
+    section_index = 0
+
+    def flush_body() -> None:
+        nonlocal body
+        content = "\\n".join(line for line in body if line).strip()
+        if content:
+            segments.append({
+                "text": content,
+                "section_path": list(active_path),
+                "section_title": active_title,
+                "section_index": section_index,
+            })
+        body = []
+
+    for line in lines:
+        level = _heading_level(line)
+        if level is not None:
+            flush_body()
+            section_index += 1
+            while section_stack and section_stack[-1][0] >= level:
+                section_stack.pop()
+            section_stack.append((level, line))
+            active_path = [title for _, title in section_stack]
+            active_title = line
+            # Keep the heading in the evidence text as well as in metadata.
+            body.append(line)
+        else:
+            body.append(line)
+    flush_body()
+
+    # If no heading was detected, the section metadata remains explicitly empty.
+    result: list[dict[str, Any]] = []
+    for segment in segments:
+        for part_index, chunk in enumerate(
+            chunk_page_text(segment["text"], chunk_size=chunk_size, overlap=overlap), start=1
+        ):
+            result.append({
+                **segment,
+                "text": chunk,
+                "part_index": part_index,
+            })
+    return result
 
 
 def _run_ocr(
@@ -158,7 +256,7 @@ def build_document_records(
         if page["is_text_empty"]:
             empty_pages.append(page["page_number"])
             continue
-        page_chunks = chunk_page_text(
+        page_chunks = chunk_page_sections(
             page["text"], chunk_size=chunk_size, overlap=overlap
         )
         for chunk_index, chunk in enumerate(page_chunks, start=1):
@@ -175,10 +273,13 @@ def build_document_records(
                 "file_sha256": digest,
                 "page_number": page["page_number"],
                 "chunk_index": chunk_index,
+                "section_index": chunk["section_index"],
+                "section_title": chunk["section_title"],
+                "section_path": chunk["section_path"],
                 "extraction_method": page["extraction_method"],
                 "ocr_languages": pdf_info["ocr_languages"] if page["extraction_method"] == "ocr" else None,
-                "text": chunk,
-                "char_count": len(chunk),
+                "text": chunk["text"],
+                "char_count": len(chunk["text"]),
             })
     report = {
         "source_id": source["id"],
@@ -187,6 +288,7 @@ def build_document_records(
         **pdf_info,
         "pages_with_no_extractable_text": empty_pages,
         "extracted_chunk_count": len(records),
+        "sectioned_chunk_count": sum(bool(record["section_path"]) for record in records),
         "needs_ocr_review": bool(empty_pages or pdf_info["ocr_errors"]),
         "review_status": source.get("status", "review_required"),
     }
@@ -244,11 +346,11 @@ def ingest_manifest(
                 "review_status": source.get("status", "review_required"),
             })
     chunks_path = output_dir / "chunks.jsonl"
-    with chunks_path.open("w", encoding="utf-8", newline="\n") as handle:
+    with chunks_path.open("w", encoding="utf-8", newline="\\n") as handle:
         for record in all_records:
-            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
     report_payload = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "chunk_count": len(all_records),
         "processed_document_count": sum("error" not in item for item in reports),
         "missing_files": missing,
@@ -260,7 +362,7 @@ def ingest_manifest(
         ),
     }
     (output_dir / "ingestion_report.json").write_text(
-        json.dumps(report_payload, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(report_payload, ensure_ascii=False, indent=2) + "\\n",
         encoding="utf-8",
     )
     return report_payload

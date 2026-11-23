@@ -93,3 +93,42 @@ def test_chunking_rejects_invalid_overlap():
     except ValueError:
         return
     raise AssertionError("Expected invalid overlap to raise ValueError")
+
+from app.services.document_ingestion import chunk_page_sections
+
+
+def test_structure_aware_chunking_tracks_numbered_sections():
+    text = (
+        "1. Eligibility Criteria\\nApplicants must be enrolled in a recognized institution.\\n"
+        "1.1 Income Limit\\nAnnual family income must not exceed the prescribed limit.\\n"
+        "2. Scholarship Amount\\nThe amount depends on the course level."
+    )
+    chunks = chunk_page_sections(text, chunk_size=500, overlap=40)
+    assert len(chunks) == 3
+    assert chunks[0]["section_path"] == ["1. Eligibility Criteria"]
+    assert chunks[1]["section_path"] == [
+        "1. Eligibility Criteria", "1.1 Income Limit"
+    ]
+    assert chunks[2]["section_path"] == ["2. Scholarship Amount"]
+    assert "Income Limit" in chunks[1]["text"]
+
+
+def test_structure_aware_chunking_keeps_unheaded_text_unsectioned():
+    chunks = chunk_page_sections(
+        "Students must submit the application before the deadline.",
+        chunk_size=500,
+        overlap=40,
+    )
+    assert len(chunks) == 1
+    assert chunks[0]["section_path"] == []
+    assert chunks[0]["section_title"] is None
+
+
+def test_structure_aware_chunking_preserves_hindi_headings():
+    chunks = chunk_page_sections(
+        "पात्रता मानदंड\\nआवेदक मान्यता प्राप्त संस्थान में अध्ययनरत होना चाहिए।",
+        chunk_size=500,
+        overlap=40,
+    )
+    assert chunks[0]["section_title"] == "पात्रता मानदंड"
+    assert "पात्रता मानदंड" in chunks[0]["text"]
