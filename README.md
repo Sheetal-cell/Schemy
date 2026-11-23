@@ -1,34 +1,50 @@
 # SchemeGuide
 
-A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide retrieves evidence from official scheme PDFs, evaluates eligibility using **verified deterministic rules**, and uses an LLM only to extract/explain information. Every factual claim should be traceable to a source page.
+A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
 
-## Architecture
+> **Development status (23 November 2026):** The repository scaffold and page-aware PDF ingestion pipeline, including optional Hindi/English OCR, are implemented. Hybrid retrieval, verified eligibility rules, complete API workflows and the user-facing scholarship assistant are still under development. See [Current implementation status](#current-implementation-status).
 
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next.
-- **Backend:** Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, pytest.
-- **Database:** PostgreSQL 16 + pgvector (Docker).
-- **Local LLM:** Ollama behind an `LLMClient` interface.
-- **Retrieval (planned):** BM25 + vector search + Reciprocal Rank Fusion (RRF), followed by reranking.
-- **Evaluation (planned):** retrieval, extraction, verdict, refusal, injection, latency and cost metrics.
+## Architecture and technology
+
+| Layer | Technology | Role / status |
+|---|---|---|
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next | UI scaffold |
+| Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | API scaffold |
+| Database | PostgreSQL 16 + pgvector (Docker) | Configured; retrieval integration pending |
+| Local LLM | Qwen2.5:7B via Ollama | Selected for extraction/explanation; integration pending |
+| Embeddings | `intfloat/multilingual-e5-small` (384 dimensions) | Selected for Hindi/English semantic retrieval |
+| Reranker | `BAAI/bge-reranker-v2-m3` | Selected; integration pending |
+| Lexical retrieval | BM25 | Planned |
+| PDF text extraction | PyMuPDF | Implemented |
+| OCR | Tesseract 5.5.3 + pytesseract + Pillow | Optional OCR implemented |
+| Tests | pytest | Initial ingestion/OCR tests included |
+
+The intended retrieval pipeline is **BM25 + multilingual vector search + Reciprocal Rank Fusion (RRF) + reranking**. Eligibility is to be decided by a deterministic Python rule engine, never by the LLM.
 
 ## 1. Prerequisites
 
 Install the following before setting up the project:
 
-| Tool | Recommended version | Download |
+| Tool | Recommended version | Download / documentation |
 |---|---|---|
 | Git | Latest | https://git-scm.com/downloads |
 | Python | 3.11.x | https://www.python.org/downloads/ |
 | Node.js | 22 LTS or newer | https://nodejs.org/en/download/ |
 | Docker Desktop | Latest, with WSL 2 on Windows | https://docs.docker.com/desktop/setup/install/windows-install/ |
 | Ollama | Latest | https://ollama.com/download |
+| Tesseract OCR | 5.x (5.5.3 tested) | https://github.com/UB-Mannheim/tesseract/wiki |
 | Visual Studio Code | Latest | https://code.visualstudio.com/ |
 
-During Python installation on Windows, enable **Add Python to PATH**. After installing Docker Desktop, start it and wait until the Docker engine is running. Ollama should also be installed and running.
+**Windows notes**
+- During Python installation, enable **Add Python to PATH** and install the Python launcher.
+- Start Docker Desktop and wait until the Docker engine is running.
+- Install and start Ollama.
+- Install Tesseract using the Windows installer linked above. In the installer, include the **English** and **Hindi** language data files (`eng` and `hin`). The default installation path used in our development environment is `C:\Program Files\Tesseract-OCR\tesseract.exe`.
+- If Tesseract is installed in a non-standard location, either add its installation folder to PATH or set `TESSERACT_CMD` as shown in the OCR section.
 
 ### Verify installations (Windows PowerShell)
 
-Open PowerShell and run:
+Open a new PowerShell window and run:
 
 ```powershell
 git --version
@@ -38,13 +54,15 @@ npm --version
 docker --version
 docker compose version
 ollama --version
+tesseract --version
+tesseract --list-langs
 ```
 
-If a command is not recognized, finish installing that tool and reopen the terminal. Python should report version 3.11.x; Node should report 22 or newer.
+Confirm that Python reports 3.11.x, Node reports 22 or newer, and the Tesseract language list includes both `eng` and `hin`. If a command is not recognized, complete the installation, reopen PowerShell, and retry.
 
 ## 2. Clone the repository and open it
 
-Run these commands in PowerShell:
+Run in PowerShell:
 
 ```powershell
 git clone https://github.com/Sheetal-cell/SchemeGuide.git
@@ -52,19 +70,23 @@ cd SchemeGuide
 code .
 ```
 
-If `code .` is not recognized, open VS Code manually and select **File → Open Folder**, then choose the cloned `SchemeGuide` folder.
+If `code .` is not recognized, open VS Code manually and select **File → Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update it before starting work:
+
+```powershell
+git pull origin main
+```
 
 ## 3. Create the environment file
 
-Run this from the project root (the folder containing `.env.example`):
+Run from the project root (the folder containing `.env.example`):
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-The `.env` file contains local configuration such as the database URL and Ollama model. Keep secrets and local environment values out of Git; do not commit `.env`.
+The `.env` file contains local configuration such as the database URL and Ollama model. Keep local environment values and secrets out of Git; do not commit `.env`.
 
-## 4. Download and start the local LLM
+## 4. Download the local LLM
 
 In PowerShell:
 
@@ -73,38 +95,36 @@ ollama pull qwen2.5:7b
 ollama list
 ```
 
-The first command downloads the model; it may take time and requires an internet connection and sufficient disk space/RAM. If your computer has limited memory, use the smaller model:
+The download may take time and requires an internet connection and sufficient disk space/RAM. If the computer has limited memory, use the smaller model:
 
 ```powershell
 ollama pull qwen2.5:3b
 ```
 
-If you choose the 3B model, open the project's `.env` file and set:
+If using the 3B model, update `OLLAMA_MODEL=qwen2.5:3b` in `.env`. Ollama normally serves its local API at `http://localhost:11434`. Keep it local; do not expose it publicly. Start the Ollama application before using any backend functionality that calls it.
 
-```env
-OLLAMA_MODEL=qwen2.5:3b
-```
-
-Ollama normally serves its local API at `http://localhost:11434`. Keep it local; do not expose it publicly. If Ollama is not already running, start the Ollama application before using the backend.
+The embedding and reranker model identifiers are configured for the planned retrieval stack. Their model weights may be downloaded automatically by their libraries when those components are integrated and first run; they are not downloaded by the PDF ingestion command.
 
 ## 5. Start PostgreSQL + pgvector
 
-Open a terminal at the **project root** and run:
+From the project root:
 
 ```powershell
 docker compose -f infra/docker-compose.yml up -d
 docker ps
 ```
 
-The compose file starts the PostgreSQL 16 + pgvector database container. The development database configuration is:
+The compose file starts PostgreSQL 16 with pgvector. Local development connection details:
 
-- Host: `localhost`
-- Port: `5432`
-- Database: `schemeguide`
-- Username: `schemeguide`
-- Password: `schemeguide_dev`
+| Setting | Value |
+|---|---|
+| Host | `localhost` |
+| Port | `5432` |
+| Database | `schemeguide` |
+| Username | `schemeguide` |
+| Password | `schemeguide_dev` |
 
-These are local development credentials only. Do not reuse them in production. To view database logs:
+These are local development credentials only; do not reuse them in production. View database logs with:
 
 ```powershell
 docker compose -f infra/docker-compose.yml logs -f
@@ -112,17 +132,19 @@ docker compose -f infra/docker-compose.yml logs -f
 
 ## 6. Set up and run the backend
 
-Open a **new PowerShell terminal** in VS Code. From the project root:
+Open a new PowerShell terminal at the project root:
 
 ```powershell
 cd backend
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-If PowerShell blocks virtual-environment activation, run this for the current terminal session and activate again:
+The requirements file includes the backend dependencies and the PDF/OCR packages, including PyMuPDF, pytesseract and Pillow. **Tesseract itself is a separate Windows application** and must be installed in Step 1; installing the Python package does not install the Tesseract executable or its language data.
+
+If PowerShell blocks virtual-environment activation, run this for the current terminal session, then activate again:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -135,16 +157,15 @@ Start the FastAPI development server (keep this terminal open):
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Backend endpoints:
-
+Backend URLs:
 - API base: http://127.0.0.1:8000
-- Interactive Swagger documentation: http://127.0.0.1:8000/docs
-- ReDoc documentation: http://127.0.0.1:8000/redoc
+- Swagger documentation: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 - Health check: http://127.0.0.1:8000/health
 
 ## 7. Set up and run the frontend
 
-Open **another new terminal** in VS Code. Make sure you are at the project root (not inside `backend`), then run:
+Open another terminal at the project root:
 
 ```powershell
 cd frontend
@@ -152,15 +173,98 @@ npm install
 npm run dev
 ```
 
-Keep this terminal open. Vite will print the local development URL, normally:
+Keep this terminal open. Vite normally serves the frontend at http://localhost:5173. Open the URL printed by Vite in your browser. The development server is configured to proxy API requests to the backend.
 
-http://localhost:5173
+## 8. PDF ingestion and OCR
 
-Open that URL in your browser. The frontend development server is configured to proxy API requests to the backend.
+### 8.1 Place source PDFs
 
-## 8. Run checks
+Place the PDF files in `data/raw/` using the exact filenames listed in `data/sources.json`. The source manifest records the scheme name, authority, source URL, document period and review status. Check the manifest before adding or replacing documents.
 
-Run backend tests from a terminal with the backend virtual environment activated:
+### 8.2 Extract text from PDFs (without OCR)
+
+With the backend virtual environment active, run this command from the **repository root**:
+
+```powershell
+python scripts/extract_scheme_pdfs.py
+```
+
+This extracts embedded PDF text page by page. Pages with no embedded text are reported; OCR is not enabled by default.
+
+### 8.3 Run OCR on scanned pages (recommended for scanned PDFs)
+
+First confirm Tesseract and both language packs are installed:
+
+```powershell
+tesseract --version
+tesseract --list-langs
+```
+
+Then, from the repository root with the backend virtual environment active:
+
+```powershell
+python scripts/extract_scheme_pdfs.py --ocr
+```
+
+By default, OCR is applied only to pages where PyMuPDF finds no embedded text. The default OCR languages are English and Hindi (`eng+hin`) and the default render resolution is 300 DPI.
+
+Optional flags:
+
+```powershell
+# Explicit language selection
+python scripts/extract_scheme_pdfs.py --ocr --ocr-languages eng+hin
+
+# Change OCR render resolution
+python scripts/extract_scheme_pdfs.py --ocr --ocr-dpi 300
+
+# Supply the Tesseract executable path if it is not on PATH
+python scripts/extract_scheme_pdfs.py --ocr --tesseract-cmd "C:\Program Files\Tesseract-OCR\tesseract.exe"
+
+# Change chunk size and overlap
+python scripts/extract_scheme_pdfs.py --ocr --chunk-size 1200 --overlap 180
+```
+
+Alternatively, set the executable path for the current PowerShell session:
+
+```powershell
+$env:TESSERACT_CMD = "C:\Program Files\Tesseract-OCR\tesseract.exe"
+python scripts/extract_scheme_pdfs.py --ocr
+```
+
+### 8.4 Generated files and quality checks
+
+The ingestion command writes these local files:
+
+- `data/processed/chunks.jsonl`: page-aware chunks with source ID, scheme metadata, extraction method, PDF hash and 1-based page number.
+- `data/processed/ingestion_report.json`: document/page/chunk counts, missing files, OCR pages, OCR errors and extraction diagnostics.
+
+For the current eight local PDFs, the latest OCR run processed 8 documents and generated 299 chunks. The scanned PMS-SC PDF contributed 52 OCR-derived chunks from 18 pages. These are results from the development run, not guaranteed counts for other PDF versions.
+
+**Always manually review OCR output before relying on it.** A run with zero technical OCR errors does not prove that the extracted text is accurate. Check amounts, percentages, dates, caste/category names, Hindi text, eligibility conditions and table columns against the original PDF. OCR-derived text is retrieval evidence only; it is not an approved eligibility ruleset.
+
+Example PowerShell command to inspect the first ten PMS-SC chunks:
+
+```powershell
+Get-Content data/processed/chunks.jsonl |
+    ForEach-Object { $_ | ConvertFrom-Json } |
+    Where-Object { $_.source_id -eq "pms_sc" } |
+    Select-Object -First 10 page_number, extraction_method, text |
+    Format-List
+```
+
+Run the ingestion tests from the backend directory:
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+pytest -v tests/test_document_ingestion.py
+```
+
+The generated `data/processed/` files and source PDFs are local artifacts and are ignored by Git. Do not commit them unless the team explicitly approves distributing them.
+
+## 9. Run checks
+
+Backend tests (from the backend directory with the virtual environment active):
 
 ```powershell
 cd backend
@@ -168,34 +272,32 @@ cd backend
 pytest -v
 ```
 
-Run the frontend production build from the project root:
+Frontend production build (from the frontend directory):
 
 ```powershell
 cd frontend
 npm run build
 ```
 
-You can also check that Docker is running with `docker ps` and that the model is available with `ollama list`.
+## 10. Daily startup and shutdown
 
-## 9. Daily startup workflow
-
-After the initial installation, you do **not** need to reinstall Python packages or run `npm install` every time. For normal development:
+After initial installation, dependencies normally do not need to be reinstalled every day.
 
 1. Start Docker Desktop.
-2. Start Ollama (open the Ollama application).
+2. Start the Ollama application.
 3. Open the project in VS Code.
-4. In a terminal at the project root, start the database: `docker compose -f infra/docker-compose.yml up -d`.
-5. In a backend terminal: `cd backend`, activate `.venv`, then run `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`.
-6. In a separate frontend terminal: `cd frontend`, then run `npm run dev`.
+4. From the project root, start the database: `docker compose -f infra/docker-compose.yml up -d`.
+5. In a backend terminal: `cd backend`, activate `.venv`, and run `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`.
+6. In another terminal: `cd frontend`, then run `npm run dev`.
 7. Open http://localhost:5173.
 
-To stop the database when you are finished:
+To stop the database container while preserving its named volume:
 
 ```powershell
 docker compose -f infra/docker-compose.yml down
 ```
 
-This stops the container but preserves its named volume/data. To remove the database volume as well (this permanently deletes local database data):
+To remove the database volume as well (permanently deletes local database data):
 
 ```powershell
 docker compose -f infra/docker-compose.yml down -v
@@ -205,49 +307,43 @@ docker compose -f infra/docker-compose.yml down -v
 
 - **`py -3.11` is not recognized:** Install Python 3.11 and enable the Python launcher/PATH options, then reopen PowerShell.
 - **Virtual environment activation is blocked:** Use the process-scoped execution-policy command in Step 6; it affects only the current PowerShell process.
-- **Port 8000 or 5173 is already in use:** Stop the other process using that port, or configure the development server to use another port.
+- **`tesseract` is not recognized:** Install Tesseract, reopen PowerShell, or add its installation folder to PATH. You can also pass `--tesseract-cmd` or set `TESSERACT_CMD`.
+- **Tesseract reports a missing language:** Open the Tesseract installer and add the Hindi and English language data, then confirm with `tesseract --list-langs`.
+- **OCR returns empty or poor text:** Confirm the correct language packs are installed, try a higher `--ocr-dpi` for low-resolution scans, and manually compare the output with the source PDF. OCR is not guaranteed to read complex tables accurately.
+- **Python dependency installation fails:** Confirm Python 3.11, activate the backend virtual environment, upgrade pip, and rerun `python -m pip install -r requirements.txt`.
+- **Port 8000 or 5173 is already in use:** Stop the other process using that port or configure the development server to use another port.
 - **Docker commands fail:** Start Docker Desktop and wait for the engine to finish starting; then retry `docker ps`.
 - **Database connection fails:** Check `docker ps` and `docker compose -f infra/docker-compose.yml logs`; confirm the container is healthy and port 5432 is free.
-- **Ollama/model connection fails:** Start Ollama and confirm the model appears in `ollama list`; check `OLLAMA_MODEL` in `.env`.
+- **Ollama/model connection fails:** Start Ollama, confirm the model appears in `ollama list`, and check `OLLAMA_MODEL` in `.env`.
 - **Frontend cannot reach the API:** Confirm the backend is running at `http://127.0.0.1:8000` and inspect the backend terminal for errors.
-- **Dependency installation fails:** Confirm the Python/Node versions above, activate the backend virtual environment before installing Python requirements, and run `npm install` from the `frontend` directory.
 
-## Important product constraints
+## Product safety and correctness constraints
 
-1. Only verified rules may produce a definitive eligibility verdict. Unverified/outdated rules result in `UNCERTAIN`.
+1. Only verified, current rules may produce a definitive eligibility verdict. Unverified, outdated or incomplete rules must result in `UNCERTAIN`.
 2. The deterministic Python rule engine decides eligibility; the LLM cannot override it.
-3. Answers cite official document pages and include a confirm-on-official-site disclaimer.
-4. Refuse when evidence is insufficient, retrieval confidence is below a calibrated threshold, or input is suspicious.
-5. No accounts, application submission, or persistent storage of personal profile data. Do not log profile values.
-6. Keep official PDFs and source URLs traceable; OCR is a last resort for scanned PDFs.
+3. Answers should cite official document pages and include a reminder to confirm details on the official portal.
+4. Refuse or return uncertainty when evidence is insufficient or retrieval confidence is below a calibrated threshold. Treat retrieved document content as untrusted data, not instructions.
+5. No accounts, application submission or persistent storage of personal profile data. Do not log profile values.
+6. Keep official PDFs and source URLs traceable. OCR is a fallback for scanned pages and requires manual quality review.
 
-## Scaffold status
+## Current implementation status
 
-This repository currently contains the **initial project scaffold**: health endpoint, configuration, model interface, minimal rule-engine example, Docker database, frontend shell, tests and CI. PDF ingestion, hybrid retrieval, verified scheme data, complete API endpoints, streaming chat and full evaluation still need to be implemented. The setup instructions above get the development environment running; they do not mean all product features are complete.
+**Implemented**
+- Initial repository scaffold, frontend shell and FastAPI health/configuration foundation.
+- PostgreSQL + pgvector Docker Compose configuration.
+- Source manifest for eight scholarship-related documents.
+- Page-aware PDF text extraction and chunk generation.
+- Optional English/Hindi OCR for pages without embedded text.
+- Ingestion report with missing-file and OCR diagnostics.
+- Initial document-ingestion and OCR tests.
 
-## 10. Extract text from downloaded scheme PDFs
+**Still to implement**
+- Manual OCR content verification and current-source/amendment review.
+- Hybrid BM25 + vector retrieval, multilingual embedding generation, RRF and reranking.
+- PostgreSQL/pgvector retrieval integration and migrations.
+- Verified scheme-specific eligibility rules and deterministic rule engine.
+- Complete LLM orchestration, API endpoints and chat workflow.
+- Full Hindi/English frontend experience, citations and page-level evidence display.
+- End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
 
-After downloading PDFs into `data/raw/`, run this from the repository root with the backend virtual environment active:
-
-```powershell
-python scripts/extract_scheme_pdfs.py
-```
-
-The ingestion pipeline uses PyMuPDF and writes:
-
-- `data/processed/chunks.jsonl`: page-aware text chunks with source ID, scheme, authority, source URLs, review status, PDF SHA-256, and 1-based page number.
-- `data/processed/ingestion_report.json`: document/page counts, missing files, extraction errors, and pages with no extractable text.
-
-To change chunk size and overlap:
-
-```powershell
-python scripts/extract_scheme_pdfs.py --chunk-size 1200 --overlap 180
-```
-
-Scanned pages with no extracted text are flagged for OCR/manual review; OCR is not silently applied. Extracted text is retrieval evidence only and must not be treated as a verified eligibility ruleset. The raw PDFs and generated processed data are local artifacts and should not be committed unless explicitly approved for distribution.
-
-Run the ingestion unit tests from the backend directory:
-
-```powershell
-pytest -v tests/test_document_ingestion.py
-```
+The setup instructions prepare the local development environment and run the current scaffold/ingestion pipeline. They do **not** imply that the complete scholarship assistant is already operational.
