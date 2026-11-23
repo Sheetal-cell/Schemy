@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
-import fitz  # PyMuPDF
+import pymupdf # PyMuPDF
 
 
 def normalize_text(value: str) -> str:
@@ -68,7 +68,7 @@ def chunk_page_text(
 def extract_pdf_pages(pdf_path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Extract text page-by-page and return basic PDF diagnostics."""
     pages: list[dict[str, Any]] = []
-    with fitz.open(pdf_path) as document:
+    with pymupdf.open(pdf_path) as document:
         metadata = document.metadata or {}
         for page_index, page in enumerate(document):
             text = normalize_text(page.get_text("text", sort=True))
