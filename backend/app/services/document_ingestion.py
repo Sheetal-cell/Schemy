@@ -1,17 +1,18 @@
-"""Page-aware extraction and chunking for official scheme PDFs.
+"""Page-aware extraction, optional OCR, and chunking for official scheme PDFs.
 
-The module preserves source identity, manifest review status, and 1-based PDF
-page numbers. It does not infer eligibility rules from document text.
+OCR is attempted only for pages without a usable text layer. Extracted text is
+retrieval evidence, never an automatically verified eligibility ruleset.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import re
+from io import BytesIO
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
-import pymupdf # PyMuPDF
+import pymupdf
 
 
 def normalize_text(value: str) -> str:
@@ -28,11 +29,9 @@ def chunk_page_text(
     """Split one page into bounded chunks; chunks never cross page boundaries."""
     if chunk_size < 1 or overlap < 0 or overlap >= chunk_size:
         raise ValueError("Require chunk_size > overlap >= 0")
-
     text = normalize_text(text)
     if not text:
         return []
-
     paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
     chunks: list[str] = []
     current = ""
@@ -52,7 +51,6 @@ def chunk_page_text(
                 cut = chunk_size
             emit(paragraph[:cut])
             paragraph = paragraph[max(cut - overlap, 0):].lstrip()
-
         candidate = f"{current}\n\n{paragraph}" if current else paragraph
         if len(candidate) <= chunk_size:
             current = candidate
@@ -60,29 +58,80 @@ def chunk_page_text(
             emit(current)
             tail = current[-overlap:] if overlap else ""
             current = f"{tail}\n{paragraph}".strip() if tail else paragraph
-
     emit(current)
     return chunks
 
 
-def extract_pdf_pages(pdf_path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Extract text page-by-page and return basic PDF diagnostics."""
+def _run_ocr(
+    page: pymupdf.Page, *, languages: str, dpi: int, tesseract_cmd: str | None
+) -> str:
+    """OCR one rendered PDF page. Requires Tesseract plus pytesseract and Pillow."""
+    import pytesseract
+    from PIL import Image
+
+    if tesseract_cmd:
+        pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
+    pixmap = page.get_pixmap(dpi=dpi, alpha=False)
+    image = Image.open(BytesIO(pixmap.tobytes("png")))
+    return normalize_text(pytesseract.image_to_string(image, lang=languages))
+
+
+def extract_pdf_pages(
+    pdf_path: Path,
+    *,
+    ocr_enabled: bool = False,
+    ocr_languages: str = "eng+hin",
+    ocr_dpi: int = 300,
+    tesseract_cmd: str | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Extract text page-by-page; optionally OCR pages with no text layer."""
+    if ocr_dpi < 150 or ocr_dpi > 600:
+        raise ValueError("OCR DPI must be between 150 and 600")
     pages: list[dict[str, Any]] = []
+    ocr_errors: list[dict[str, Any]] = []
+    ocr_page_numbers: list[int] = []
     with pymupdf.open(pdf_path) as document:
         metadata = document.metadata or {}
         for page_index, page in enumerate(document):
+            page_number = page_index + 1
             text = normalize_text(page.get_text("text", sort=True))
+            extraction_method = "text" if text else "none"
+            if not text and ocr_enabled:
+                try:
+                    text = _run_ocr(
+                        page, languages=ocr_languages, dpi=ocr_dpi,
+                        tesseract_cmd=tesseract_cmd,
+                    )
+                    if text:
+                        extraction_method = "ocr"
+                        ocr_page_numbers.append(page_number)
+                    else:
+                        ocr_errors.append({
+                            "page_number": page_number,
+                            "error": "OCR completed but returned no text",
+                        })
+                except Exception as exc:
+                    ocr_errors.append({
+                        "page_number": page_number,
+                        "error": f"{type(exc).__name__}: {exc}",
+                    })
             pages.append({
-                "page_number": page_index + 1,
+                "page_number": page_number,
                 "text": text,
                 "char_count": len(text),
                 "is_text_empty": not bool(text),
+                "extraction_method": extraction_method,
             })
         info = {
             "page_count": len(document),
             "title": metadata.get("title") or None,
             "author": metadata.get("author") or None,
             "pdf_metadata_creation_date": metadata.get("creationDate") or None,
+            "ocr_pages_processed": ocr_page_numbers,
+            "ocr_errors": ocr_errors,
+            "ocr_enabled": ocr_enabled,
+            "ocr_languages": ocr_languages if ocr_enabled else None,
+            "ocr_dpi": ocr_dpi if ocr_enabled else None,
         }
     return pages, info
 
@@ -93,12 +142,18 @@ def build_document_records(
     *,
     chunk_size: int = 1200,
     overlap: int = 180,
+    ocr_enabled: bool = False,
+    ocr_languages: str = "eng+hin",
+    ocr_dpi: int = 300,
+    tesseract_cmd: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    pages, pdf_info = extract_pdf_pages(pdf_path)
+    pages, pdf_info = extract_pdf_pages(
+        pdf_path, ocr_enabled=ocr_enabled, ocr_languages=ocr_languages,
+        ocr_dpi=ocr_dpi, tesseract_cmd=tesseract_cmd,
+    )
     digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     records: list[dict[str, Any]] = []
     empty_pages: list[int] = []
-
     for page in pages:
         if page["is_text_empty"]:
             empty_pages.append(page["page_number"])
@@ -120,10 +175,11 @@ def build_document_records(
                 "file_sha256": digest,
                 "page_number": page["page_number"],
                 "chunk_index": chunk_index,
+                "extraction_method": page["extraction_method"],
+                "ocr_languages": pdf_info["ocr_languages"] if page["extraction_method"] == "ocr" else None,
                 "text": chunk,
                 "char_count": len(chunk),
             })
-
     report = {
         "source_id": source["id"],
         "filename": pdf_path.name,
@@ -131,7 +187,7 @@ def build_document_records(
         **pdf_info,
         "pages_with_no_extractable_text": empty_pages,
         "extracted_chunk_count": len(records),
-        "needs_ocr_review": bool(empty_pages),
+        "needs_ocr_review": bool(empty_pages or pdf_info["ocr_errors"]),
         "review_status": source.get("status", "review_required"),
     }
     return records, report
@@ -152,12 +208,15 @@ def ingest_manifest(
     *,
     chunk_size: int = 1200,
     overlap: int = 180,
+    ocr_enabled: bool = False,
+    ocr_languages: str = "eng+hin",
+    ocr_dpi: int = 300,
+    tesseract_cmd: str | None = None,
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     all_records: list[dict[str, Any]] = []
     reports: list[dict[str, Any]] = []
     missing: list[str] = []
-
     for source in load_manifest(manifest_path):
         pdf_path = raw_dir / source["filename"]
         if not pdf_path.is_file():
@@ -165,40 +224,39 @@ def ingest_manifest(
             continue
         if pdf_path.read_bytes()[:5] != b"%PDF-":
             reports.append({
-                "source_id": source["id"],
-                "filename": pdf_path.name,
+                "source_id": source["id"], "filename": pdf_path.name,
                 "error": "File is not a valid PDF signature",
                 "review_status": source.get("status", "review_required"),
             })
             continue
         try:
             records, report = build_document_records(
-                source, pdf_path, chunk_size=chunk_size, overlap=overlap
+                source, pdf_path, chunk_size=chunk_size, overlap=overlap,
+                ocr_enabled=ocr_enabled, ocr_languages=ocr_languages,
+                ocr_dpi=ocr_dpi, tesseract_cmd=tesseract_cmd,
             )
             all_records.extend(records)
             reports.append(report)
         except Exception as exc:
             reports.append({
-                "source_id": source["id"],
-                "filename": pdf_path.name,
-                "error": str(exc),
+                "source_id": source["id"], "filename": pdf_path.name,
+                "error": f"{type(exc).__name__}: {exc}",
                 "review_status": source.get("status", "review_required"),
             })
-
     chunks_path = output_dir / "chunks.jsonl"
     with chunks_path.open("w", encoding="utf-8", newline="\n") as handle:
         for record in all_records:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-
     report_payload = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "chunk_count": len(all_records),
         "processed_document_count": sum("error" not in item for item in reports),
         "missing_files": missing,
         "documents": reports,
+        "ocr_enabled": ocr_enabled,
         "warning": (
-            "Extracted text is evidence for retrieval only. It is not a verified "
-            "eligibility ruleset. OCR and manual review are required for empty pages."
+            "Extracted text is retrieval evidence only, not a verified eligibility "
+            "ruleset. OCR output requires manual quality review before use."
         ),
     }
     (output_dir / "ingestion_report.json").write_text(

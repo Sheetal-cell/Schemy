@@ -1,10 +1,12 @@
 from pathlib import Path
 
-import fitz
+import pymupdf
 
+import app.services.document_ingestion as ingestion
 from app.services.document_ingestion import (
     build_document_records,
     chunk_page_text,
+    extract_pdf_pages,
     normalize_text,
 )
 
@@ -23,28 +25,66 @@ def test_chunk_page_text_respects_limit_and_overlap():
 
 def test_build_document_records_preserves_page_and_review_status(tmp_path: Path):
     pdf_path = tmp_path / "sample.pdf"
-    document = fitz.open()
+    document = pymupdf.open()
     page = document.new_page()
     page.insert_text((72, 72), "Scholarship eligibility evidence page one.")
     document.save(pdf_path)
     document.close()
-
     source = {
-        "id": "sample_scheme",
-        "scheme_name": "Sample Scheme",
+        "id": "sample_scheme", "scheme_name": "Sample Scheme",
         "authority": "Government department",
         "download_url": "https://example.gov/scheme.pdf",
         "source_page": "https://example.gov/scheme",
-        "document_year_or_period": "2025-26",
-        "status": "review_required",
+        "document_year_or_period": "2025-26", "status": "review_required",
     }
     records, report = build_document_records(source, pdf_path)
     assert records
     assert records[0]["page_number"] == 1
     assert records[0]["review_status"] == "review_required"
     assert records[0]["source_id"] == "sample_scheme"
+    assert records[0]["extraction_method"] == "text"
     assert report["page_count"] == 1
     assert report["needs_ocr_review"] is False
+
+
+def test_ocr_runs_only_on_pages_without_text_layer(tmp_path: Path, monkeypatch):
+    pdf_path = tmp_path / "image_only.pdf"
+    document = pymupdf.open()
+    document.new_page()
+    document.save(pdf_path)
+    document.close()
+    calls = []
+
+    def fake_ocr(page, *, languages, dpi, tesseract_cmd):
+        calls.append((languages, dpi, tesseract_cmd))
+        return "छात्रवृत्ति पात्रता नियम"
+
+    monkeypatch.setattr(ingestion, "_run_ocr", fake_ocr)
+    pages, info = extract_pdf_pages(
+        pdf_path, ocr_enabled=True, ocr_languages="eng+hin", ocr_dpi=300
+    )
+    assert calls == [("eng+hin", 300, None)]
+    assert pages[0]["text"] == "छात्रवृत्ति पात्रता नियम"
+    assert pages[0]["extraction_method"] == "ocr"
+    assert info["ocr_pages_processed"] == [1]
+    assert info["ocr_errors"] == []
+
+
+def test_ocr_failure_is_reported_not_silently_ignored(tmp_path: Path, monkeypatch):
+    pdf_path = tmp_path / "image_only.pdf"
+    document = pymupdf.open()
+    document.new_page()
+    document.save(pdf_path)
+    document.close()
+
+    def failing_ocr(*args, **kwargs):
+        raise RuntimeError("Tesseract unavailable")
+
+    monkeypatch.setattr(ingestion, "_run_ocr", failing_ocr)
+    pages, info = extract_pdf_pages(pdf_path, ocr_enabled=True)
+    assert pages[0]["is_text_empty"] is True
+    assert info["ocr_errors"][0]["page_number"] == 1
+    assert "Tesseract unavailable" in info["ocr_errors"][0]["error"]
 
 
 def test_chunking_rejects_invalid_overlap():
