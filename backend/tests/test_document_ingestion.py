@@ -112,6 +112,19 @@ def test_structure_aware_chunking_tracks_numbered_sections():
     assert "Income Limit" in chunks[1]["text"]
 
 
+def test_lowercase_roman_eligibility_item_stays_under_parent_section():
+    text = (
+        "4. Eligibility for Scholarship\\n"
+        "i. Students who are above 80th percentile of successful candidates "
+        "in the relevant stream from the respective Board of Examination."
+    )
+    chunks = chunk_page_sections(text, chunk_size=500, overlap=40)
+    assert len(chunks) == 1
+    assert chunks[0]["section_title"] == "4. Eligibility for Scholarship"
+    assert chunks[0]["section_path"] == ["4. Eligibility for Scholarship"]
+    assert "i. Students who are above 80th percentile" in chunks[0]["text"]
+
+
 def test_structure_aware_chunking_keeps_unheaded_text_unsectioned():
     chunks = chunk_page_sections(
         "Students must submit the application before the deadline.",

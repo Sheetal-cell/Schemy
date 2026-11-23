@@ -15,7 +15,7 @@ from typing import Any
 import pymupdf
 
 
-_NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*|[IVXLCDM]+)[.)]?\s+\S", re.I)
+_NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*|[IVXLCDM]+)[.)]?\s+\S")
 _KEYWORD_HEADING = re.compile(
     r"^\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
     r"अध्याय|खंड|अनुसूची|परिशिष्ट)\b",
