@@ -141,10 +141,23 @@ def chunk_page_sections(
     lines = [line.strip() for line in normalized.splitlines()]
 
     # Combine consecutive uppercase title lines at the beginning of a page.
+        # Combine consecutive uppercase title lines at the beginning of a page.
+    # PDF normalization may insert blank lines between separate text blocks.
     title_lines: list[str] = []
-    for line in lines:
-        if line and _is_uppercase_heading(line):
+    title_end = 0
+    blank_lines = 0
+
+    for index, line in enumerate(lines):
+        if not line:
+            blank_lines += 1
+            if blank_lines > 2:
+                break
+            continue
+
+        if _is_uppercase_heading(line):
             title_lines.append(line)
+            title_end = index + 1
+            blank_lines = 0
         else:
             break
 
@@ -162,7 +175,7 @@ def chunk_page_sections(
         active_title = combined_title
         section_index = 1
         body.extend(title_lines)
-        lines = lines[len(title_lines):]
+        lines = lines[title_end:]
 
     def flush_body() -> None:
         nonlocal body

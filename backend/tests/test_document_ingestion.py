@@ -204,3 +204,25 @@ def test_numbered_heading_after_initial_title_starts_new_section():
     assert chunks[1]["section_index"] == 2
     assert chunks[1]["section_title"] == "1. Objective"
     assert chunks[1]["section_path"] == ["1. Objective"]
+
+def test_initial_uppercase_title_lines_group_across_blank_lines():
+    text = (
+        "FIRST TITLE LINE\n"
+        "\n"
+        "SECOND TITLE LINE\n"
+        "\n"
+        "THIRD TITLE LINE\n"
+        "\n"
+        "1. Objective\n"
+        "The objective is to provide assistance."
+    )
+
+    chunks = chunk_page_sections(text, chunk_size=500, overlap=40)
+
+    assert chunks[0]["section_title"] == (
+        "FIRST TITLE LINE SECOND TITLE LINE THIRD TITLE LINE"
+    )
+    assert chunks[0]["section_path"] == [
+        "FIRST TITLE LINE SECOND TITLE LINE THIRD TITLE LINE"
+    ]
+    assert chunks[1]["section_title"] == "1. Objective"
