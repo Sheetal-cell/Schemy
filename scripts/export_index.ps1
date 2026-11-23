@@ -11,20 +11,21 @@ New-Item -ItemType Directory -Force $destination | Out-Null
 $config = Get-Content (Join-Path $root "configs/models.json") -Raw | ConvertFrom-Json
 $summary = docker exec $Container psql -U $User -d $Database -At -F "|" -c @"
 SELECT COUNT(*), COUNT(DISTINCT embedding_model), MIN(embedding_model),
-       MIN(embedding_revision),
+       COUNT(DISTINCT embedding_revision), MIN(embedding_revision),
        COUNT(*) FILTER (WHERE embedding_fake_models)
 FROM schemeguide_chunks;
 "@
 if ($LASTEXITCODE -ne 0) { throw "Could not inspect the index. Build it first." }
 $fields = "$summary".Trim() -split "\|"
-if ($fields.Count -ne 5) { throw "Unexpected index verification output: $summary" }
+if ($fields.Count -ne 6) { throw "Unexpected index verification output: $summary" }
 $rowCount = [int64]$fields[0]
 if ($rowCount -lt 1) { throw "The index is empty; refusing to export." }
 if ([int]$fields[1] -ne 1) { throw "Index contains mixed embedding models/revisions." }
-if ($fields[2] -ne $config.embedding.model_id -or $fields[3] -ne $config.embedding.revision) {
+if ($fields[2] -ne $config.embedding.model_id -or [int]$fields[3] -ne 1 -or
+    $fields[4] -ne $config.embedding.revision) {
     throw "Index model metadata does not match configs/models.json."
 }
-if ([int64]$fields[4] -ne 0) { throw "Index contains FAKE_MODELS vectors; refusing to export." }
+if ([int64]$fields[5] -ne 0) { throw "Index contains FAKE_MODELS vectors; refusing to export." }
 $dumpName = "schemeguide.dump"
 $containerDump = "/tmp/$dumpName"
 $dumpPath = Join-Path $destination $dumpName
