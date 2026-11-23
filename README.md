@@ -370,6 +370,8 @@ The embedding model is `intfloat/multilingual-e5-small`, revision `614241f622f53
    docker compose -f infra/docker-compose.yml up -d db
    ```
 3. Start the shared model service with real model weights and `FAKE_MODELS=0`. Set the same strong `MODEL_SERVICE_API_KEY` in the root `.env` and `model-service/.env`. Do not commit or share the key in chat.
+
+   **Known blocker before running this step:** the current real-model dependency lock has not passed a Docker build. The previous build stopped because pip requested `cuda-toolkit==13.2.2` without a matching hash in `model-service/requirements.lock`. The fake-model image is only for API-contract tests and is explicitly rejected by `scripts/build_index.py`. Repair and verify a CPU-only, hash-complete real-model lock before building the index; do not bypass hash checking.
 4. Put the reviewed source PDFs in `data/raw/`, following `data/sources.json`, then extract:
    ```powershell
    python scripts/extract_scheme_pdfs.py --ocr
