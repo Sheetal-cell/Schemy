@@ -419,7 +419,40 @@ docker compose -f infra/docker-compose.yml up -d db
 docker compose -f infra/docker-compose.yml up -d backend
 ```
 
-Teammates do **not** install PyTorch, download Hugging Face weights, run the embedding model, or rebuild the index. Their backend uses the same hosted service for query embeddings and reranking. The compose file deliberately requires `EMBEDDER_URL_DOCKER` to point at that shared service rather than silently falling back to a local model.
+Teammates do **not** install PyTorch, download Hugging Face weights, run the embedding model, or rebuild the index. Their backend uses the same hosted service for query embeddings and reranking. The compose file deliberately requires `EMBEDDER_URL` to point at that shared service rather than silently falling back to a local model.
+
+### Verify a teammate's clean-clone setup
+
+Use this acceptance test on a second machine (or a fresh clone) after the service owner has deployed the real model service and the index builder has shared a real dump plus manifest. These two shared artifacts are prerequisites; the repository alone cannot supply a hosted endpoint, API key or populated index.
+
+1. **Clone the exact team branch and configure secrets.** Follow the commands above. In `.env`, set `EMBEDDER_URL` to the reachable HTTPS service URL and `MODEL_SERVICE_API_KEY` to the key received through the team's secret channel. Do not commit `.env`.
+2. **Check the shared service before starting the backend.** Open `https://<your-model-service-host>/health` (replace the host; do not type the angle-bracket text literally). Continue only if the response reports `ready: true`, `models_loaded: true`, and `fake_models: false`, with the exact embedding and reranker IDs/revisions listed in `configs/models.json`. Also verify authenticated `POST /embed` and `POST /rerank` using the service's API contract.
+3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemeguide.dump` and its matching `manifest.json` in `data/index-export/`, then run:
+   ```powershell
+   docker compose -f infra/docker-compose.yml up -d db
+   .\\scripts\\import_index.ps1 -DumpPath .\\data\\index-export\\schemeguide.dump
+   ```
+   Import must finish successfully. The script validates the manifest, SHA-256, non-zero row count, model ID/revision and real (non-fake) embedding metadata. Do not start from an empty database and call that a successful restore.
+4. **Start the backend and check its API.**
+   ```powershell
+   docker compose -f infra/docker-compose.yml up -d backend
+   docker compose -f infra/docker-compose.yml ps
+   Invoke-RestMethod http://localhost:8000/health
+   ```
+   Confirm the backend container is running and the health endpoint responds. Open [http://localhost:8000/docs](http://localhost:8000/docs) to confirm the API documentation is reachable.
+5. **Confirm teammates are not running models locally.** `infra/docker-compose.yml` should start only `db` and `backend`; the central model service is deployed separately by its owner. Teammate machines should not need PyTorch, Hugging Face model downloads, or a local embedding/reranking container.
+6. **Run the offline checks.** From the repository root:
+   ```powershell
+   Push-Location backend
+   pytest -q
+   Pop-Location
+   ```
+   The model-service contract tests run in fake mode in CI; this is not a substitute for the real-service health and authenticated endpoint checks above.
+
+**Pass criteria:** a clean clone can reach the real shared model service, restore the non-empty real-model snapshot with matching metadata, start the backend, and pass the offline tests without downloading or running embedding/reranking weights locally.
+
+**Not yet a pass:** if the service URL/key or the dump/manifest has not been provisioned, the teammate setup is not end-to-end verified. The service owner must provide the hosted endpoint and secret; the designated builder must generate and distribute the snapshot. Do not mark the team handoff complete until a second machine completes all six checks.
+
 
 ### Cache, fake mode and reproducibility
 
