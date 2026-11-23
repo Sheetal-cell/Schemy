@@ -111,7 +111,9 @@ def main() -> int:
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         dsn = normalized_dsn()
         with psycopg.connect(dsn) as connection:
-            connection.execute(schema_sql)
+            for statement in schema_sql.split(';'):
+                if statement.strip():
+                    connection.execute(statement)
             connection.execute("DELETE FROM schemeguide_chunks")
             inserted = 0
             for start in range(0, len(rows), args.batch_size):
@@ -192,6 +194,7 @@ def main() -> int:
     output = args.output if args.output.is_absolute() else ROOT / args.output
     output.parent.mkdir(parents=True, exist_ok=True)
     manifest = {
+        "index_row_count": len(rows),
         "schema_version": 1,
         "created_utc": datetime.now(UTC).isoformat(),
         "git_sha": git_sha(),
