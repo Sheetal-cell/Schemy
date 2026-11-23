@@ -15,26 +15,26 @@ from typing import Any
 import pymupdf
 
 
-_NUMBERED_HEADING = re.compile(r"^\\s*(\\d+(?:\\.\\d+)*|[IVXLCDM]+)[.)]?\\s+\\S", re.I)
+_NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*|[IVXLCDM]+)[.)]?\s+\S", re.I)
 _KEYWORD_HEADING = re.compile(
-    r"^\\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
-    r"अध्याय|खंड|अनुसूची|परिशिष्ट)\\b",
+    r"^\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
+    r"अध्याय|खंड|अनुसूची|परिशिष्ट)\b",
     re.I,
 )
 _KNOWN_HEADING = re.compile(
-    r"^\\s*(?:eligibility(?: criteria)?|income limit|scholarship amount|"
+    r"^\s*(?:eligibility(?: criteria)?|income limit|scholarship amount|"
     r"selection process|application process|documents required|"
     r"पात्रता(?: मानदंड)?|आय सीमा|छात्रवृत्ति राशि|चयन प्रक्रिया|"
-    r"आवेदन प्रक्रिया|आवश्यक दस्तावेज)\\s*:?\\s*$",
+    r"आवेदन प्रक्रिया|आवश्यक दस्तावेज)\s*:?\s*$",
     re.I,
 )
 
 
 def normalize_text(value: str) -> str:
     """Normalize whitespace without deleting meaningful punctuation or Hindi text."""
-    value = value.replace("\\u00ad", "")
-    value = re.sub(r"[ \\t]+", " ", value)
-    value = re.sub(r"\\n{3,}", "\\n\\n", value)
+    value = value.replace("\u00ad", "")
+    value = re.sub(r"[ \t]+", " ", value)
+    value = re.sub(r"\n{3,}", "\n\n", value)
     return value.strip()
 
 
@@ -67,7 +67,7 @@ def chunk_page_text(
     text = normalize_text(text)
     if not text:
         return []
-    paragraphs = [part.strip() for part in re.split(r"\\n\\s*\\n", text) if part.strip()]
+    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
     chunks: list[str] = []
     current = ""
 
@@ -86,13 +86,13 @@ def chunk_page_text(
                 cut = chunk_size
             emit(paragraph[:cut])
             paragraph = paragraph[max(cut - overlap, 0):].lstrip()
-        candidate = f"{current}\\n\\n{paragraph}" if current else paragraph
+        candidate = f"{current}\n\n{paragraph}" if current else paragraph
         if len(candidate) <= chunk_size:
             current = candidate
         else:
             emit(current)
             tail = current[-overlap:] if overlap else ""
-            current = f"{tail}\\n{paragraph}".strip() if tail else paragraph
+            current = f"{tail}\n{paragraph}".strip() if tail else paragraph
     emit(current)
     return chunks
 
@@ -120,7 +120,7 @@ def chunk_page_sections(
 
     def flush_body() -> None:
         nonlocal body
-        content = "\\n".join(line for line in body if line).strip()
+        content = "\n".join(line for line in body if line).strip()
         if content:
             segments.append({
                 "text": content,
@@ -346,9 +346,9 @@ def ingest_manifest(
                 "review_status": source.get("status", "review_required"),
             })
     chunks_path = output_dir / "chunks.jsonl"
-    with chunks_path.open("w", encoding="utf-8", newline="\\n") as handle:
+    with chunks_path.open("w", encoding="utf-8", newline="\n") as handle:
         for record in all_records:
-            handle.write(json.dumps(record, ensure_ascii=False) + "\\n")
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
     report_payload = {
         "schema_version": "1.2",
         "chunk_count": len(all_records),
@@ -362,7 +362,7 @@ def ingest_manifest(
         ),
     }
     (output_dir / "ingestion_report.json").write_text(
-        json.dumps(report_payload, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(report_payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     return report_payload

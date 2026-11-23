@@ -99,9 +99,9 @@ from app.services.document_ingestion import chunk_page_sections
 
 def test_structure_aware_chunking_tracks_numbered_sections():
     text = (
-        "1. Eligibility Criteria\\nApplicants must be enrolled in a recognized institution.\\n"
-        "1.1 Income Limit\\nAnnual family income must not exceed the prescribed limit.\\n"
-        "2. Scholarship Amount\\nThe amount depends on the course level."
+        "1. Eligibility Criteria\nApplicants must be enrolled in a recognized institution.\n"
+        "1.1 Income Limit\nAnnual family income must not exceed the prescribed limit.\n"
+        "2. Scholarship Amount\nThe amount depends on the course level."
     )
     chunks = chunk_page_sections(text, chunk_size=500, overlap=40)
     assert len(chunks) == 3
@@ -126,7 +126,7 @@ def test_structure_aware_chunking_keeps_unheaded_text_unsectioned():
 
 def test_structure_aware_chunking_preserves_hindi_headings():
     chunks = chunk_page_sections(
-        "पात्रता मानदंड\\nआवेदक मान्यता प्राप्त संस्थान में अध्ययनरत होना चाहिए।",
+        "पात्रता मानदंड\nआवेदक मान्यता प्राप्त संस्थान में अध्ययनरत होना चाहिए।",
         chunk_size=500,
         overlap=40,
     )
