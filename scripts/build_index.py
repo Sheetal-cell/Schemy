@@ -87,8 +87,9 @@ def main() -> int:
     api_key = os.getenv("MODEL_SERVICE_API_KEY", "")
     headers = {"X-API-Key": api_key} if api_key else {}
     timeout = float(os.getenv("MODEL_SERVICE_TIMEOUT", "120"))
-    rows = read_chunks(args.chunks)
-    chunks_sha256 = hashlib.sha256(args.chunks.read_bytes()).hexdigest()
+    chunks_path = args.chunks if args.chunks.is_absolute() else ROOT / args.chunks
+    rows = read_chunks(chunks_path)
+    chunks_sha256 = hashlib.sha256(chunks_path.read_bytes()).hexdigest()
 
     with httpx.Client(base_url=base_url, headers=headers, timeout=timeout) as client:
         health_response = client.get("/health")
@@ -198,7 +199,7 @@ def main() -> int:
         "schema_version": 1,
         "created_utc": datetime.now(UTC).isoformat(),
         "git_sha": git_sha(),
-        "chunks_file": str(args.chunks.relative_to(ROOT)) if args.chunks.is_relative_to(ROOT) else str(args.chunks),
+        "chunks_file": str(chunks_path.relative_to(ROOT)) if chunks_path.is_relative_to(ROOT) else str(chunks_path),
         "chunks_sha256": chunks_sha256,
         "chunk_count": len(rows),
         "embedding_model": embedding["model_id"],
