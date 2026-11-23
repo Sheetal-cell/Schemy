@@ -14,6 +14,9 @@ $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
 $config = Get-Content (Join-Path $root "configs/models.json") -Raw | ConvertFrom-Json
 if ($manifest.schema_version -ne 1) { throw "Unsupported index manifest schema." }
 if ($manifest.fake_models -ne $false) { throw "Refusing to import a fake-model index." }
+if ($manifest.dump_file -ne (Split-Path $resolvedDump -Leaf)) {
+    throw "Dump filename does not match the snapshot manifest."
+}
 if ($manifest.embedding_model -ne $config.embedding.model_id -or
     $manifest.embedding_revision -ne $config.embedding.revision -or
     [int]$manifest.embedding_dimension -ne [int]$config.embedding.dimension -or
@@ -28,7 +31,7 @@ Write-Host "Verified snapshot checksum and pinned model metadata."
 Write-Host "Source Git SHA: $($manifest.git_sha)"
 Write-Host "Chunks: $($manifest.index_row_count)"
 $containerDump = "/tmp/schemeguide-import.dump"
-docker cp $resolvedDump "\${Container}:$containerDump"
+docker cp $resolvedDump "${Container}:$containerDump"
 if ($LASTEXITCODE -ne 0) { throw "Could not copy database dump" }
 Write-Warning "Restore replaces matching database objects in $Database. Back up local data first."
 $restoreArgs = @("-U", $User, "-d", $Database, "--clean", "--if-exists",
