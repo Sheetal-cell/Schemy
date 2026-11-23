@@ -34,7 +34,7 @@ services:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       OLLAMA_MODEL: qwen2.5:7b
       OLLAMA_TIMEOUT_SECONDS: "60"
-      EMBEDDER_URL: ${EMBEDDER_URL_DOCKER:?Set EMBEDDER_URL_DOCKER to the shared model-service URL}
+      EMBEDDER_URL: ${EMBEDDER_URL:?Set EMBEDDER_URL to the shared model-service URL}
       MODEL_SERVICE_API_KEY: ${MODEL_SERVICE_API_KEY:-}
       MODEL_SERVICE_TIMEOUT: "60"
     ports:
