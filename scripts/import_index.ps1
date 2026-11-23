@@ -39,18 +39,19 @@ docker exec $Container rm -f $containerDump | Out-Null
 if ($restoreExitCode -ne 0) { throw "Database restore failed. Inspect the PostgreSQL logs." }
 $summary = docker exec $Container psql -U $User -d $Database -At -F "|" -c @"
 SELECT COUNT(*), COUNT(DISTINCT embedding_model), MIN(embedding_model),
-       MIN(embedding_revision),
+       COUNT(DISTINCT embedding_revision), MIN(embedding_revision),
        COUNT(*) FILTER (WHERE embedding_fake_models)
 FROM schemeguide_chunks;
 "@
 if ($LASTEXITCODE -ne 0) { throw "Restore completed but index verification query failed." }
 $fields = "$summary".Trim() -split "\|"
-if ($fields.Count -ne 5 -or
+if ($fields.Count -ne 6 -or
     [int64]$fields[0] -ne [int64]$manifest.index_row_count -or
     [int]$fields[1] -ne 1 -or
     $fields[2] -ne $config.embedding.model_id -or
-    $fields[3] -ne $config.embedding.revision -or
-    [int64]$fields[4] -ne 0) {
+    [int]$fields[3] -ne 1 -or
+    $fields[4] -ne $config.embedding.revision -or
+    [int64]$fields[5] -ne 0) {
     throw "Restored database index metadata/count does not match the manifest."
 }
 Write-Host "Database import and post-restore verification completed: $($fields[0]) chunks."
