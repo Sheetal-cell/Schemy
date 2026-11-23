@@ -1,30 +1,45 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "prepared_on": "2026-11-23",
-  "scope": "India-wide scholarship source starter set; includes central schemes relevant to school, college and higher education. This is a document collection seed, not a verified eligibility ruleset.",
-  "important_policy": "Do not derive definitive eligibility from a document marked historical, superseded, or review_required. Check the scheme's current official page and applicable academic-year notification before converting any clause into a rule.",
+  "verification_policy": {
+    "statuses": ["current_candidate", "review_required", "historical_review_required", "reference_only"],
+    "rule": "No document in this manifest is automatically approved for definitive eligibility decisions. A current_candidate still requires review of its full text, amendments, academic-year applicability, and state implementation before rules are activated.",
+    "academic_year_context": "2026-27",
+    "important": "Do not infer that a scheme is open for applications merely because a guideline or scheme page exists. Verify current application window, state portal instructions, institution lists, and amendments separately."
+  },
   "documents": [
     {
-      "id": "csss_college_university",
+      "id": "csss_college_university_guidelines",
       "scheme_name": "PM-USP Central Sector Scheme of Scholarship for College and University Students (CSSS)",
       "authority": "Department of Higher Education, Ministry of Education, Government of India",
       "filename": "csss_college_university_guidelines.pdf",
-      "download_url": "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/Guidelines%20of%20CSSS%20for%20College%20and%20University%20Students.pdf",
+      "download_url": "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/PM_USP_CSSS_guidelines.pdf",
       "source_page": "https://scholarships.gov.in/All-Scholarships",
-      "document_year_or_period": "Guidelines document; confirm current revision",
+      "document_year_or_period": "Applicable from academic year 2022-23 onwards; verify later amendments for 2026-27",
       "status": "review_required",
-      "notes": "Official guideline PDF; verify against current NSP scheme listing and latest Ministry notification before using for eligibility."
+      "notes": "Corrected official Ministry PDF URL. The document itself says applicable from AY 2022-23 onwards; this does not establish that no later amendment exists."
+    },
+    {
+      "id": "csss_2025_26_faq",
+      "scheme_name": "PM-USP CSSS Frequently Asked Questions",
+      "authority": "Department of Higher Education, Ministry of Education, Government of India",
+      "filename": "csss_2025_26_faq.pdf",
+      "download_url": "https://www.education.gov.in/sites/upload_files/mhrd/files/upload_document/FAQs_PM_USP2526.pdf",
+      "source_page": "https://scholarships.gov.in/All-Scholarships",
+      "document_year_or_period": "2025-26 FAQ",
+      "status": "reference_only",
+      "notes": "Official 2025-26 FAQ; supporting explanatory material, not a substitute for scheme guidelines or a 2026-27 notification."
     },
     {
       "id": "pms_sc",
       "scheme_name": "Post Matric Scholarship for Scheduled Caste Students (PMS-SC)",
       "authority": "Department of Social Justice and Empowerment, Government of India",
       "filename": "pms_sc_guidelines.pdf",
-      "download_url": "https://www.socialjustice.gov.in/writereaddata/UploadFile/PMS_for_SCs_Scheme_Guidelines.pdf",
+      "download_url": "https://socialjustice.gov.in/writereaddata/UploadFile/PMS_for_SCs_Scheme_Guidelines.pdf",
       "source_page": "https://socialjustice.gov.in/index.php/schemes/25",
       "document_year_or_period": "Guidelines effective from 2020-21",
       "status": "historical_review_required",
-      "notes": "The official document states effect from 2020-21. Check current amendments and Jharkhand implementation rules before rule extraction."
+      "notes": "Use non-www host to avoid the observed hostname-certificate mismatch. Document is historical; check current amendments and Jharkhand implementation rules. Do not activate rules from this file alone."
     },
     {
       "id": "pms_st",
@@ -32,21 +47,21 @@
       "authority": "Ministry of Tribal Affairs, Government of India",
       "filename": "pms_st_guidelines_2023.pdf",
       "download_url": "https://tribal.nic.in/downloads/guidelines/post-matric/Post-matric-guidelines-15032023.pdf",
-      "source_page": "https://tribal.nic.in/KnowledgeHub.aspx",
+      "source_page": "https://tribal.nic.in/Scholarship.aspx",
       "document_year_or_period": "15 March 2023",
       "status": "review_required",
-      "notes": "Official Ministry Knowledge Hub link. Check for later amendments and state-specific implementation."
+      "notes": "Official Ministry PDF and scheme page. The Ministry describes this as a centrally sponsored scheme implemented by States/UTs; verify Jharkhand portal rules, amendments, and current-year process. TLS failures must not be bypassed."
     },
     {
-      "id": "st_higher_education_fellowship_scholarship",
+      "id": "st_national_fellowship_scholarship",
       "scheme_name": "National Fellowship and Scholarship for Higher Education of ST Students",
       "authority": "Ministry of Tribal Affairs, Government of India",
       "filename": "st_national_fellowship_scholarship_guidelines_2021_26.pdf",
       "download_url": "https://tribal.nic.in/downloads/guidelines/NFS/GuidelinesFellowshipandScholarship2022.pdf",
       "source_page": "https://tribal.nic.in/KnowledgeHub.aspx",
-      "document_year_or_period": "2021-22 to 2025-26",
+      "document_year_or_period": "Guidelines period 2021-22 to 2025-26; Ministry page also lists a 2023-24 amendment",
       "status": "historical_review_required",
-      "notes": "The PDF itself says 2021-22 to 2025-26; do not treat as current for academic year 2026-27 without a newer notification."
+      "notes": "The base PDF period ends in 2025-26. Obtain and review the 2023-24 amendment and any 2026-27 continuation/revision before use."
     },
     {
       "id": "st_national_overseas",
@@ -57,29 +72,29 @@
       "source_page": "https://tribal.nic.in/KnowledgeHub.aspx",
       "document_year_or_period": "Revised 7 October 2022",
       "status": "historical_review_required",
-      "notes": "Older revision; verify current scheme portal and subsequent amendments before use."
+      "notes": "Older revision. The Ministry's current Knowledge Hub lists revised NOS guidelines; confirm that this URL is the active version and check current selection-year notices."
     },
     {
-      "id": "top_class_obc_college",
+      "id": "top_class_obc_college_guidelines",
       "scheme_name": "Top Class Education in College for OBC, EBC and DNT Students",
       "authority": "Department of Social Justice and Empowerment, Government of India",
       "filename": "top_class_obc_ebc_dnt_college_guidelines_2023.pdf",
-      "download_url": "https://www.socialjustice.gov.in/writereaddata/UploadFile/36951702274207.pdf",
+      "download_url": "https://socialjustice.gov.in/writereaddata/UploadFile/36951702274207.pdf",
       "source_page": "https://socialjustice.gov.in/index.php/schemes/110",
-      "document_year_or_period": "Amended from 2023-24",
-      "status": "review_required",
-      "notes": "The Ministry page lists 2026-27 institution/slot information separately. Pair current-year slot list with current guidelines before eligibility decisions."
+      "document_year_or_period": "2023-24 guidelines; archive indicates publication validity ended 31 December 2025; 2026-27 institution/slot notice is separate",
+      "status": "historical_review_required",
+      "notes": "Use non-www host. Ministry page lists 2026-27 institution and slot allocation separately, but the older guidelines are archived. Obtain the current 2026-27 guideline/notification and current institution list before eligibility decisions."
     },
     {
-      "id": "top_class_obc_school_sop",
-      "scheme_name": "PM-YASASVI Top Class Education in School for OBC, EBC and DNT Students",
+      "id": "pm_yasasvi_top_class_school_sop",
+      "scheme_name": "PM-YASASVI Top Class Education in School for OBC, EBC and DNT Students — implementation SOP",
       "authority": "Department of Social Justice and Empowerment, Government of India",
       "filename": "pm_yasasvi_top_class_school_sop.pdf",
       "download_url": "https://socialjustice.gov.in/writereaddata/UploadFile/84741700556379.pdf",
       "source_page": "https://socialjustice.gov.in/schemes/101",
-      "document_year_or_period": "SOP document; confirm current scheme guideline revision",
-      "status": "review_required",
-      "notes": "This is an implementation SOP, not a substitute for the current scheme guidelines."
+      "document_year_or_period": "SOP document; publication period and current applicability require confirmation",
+      "status": "reference_only",
+      "notes": "Use non-www host. This is a district/state implementation SOP, not the governing scheme guidelines. Retry later if the Ministry server returns HTTP 503."
     },
     {
       "id": "minority_scholarship_faq",
@@ -88,9 +103,9 @@
       "filename": "minority_scholarships_faq.pdf",
       "download_url": "https://www.minorityaffairs.gov.in/WriteReadData/RTF1984/1671710676.pdf",
       "source_page": "https://www.minorityaffairs.gov.in/",
-      "document_year_or_period": "FAQ document; publication date shown as approximately 2024",
+      "document_year_or_period": "FAQ document; publication date requires confirmation",
       "status": "reference_only",
-      "notes": "FAQ is supporting context, not the governing scheme guideline. Verify current scheme availability and eligibility on NSP/Ministry pages."
+      "notes": "FAQ is supporting context, not governing scheme guidelines. Verify current scheme availability and eligibility on NSP/Ministry pages."
     }
   ]
 }
