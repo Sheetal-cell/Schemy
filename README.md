@@ -370,8 +370,9 @@ The model service is a **central service**, not a container each teammate starts
 
 ### Service owner: deploy once
 
-1. Build and deploy `model-service/Dockerfile` on a host that supports a persistent container and CPU inference. Configure `FAKE_MODELS=0`, `MODEL_SERVICE_API_KEY` as a strong secret, and persistent storage mounted at `/models/cache`.
+1. On the designated host, clone this branch, copy `model-service/.env.example` to `model-service/.env`, set a strong `MODEL_SERVICE_API_KEY`, and keep `FAKE_MODELS=0`. The standalone `model-service/compose.yml` builds the real-model image and mounts a named persistent volume at `/models/cache`.
 2. The service owner must use the exact revisions in `configs/models.json`. Do not change the model IDs, revisions, embedding dimension, prefixes or normalization without rebuilding and redistributing the index.
+2. Start the service from the repository root with `docker compose -f model-service/compose.yml up -d --build`. The first build downloads the pinned CPU dependencies and model weights; allow time and disk for both. Verify container readiness with `docker compose -f model-service/compose.yml ps` and `docker compose -f model-service/compose.yml logs -f`.
 3. Verify `GET /health` reports `ready: true`, `models_loaded: true`, `fake_models: false`, and the exact IDs/revisions in this file. Verify authenticated `POST /embed` and `POST /rerank` before sharing the endpoint.
 4. Put the service URL and API key into the team's approved secret manager. Never commit the API key or paste it into chat. The service must be reachable by every teammate and must not be exposed without authentication.
 
