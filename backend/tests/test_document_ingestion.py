@@ -8,6 +8,7 @@ from app.services.document_ingestion import (
     chunk_page_text,
     extract_pdf_pages,
     normalize_text,
+    chunk_page_sections,
 )
 
 
@@ -93,8 +94,6 @@ def test_chunking_rejects_invalid_overlap():
     except ValueError:
         return
     raise AssertionError("Expected invalid overlap to raise ValueError")
-
-from app.services.document_ingestion import chunk_page_sections
 
 
 def test_structure_aware_chunking_tracks_numbered_sections():

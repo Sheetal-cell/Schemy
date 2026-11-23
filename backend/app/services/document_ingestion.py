@@ -53,7 +53,9 @@ def _heading_level(line: str) -> int | None:
     if 5 <= len(candidate) <= 90 and len(letters) >= 4:
         # Many government PDFs print section titles in uppercase. Restrict this
         # heuristic to short, punctuation-light lines to avoid prose false positives.
-        if sum(char.isupper() for char in letters) / len(letters) >= 0.85 and not re.search(r"[.!?;]", candidate):
+        uppercase_ratio = sum(char.isupper() for char in letters) / len(letters)
+        has_sentence_punctuation = bool(re.search(r"[.!?;]", candidate))
+        if uppercase_ratio >= 0.85 and not has_sentence_punctuation:
             return 1
     return None
 
@@ -277,7 +279,11 @@ def build_document_records(
                 "section_title": chunk["section_title"],
                 "section_path": chunk["section_path"],
                 "extraction_method": page["extraction_method"],
-                "ocr_languages": pdf_info["ocr_languages"] if page["extraction_method"] == "ocr" else None,
+                "ocr_languages": (
+                    pdf_info["ocr_languages"]
+                    if page["extraction_method"] == "ocr"
+                    else None
+                ),
                 "text": chunk["text"],
                 "char_count": len(chunk["text"]),
             })
