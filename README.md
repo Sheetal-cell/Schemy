@@ -224,3 +224,30 @@ docker compose -f infra/docker-compose.yml down -v
 ## Scaffold status
 
 This repository currently contains the **initial project scaffold**: health endpoint, configuration, model interface, minimal rule-engine example, Docker database, frontend shell, tests and CI. PDF ingestion, hybrid retrieval, verified scheme data, complete API endpoints, streaming chat and full evaluation still need to be implemented. The setup instructions above get the development environment running; they do not mean all product features are complete.
+
+## 10. Extract text from downloaded scheme PDFs
+
+After downloading PDFs into `data/raw/`, run this from the repository root with the backend virtual environment active:
+
+```powershell
+python scripts/extract_scheme_pdfs.py
+```
+
+The ingestion pipeline uses PyMuPDF and writes:
+
+- `data/processed/chunks.jsonl`: page-aware text chunks with source ID, scheme, authority, source URLs, review status, PDF SHA-256, and 1-based page number.
+- `data/processed/ingestion_report.json`: document/page counts, missing files, extraction errors, and pages with no extractable text.
+
+To change chunk size and overlap:
+
+```powershell
+python scripts/extract_scheme_pdfs.py --chunk-size 1200 --overlap 180
+```
+
+Scanned pages with no extracted text are flagged for OCR/manual review; OCR is not silently applied. Extracted text is retrieval evidence only and must not be treated as a verified eligibility ruleset. The raw PDFs and generated processed data are local artifacts and should not be committed unless explicitly approved for distribution.
+
+Run the ingestion unit tests from the backend directory:
+
+```powershell
+pytest -v tests/test_document_ingestion.py
+```
