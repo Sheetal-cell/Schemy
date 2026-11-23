@@ -17,7 +17,6 @@ data/processed/*
 data/gold/*
 data/eval/*
 !data/raw/.gitkeep
-!data/raw/*.pdf
 !data/processed/.gitkeep
 !data/gold/.gitkeep
 !data/eval/.gitkeep

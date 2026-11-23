@@ -18,7 +18,7 @@ def test_chunk_page_text_respects_limit_and_overlap():
     chunks = chunk_page_text(text, chunk_size=100, overlap=20)
     assert len(chunks) > 1
     assert all(len(chunk) <= 100 for chunk in chunks)
-    assert chunks[0].split()[-1] in chunks[1].split()
+    assert chunks[0][-15:] in chunks[1]
 
 
 def test_build_document_records_preserves_page_and_review_status(tmp_path: Path):
