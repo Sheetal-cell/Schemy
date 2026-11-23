@@ -4,6 +4,8 @@ A bilingual (English/Hindi) scholarship eligibility assistant for students, pare
 
 > **Development status (23 November 2026):** The repository scaffold and page-aware PDF ingestion pipeline, including optional Hindi/English OCR, are implemented. Hybrid retrieval, verified eligibility rules, complete API workflows and the user-facing scholarship assistant are still under development. See [Current implementation status](#current-implementation-status).
 
+> **Team setup notice:** For the shared-model / shared-index workflow, use **[Track A: one index builder, verified PostgreSQL snapshots](#track-a-one-index-builder-verified-postgresql-snapshots)** below. The earlier local-development steps describe the initial scaffold and are not the teammate handoff procedure; do not start a local embedding/reranking model or rebuild the shared index on every laptop.
+
 ## Architecture and technology
 
 | Layer | Technology | Role / status |
