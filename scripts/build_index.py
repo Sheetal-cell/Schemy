@@ -218,6 +218,14 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except Exception as exc:
+    except (
+        httpx.HTTPError,
+        psycopg.Error,
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        RuntimeError,
+    ) as exc:
         print(f"Index build failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         raise SystemExit(1)
