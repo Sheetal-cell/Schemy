@@ -167,3 +167,40 @@ def test_uppercase_roman_list_item_is_not_detected():
     assert ingestion._heading_level(
         "I. All Private Universities recognized by State/Centre;"
     ) is None
+
+def test_consecutive_initial_uppercase_lines_form_one_title_section():
+    text = (
+        "GUIDELINES\n"
+        "POST MATRIC SCHOLARSHIPS\n"
+        "TO THE STUDENTS BELONGING TO\n"
+        "SCHEDULED CASTES\n"
+        "Government of India"
+    )
+
+    chunks = chunk_page_sections(text, chunk_size=1200, overlap=180)
+
+    assert len(chunks) == 1
+    assert chunks[0]["section_title"] == (
+        "GUIDELINES POST MATRIC SCHOLARSHIPS "
+        "TO THE STUDENTS BELONGING TO SCHEDULED CASTES"
+    )
+    assert chunks[0]["section_index"] == 1
+    assert "GUIDELINES\nPOST MATRIC SCHOLARSHIPS" in chunks[0]["text"]
+
+
+def test_numbered_heading_after_initial_title_starts_new_section():
+    text = (
+        "GUIDELINES\n"
+        "POST MATRIC SCHOLARSHIPS\n"
+        "General information about the scheme.\n"
+        "1. Objective\n"
+        "The objective of this scheme is to support students."
+    )
+
+    chunks = chunk_page_sections(text, chunk_size=1200, overlap=180)
+
+    assert len(chunks) == 2
+    assert chunks[0]["section_index"] == 1
+    assert chunks[1]["section_index"] == 2
+    assert chunks[1]["section_title"] == "1. Objective"
+    assert chunks[1]["section_path"] == ["1. Objective"]

@@ -51,6 +51,15 @@ def normalize_text(value: str) -> str:
     value = re.sub(r"\n{3,}", "\n\n", value)
     return value.strip()
 
+def _is_uppercase_heading(candidate: str) -> bool:
+    """Identify short, punctuation-light uppercase heading lines."""
+    letters = [char for char in candidate if char.isalpha()]
+    if not 5 <= len(candidate) <= 90 or len(letters) < 4:
+        return False
+
+    uppercase_ratio = sum(char.isupper() for char in letters) / len(letters)
+    has_sentence_punctuation = bool(re.search(r"[.!?;]", candidate))
+    return uppercase_ratio >= 0.85 and not has_sentence_punctuation
 
 def _heading_level(line: str) -> int | None:
     """Return a conservative heading depth; avoid classifying ordinary sentences."""
@@ -59,7 +68,6 @@ def _heading_level(line: str) -> int | None:
         return None
     numbered = _NUMBERED_HEADING.match(candidate)
     if numbered:
-        
         return numbered.group(1).count(".") + 1
     roman = _ROMAN_HEADING.match(candidate)
     if roman:
@@ -73,9 +81,7 @@ def _heading_level(line: str) -> int | None:
     if 5 <= len(candidate) <= 90 and len(letters) >= 4:
         # Many government PDFs print section titles in uppercase. Restrict this
         # heuristic to short, punctuation-light lines to avoid prose false positives.
-        uppercase_ratio = sum(char.isupper() for char in letters) / len(letters)
-        has_sentence_punctuation = bool(re.search(r"[.!?;]", candidate))
-        if uppercase_ratio >= 0.85 and not has_sentence_punctuation:
+        if _is_uppercase_heading(candidate):
             return 1
     return None
 
@@ -133,12 +139,30 @@ def chunk_page_sections(
         return []
 
     lines = [line.strip() for line in normalized.splitlines()]
+
+    # Combine consecutive uppercase title lines at the beginning of a page.
+    title_lines: list[str] = []
+    for line in lines:
+        if line and _is_uppercase_heading(line):
+            title_lines.append(line)
+        else:
+            break
+
     section_stack: list[tuple[int, str]] = []
     segments: list[dict[str, Any]] = []
     body: list[str] = []
     active_path: list[str] = []
     active_title: str | None = None
     section_index = 0
+
+    if len(title_lines) >= 2:
+        combined_title = " ".join(title_lines)
+        section_stack.append((1, combined_title))
+        active_path = [combined_title]
+        active_title = combined_title
+        section_index = 1
+        body.extend(title_lines)
+        lines = lines[len(title_lines):]
 
     def flush_body() -> None:
         nonlocal body
