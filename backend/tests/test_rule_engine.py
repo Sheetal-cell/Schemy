@@ -56,3 +56,43 @@ def test_failed_box_reports_how_far_off() -> None:
     assert results[0].user_value == 500000
     assert results[0].required == "<= 250000"
     assert results[0].margin == 250000    
+
+def _income_rules(verified: bool) -> SchemeRules:
+    return SchemeRules(
+        scheme_id="demo", academic_year="2026-27", verified=verified,
+        required_documents=["Income certificate"],
+        rules=RuleGroup(logic="ALL", items=[
+            Condition(id="income", field="annual_family_income_inr", op="lte",
+                      value=250000, source_chunk_id="demo-p1"),
+            Condition(id="level", field="class_level", op="in",
+                      value=["ug", "pg"], source_chunk_id="demo-p1"),
+        ]),
+    )
+
+
+def test_verdict_lists_missing_answers_when_it_needs_info() -> None:
+    from app.services.rule_engine import build_verdict
+
+    report = build_verdict(_income_rules(True), {"class_level": "ug"})
+    assert report.verdict == "NEEDS_INFO"
+    assert report.missing_slots == ["annual_family_income_inr"]
+    assert report.required_documents == ["Income certificate"]
+    assert report.rules_verified is True
+    assert report.conditions[0].status == "UNKNOWN"
+
+
+def test_verdict_does_not_ask_questions_when_already_not_eligible() -> None:
+    from app.services.rule_engine import build_verdict
+
+    report = build_verdict(_income_rules(True), {"annual_family_income_inr": 500000})
+    assert report.verdict == "NOT_ELIGIBLE"
+    assert report.missing_slots == []
+
+
+def test_unverified_rules_give_no_stickers() -> None:
+    from app.services.rule_engine import build_verdict
+
+    report = build_verdict(_income_rules(False), {"annual_family_income_inr": 100000})
+    assert report.verdict == "UNCERTAIN"
+    assert report.conditions == []
+    assert report.rules_verified is False

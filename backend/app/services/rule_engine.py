@@ -106,3 +106,27 @@ def check_conditions(rules: SchemeRules, profile: dict[str, Any]) -> list[Condit
             margin=margin,
         ))
     return results
+class SchemeVerdict(BaseModel):
+    scheme_id: str
+    verdict: Literal["ELIGIBLE", "NOT_ELIGIBLE", "NEEDS_INFO", "UNCERTAIN"]
+    conditions: list[ConditionResult] = Field(default_factory=list)
+    missing_slots: list[str] = Field(default_factory=list)
+    required_documents: list[str] = Field(default_factory=list)
+    rules_verified: bool
+
+
+def build_verdict(rules: SchemeRules, profile: dict[str, Any]) -> SchemeVerdict:
+    verdict = evaluate_scheme(rules, profile)
+    if not rules.verified:
+        return SchemeVerdict(scheme_id=rules.scheme_id, verdict=verdict, rules_verified=False)
+    missing: list[str] = []
+    if verdict == "NEEDS_INFO":
+        missing = sorted({c.field for c in _flatten(rules.rules) if profile.get(c.field) is None})
+    return SchemeVerdict(
+        scheme_id=rules.scheme_id,
+        verdict=verdict,
+        conditions=check_conditions(rules, profile),
+        missing_slots=missing,
+        required_documents=rules.required_documents,
+        rules_verified=True,
+    )
