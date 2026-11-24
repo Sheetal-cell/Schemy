@@ -52,3 +52,27 @@ def evaluate_scheme(rules: SchemeRules, profile: dict[str, Any]) -> Literal["ELI
         return "UNCERTAIN"
     result = evaluate_group(rules.rules, profile)
     return "NEEDS_INFO" if result is None else ("ELIGIBLE" if result else "NOT_ELIGIBLE")
+
+
+class ConditionResult(BaseModel):
+    condition_id: str
+    status: Literal["PASS", "FAIL", "UNKNOWN"]
+
+
+def _flatten(group: RuleGroup) -> list[Condition]:
+    conditions: list[Condition] = []
+    for item in group.items:
+        if isinstance(item, RuleGroup):
+            conditions.extend(_flatten(item))
+        else:
+            conditions.append(item)
+    return conditions
+
+
+def check_conditions(rules: SchemeRules, profile: dict[str, Any]) -> list[ConditionResult]:
+    results: list[ConditionResult] = []
+    for condition in _flatten(rules.rules):
+        outcome = _condition_result(condition, profile)
+        status = "UNKNOWN" if outcome is None else ("PASS" if outcome else "FAIL")
+        results.append(ConditionResult(condition_id=condition.id, status=status))
+    return results

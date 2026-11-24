@@ -20,3 +20,23 @@ def test_income_too_high_is_not_eligible() -> None:
         ]),
     )
     assert evaluate_scheme(rules, {"annual_family_income_inr": 500000}) == "NOT_ELIGIBLE"
+def test_check_conditions_says_which_box_failed() -> None:
+    from app.services.rule_engine import check_conditions
+
+    rules = SchemeRules(
+        scheme_id="demo", academic_year="2026-27", verified=True,
+        rules=RuleGroup(logic="ALL", items=[
+            Condition(id="income", field="annual_family_income_inr", op="lte",
+                      value=250000, source_chunk_id="demo-p1"),
+            Condition(id="level", field="class_level", op="in",
+                      value=["ug", "pg"], source_chunk_id="demo-p1"),
+        ]),
+    )
+    profile = {"annual_family_income_inr": 500000, "class_level": "ug"}
+
+    results = check_conditions(rules, profile)
+
+    assert [(r.condition_id, r.status) for r in results] == [
+        ("income", "FAIL"),
+        ("level", "PASS"),
+    ]
