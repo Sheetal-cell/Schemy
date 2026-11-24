@@ -96,3 +96,15 @@ def test_unverified_rules_give_no_stickers() -> None:
     assert report.verdict == "UNCERTAIN"
     assert report.conditions == []
     assert report.rules_verified is False
+
+def test_yes_no_rule_works() -> None:
+    rules = SchemeRules(
+        scheme_id="demo", academic_year="2026-27", verified=True,
+        rules=RuleGroup(logic="ALL", items=[
+            Condition(id="other_scholarship", field="availing_other_scholarship", op="eq",
+                      value=False, source_chunk_id="demo-p1"),
+        ]),
+    )
+    assert evaluate_scheme(rules, {"availing_other_scholarship": False}) == "ELIGIBLE"
+    assert evaluate_scheme(rules, {"availing_other_scholarship": True}) == "NOT_ELIGIBLE"
+    assert evaluate_scheme(rules, {}) == "NEEDS_INFO"

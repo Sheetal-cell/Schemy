@@ -3,14 +3,14 @@ from __future__ import annotations
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
-FieldName = Literal["annual_family_income_inr", "category", "gender", "state_of_domicile", "class_level", "course_type", "marks_percent", "institution_type", "disability", "age"]
+FieldName = Literal["annual_family_income_inr", "category", "gender", "state_of_domicile", "class_level", "course_type", "marks_percent", "institution_type", "disability", "age", "class_12_above_80th_percentile" , "study_mode" , "institution_recognized" , "availing_other_scholarship"]
 Operator = Literal["lte", "lt", "gte", "gt", "eq", "in", "not_in"]
 
 class Condition(BaseModel):
     id: str
     field: FieldName
     op: Operator
-    value: float | str | list[str]
+    value: float | str | bool | list[str]
     source_chunk_id: str
 
 class RuleGroup(BaseModel):
