@@ -57,6 +57,18 @@ def evaluate_scheme(rules: SchemeRules, profile: dict[str, Any]) -> Literal["ELI
 class ConditionResult(BaseModel):
     condition_id: str
     status: Literal["PASS", "FAIL", "UNKNOWN"]
+    user_value: float | str | bool | None = None
+    required: str
+    margin: float | None = None
+
+
+SYMBOLS = {"lte": "<=", "lt": "<", "gte": ">=", "gt": ">", "eq": "==", "in": "in", "not_in": "not in"}
+
+
+def _pretty(value: Any) -> Any:
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
 
 
 def _flatten(group: RuleGroup) -> list[Condition]:
@@ -69,10 +81,28 @@ def _flatten(group: RuleGroup) -> list[Condition]:
     return conditions
 
 
+def _margin(condition: Condition, actual: Any) -> float | None:
+    if condition.op not in ("lte", "lt", "gte", "gt"):
+        return None
+    if not isinstance(actual, (int, float)) or not isinstance(condition.value, (int, float)):
+        return None
+    if condition.op in ("lte", "lt"):
+        return float(actual - condition.value)
+    return float(condition.value - actual)
+
+
 def check_conditions(rules: SchemeRules, profile: dict[str, Any]) -> list[ConditionResult]:
     results: list[ConditionResult] = []
     for condition in _flatten(rules.rules):
+        actual = profile.get(condition.field)
         outcome = _condition_result(condition, profile)
         status = "UNKNOWN" if outcome is None else ("PASS" if outcome else "FAIL")
-        results.append(ConditionResult(condition_id=condition.id, status=status))
+        margin = _margin(condition, actual) if status == "FAIL" else None
+        results.append(ConditionResult(
+            condition_id=condition.id,
+            status=status,
+            user_value=actual,
+            required=f"{SYMBOLS[condition.op]} {_pretty(condition.value)}",
+            margin=margin,
+        ))
     return results

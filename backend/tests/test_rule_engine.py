@@ -40,3 +40,19 @@ def test_check_conditions_says_which_box_failed() -> None:
         ("income", "FAIL"),
         ("level", "PASS"),
     ]
+
+def test_failed_box_reports_how_far_off() -> None:
+    from app.services.rule_engine import check_conditions
+
+    rules = SchemeRules(
+        scheme_id="demo", academic_year="2026-27", verified=True,
+        rules=RuleGroup(logic="ALL", items=[
+            Condition(id="income", field="annual_family_income_inr", op="lte",
+                      value=250000, source_chunk_id="demo-p1"),
+        ]),
+    )
+    results = check_conditions(rules, {"annual_family_income_inr": 500000})
+    assert results[0].status == "FAIL"
+    assert results[0].user_value == 500000
+    assert results[0].required == "<= 250000"
+    assert results[0].margin == 250000    
