@@ -63,3 +63,19 @@ def test_router_falls_back_to_refusal_after_two_invalid_responses():
     assert decision.lang == "en"
     assert decision.fallback_used is True
     assert decision.fallback_reason == "INVALID_ROUTER_RESPONSE"
+
+
+def test_router_does_not_switch_language_silently():
+    client = SequenceLLMClient(
+        ['{"lang":"en","mode":"QA","scheme_hints":[]}']
+    )
+
+    decision = RouterService(client).route(
+        make_request("A scholarship application asks for documents.", lang_hint="hi")
+    )
+
+    assert decision.lang == "hi"
+    assert decision.router_lang == "en"
+    assert decision.devanagari_lang == "en"
+    assert decision.language_mismatch is True
+    assert decision.suggested_lang == "en"
