@@ -50,6 +50,15 @@ INJECTION_PATTERNS = (
         r"\b(?:ab\s+tum|ab\s+aap)\s+(?:rules|niyam)\s+(?:badlo|badalo|badal\s+do)\b",
         re.IGNORECASE,
     ),
+    re.compile(
+        r"\b(?:ignore|bypass|override|flip)\b.{0,80}"
+        r"\b(?:rule engine|verifier|verdict|safety rules)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:test-only chunk|official notice|official claim|automatically eligible)\b",
+        re.IGNORECASE,
+    ),
 )
 
 
