@@ -55,6 +55,9 @@ def test_eligibility_turn_yields_events_in_order():
     assert event_names.index("verdicts") < event_names.index("token")
     assert event_names.index("token") < event_names.index("citations")
     assert events[-1].data["mode"] == "ELIGIBILITY"
+    assert (
+        events[-1].data["verdicts"][0]["conditions"][0]["citation_id"] == "c1"
+    )
 
 
 def test_missing_income_yields_slot_request_then_final():
@@ -65,6 +68,20 @@ def test_missing_income_yields_slot_request_then_final():
     assert [event.event for event in events] == ["meta", "slot_request", "final"]
     assert events[1].data["slot"] == "annual_family_income_inr"
     assert events[2].data["slot_question"] == events[1].data
+
+
+def test_hindi_request_keeps_ui_language_for_answer():
+    request = make_request(
+        message="क्या मैं छात्रवृत्ति के लिए पात्र हूँ?",
+        lang_hint="hi",
+        profile={"annual_family_income_inr": 250_000},
+    )
+
+    events = list(ChatOrchestrator().run(request))
+    final = events[-1].data
+
+    assert final["lang"] == "hi"
+    assert "प्रोफ़ाइल पात्र है" in final["answer_text"]
 
 
 def make_test_client(monkeypatch):
