@@ -3,10 +3,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.repositories.trace_repo import InMemoryTraceRepository
 from app.routers import chat as chat_router
 from app.schemas.chat import ChatRequest
 from app.services.chat_orchestrator import ChatOrchestrator
 from app.services.explainer_service import ExplainerService
+from app.services.trace_service import TraceService
 from app.services.verifier_service import VerifierService
 
 
@@ -181,3 +183,28 @@ def test_verifier_regeneration_fails_twice_then_refuses():
     assert events[-1].event == "final"
     assert events[-1].data["mode"] == "REFUSAL"
     assert events[-1].data["refusal_reason"] == "LOW_CONFIDENCE"
+
+
+def test_orchestrator_writes_visible_trace_for_eligibility_turn():
+    repository = InMemoryTraceRepository()
+    trace_service = TraceService(repository)
+    request = make_request(
+        message="Priya earns 250000",
+        profile={"annual_family_income_inr": 250000},
+    )
+
+    events = list(ChatOrchestrator(trace_service=trace_service).run(request))
+
+    assert events[-1].event == "final"
+    records = repository.list()
+    assert len(records) == 1
+    assert "250000" not in records[0].redacted_query
+    assert {span.name for span in records[0].spans} >= {
+        "guard",
+        "router",
+        "retrieve",
+        "rerank",
+        "engine",
+        "llm",
+        "verify",
+    }

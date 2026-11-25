@@ -15,6 +15,7 @@ from app.schemas.chat import ChatFinal, ChatMode, ChatRequest, Language, UsageSt
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
+from app.services.trace_service import TraceService
 from app.services.verifier_service import VerifierService
 
 DISCLAIMER = {
@@ -117,8 +118,10 @@ class ChatOrchestrator:
         llm_client: LLMClient | None = None,
         verifier: VerifierService | None = None,
         llm_call_client: CappedLLMClient | None = None,
+        trace_service: TraceService | None = None,
     ) -> None:
         self.guard = guard or GuardService()
+        self.trace = trace_service or TraceService()
         base_llm = (
             llm_client
             or router_llm_client
@@ -149,7 +152,19 @@ class ChatOrchestrator:
 
     def run(self, req: ChatRequest) -> Generator[ChatEvent, None, None]:
         trace_id = str(uuid.uuid4())
-        guard_result = self.guard.check(req)
+        profile = req.profile.model_dump(exclude_none=True)
+        slots_filled = list(profile.keys())
+        self.trace.start_record(
+            trace_id,
+            req.message,
+            slots_filled=slots_filled,
+        )
+        with self.trace.span(
+            "guard",
+            trace_id=trace_id,
+            metadata={"slots_filled": len(slots_filled)},
+        ):
+            guard_result = self.guard.check(req)
         if not guard_result.allowed:
             refusal_reason = guard_result.refusal_reason or "INJECTION_SUSPECTED"
             final = ChatFinal(
@@ -168,7 +183,8 @@ class ChatOrchestrator:
             return
 
         try:
-            decision = self.router.route(req)
+            with self.trace.span("router", trace_id=trace_id):
+                decision = self.router.route(req)
         except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
             yield ChatEvent(
                 "error",
@@ -201,8 +217,11 @@ class ChatOrchestrator:
             yield ChatEvent("final", final.model_dump(mode="json"))
             return
 
-        hits = self.retrieval.search(req.message, decision.mode, 5)
-        if not self.confidence_gate.check(hits, decision.lang):
+        with self.trace.span("retrieve", trace_id=trace_id, metadata={"k": 5}):
+            hits = self.retrieval.search(req.message, decision.mode, 5)
+        with self.trace.span("rerank", trace_id=trace_id, metadata={"hit_count": len(hits)}):
+            confidence_passed = self.confidence_gate.check(hits, decision.lang)
+        if not confidence_passed:
             final = ChatFinal(
                 trace_id=trace_id,
                 mode="REFUSAL",
@@ -214,7 +233,6 @@ class ChatOrchestrator:
             yield ChatEvent("final", final.model_dump(mode="json"))
             return
 
-        profile = req.profile.model_dump(exclude_none=True)
         history = [turn.model_dump() for turn in req.history]
         slot_question = self.slot_agent.run(profile, req.message, history, decision.lang)
         if slot_question is not None:
@@ -242,7 +260,8 @@ class ChatOrchestrator:
             yield ChatEvent("final", final.model_dump(mode="json"))
             return
 
-        verdicts = self.rule_engine.evaluate(profile, hits, decision.lang)
+        with self.trace.span("engine", trace_id=trace_id, metadata={"mode": decision.mode}):
+            verdicts = self.rule_engine.evaluate(profile, hits, decision.lang)
         citations = self.citation_service.build(
             [str(hit["chunk_id"]) for hit in hits]
         )
@@ -250,24 +269,28 @@ class ChatOrchestrator:
         yield ChatEvent("verdicts", {"verdicts": verdicts})
 
         try:
-            answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+            with self.trace.span("llm", trace_id=trace_id):
+                answer_text = self.explainer.explain(decision.lang, hits, verdicts)
         except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
             yield ChatEvent(
                 "error",
                 {"code": "LLM_UNAVAILABLE", "message": "The language model is unavailable."},
             )
             return
-        verification = self.verifier.verify(answer_text, citations, verdicts)
+        with self.trace.span("verify", trace_id=trace_id):
+            verification = self.verifier.verify(answer_text, citations, verdicts)
         if not verification.passed:
             try:
-                answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+                with self.trace.span("llm", trace_id=trace_id):
+                    answer_text = self.explainer.explain(decision.lang, hits, verdicts)
             except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
                 yield ChatEvent(
                     "error",
                     {"code": "LLM_UNAVAILABLE", "message": "The language model is unavailable."},
                 )
                 return
-            verification = self.verifier.verify(answer_text, citations, verdicts)
+            with self.trace.span("verify", trace_id=trace_id):
+                verification = self.verifier.verify(answer_text, citations, verdicts)
         if not verification.passed:
             final = ChatFinal(
                 trace_id=trace_id,
@@ -294,6 +317,12 @@ class ChatOrchestrator:
             disclaimer=DISCLAIMER[decision.lang],
             usage=UsageStats(),
         )
+        self.trace.add_usage(
+            trace_id,
+            prompt_tokens=0,
+            completion_tokens=min(len(answer_text.split()), settings.max_output_tokens),
+        )
+        self.trace.finish(trace_id)
         yield ChatEvent("final", final.model_dump(mode="json"))
 
 
