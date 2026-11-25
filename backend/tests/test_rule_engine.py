@@ -108,3 +108,24 @@ def test_yes_no_rule_works() -> None:
     assert evaluate_scheme(rules, {"availing_other_scholarship": False}) == "ELIGIBLE"
     assert evaluate_scheme(rules, {"availing_other_scholarship": True}) == "NOT_ELIGIBLE"
     assert evaluate_scheme(rules, {}) == "NEEDS_INFO"
+
+def test_real_csss_checklist_with_pretend_families() -> None:
+    import json
+    from pathlib import Path
+
+    gold_file = Path(__file__).resolve().parents[2] / "data" / "gold" / "csss.json"
+    data = json.loads(gold_file.read_text(encoding="utf-8"))
+    rules = SchemeRules.model_validate({**data, "verified": True})
+
+    good_family = {
+        "class_12_above_80th_percentile": True,
+        "class_level": "ug",
+        "study_mode": "regular",
+        "institution_recognized": True,
+        "availing_other_scholarship": False,
+        "annual_family_income_inr": 400000,
+    }
+    assert evaluate_scheme(rules, good_family) == "ELIGIBLE"
+    assert evaluate_scheme(rules, {**good_family, "annual_family_income_inr": 500000}) == "NOT_ELIGIBLE"
+    assert evaluate_scheme(rules, {**good_family, "study_mode": "distance"}) == "NOT_ELIGIBLE"
+    assert evaluate_scheme(rules, {"class_level": "ug"}) == "NEEDS_INFO"
