@@ -2,11 +2,20 @@ import uuid
 from collections.abc import Generator, Sequence
 from dataclasses import dataclass
 
-from app.clients.llm import FakeLLMClient, LLMClient
+from app.clients.llm import LLMClient, get_llm_client
+from app.core.caps import (
+    CappedLLMClient,
+    Caps,
+    DailyTokenBudget,
+    LLMCallLimitExceeded,
+    WallTimeExceeded,
+)
+from app.core.config import settings
 from app.schemas.chat import ChatFinal, ChatMode, ChatRequest, Language, UsageStats
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
+from app.services.verifier_service import VerifierService
 
 DISCLAIMER = {
     "en": "This is informational. Confirm on the official site.",
@@ -83,8 +92,10 @@ class FakeCitationService:
         ]
 
 
-class _LocalizedFakeLLMClient:
+class _Task4FakeLLMClient:
     def generate(self, prompt: str, *, system: str | None = None) -> str:
+        if system is not None and "Classify" in system:
+            return '{"lang":"en","mode":"ELIGIBILITY","scheme_hints":[]}'
         if system is not None and "Hindi" in system:
             return "दिए गए सत्यापित नियमों के अनुसार, यह प्रोफ़ाइल पात्र है [1]।"
         return "Based on the verified rules, this demo profile meets the listed conditions [1]."
@@ -104,13 +115,27 @@ class ChatOrchestrator:
         explainer: ExplainerService | None = None,
         router_llm_client: LLMClient | None = None,
         llm_client: LLMClient | None = None,
+        verifier: VerifierService | None = None,
+        llm_call_client: CappedLLMClient | None = None,
     ) -> None:
         self.guard = guard or GuardService()
+        base_llm = (
+            llm_client
+            or router_llm_client
+            or (_Task4FakeLLMClient() if settings.llm_provider == "fake" else get_llm_client())
+        )
+        self.capped_llm = llm_call_client or CappedLLMClient(
+            base_llm,
+            caps=Caps(
+                max_llm_calls=settings.max_llm_calls,
+                max_output_tokens=settings.max_output_tokens,
+                wall_time_seconds=settings.request_wall_time_seconds,
+                slot_turn_limit=settings.slot_turn_limit,
+            ),
+            daily_budget=DailyTokenBudget(settings.daily_token_budget),
+        )
         self.router = router or RouterService(
-            router_llm_client
-            or FakeLLMClient(
-                '{"lang":"en","mode":"ELIGIBILITY","scheme_hints":[]}'
-            )
+            self.capped_llm
         )
         self.retrieval = retrieval or FakeRetrievalService()
         self.confidence_gate = confidence_gate or FakeConfidenceGate()
@@ -118,8 +143,9 @@ class ChatOrchestrator:
         self.rule_engine = rule_engine or FakeRuleEngine()
         self.citation_service = citation_service or FakeCitationService()
         self.explainer = explainer or ExplainerService(
-            llm_client or _LocalizedFakeLLMClient()
+            self.capped_llm
         )
+        self.verifier = verifier or VerifierService()
 
     def run(self, req: ChatRequest) -> Generator[ChatEvent, None, None]:
         trace_id = str(uuid.uuid4())
@@ -141,7 +167,14 @@ class ChatOrchestrator:
             yield ChatEvent("final", final.model_dump(mode="json"))
             return
 
-        decision = self.router.route(req)
+        try:
+            decision = self.router.route(req)
+        except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
+            yield ChatEvent(
+                "error",
+                {"code": "LLM_UNAVAILABLE", "message": "The language model is unavailable."},
+            )
+            return
         yield ChatEvent(
             "meta",
             {"trace_id": trace_id, "lang": decision.lang, "mode": decision.mode},
@@ -185,6 +218,17 @@ class ChatOrchestrator:
         history = [turn.model_dump() for turn in req.history]
         slot_question = self.slot_agent.run(profile, req.message, history, decision.lang)
         if slot_question is not None:
+            if len(history) >= settings.slot_turn_limit:
+                final = ChatFinal(
+                    trace_id=trace_id,
+                    mode="REFUSAL",
+                    lang=decision.lang,
+                    answer_text="The slot information request limit was reached.",
+                    refusal_reason="LOW_CONFIDENCE",
+                    disclaimer=DISCLAIMER[decision.lang],
+                )
+                yield ChatEvent("final", final.model_dump(mode="json"))
+                return
             question = str(slot_question["question"])
             final = ChatFinal(
                 trace_id=trace_id,
@@ -205,7 +249,37 @@ class ChatOrchestrator:
         verdicts = _map_verdict_citations(verdicts, citations)
         yield ChatEvent("verdicts", {"verdicts": verdicts})
 
-        answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+        try:
+            answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+        except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
+            yield ChatEvent(
+                "error",
+                {"code": "LLM_UNAVAILABLE", "message": "The language model is unavailable."},
+            )
+            return
+        verification = self.verifier.verify(answer_text, citations, verdicts)
+        if not verification.passed:
+            try:
+                answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+            except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
+                yield ChatEvent(
+                    "error",
+                    {"code": "LLM_UNAVAILABLE", "message": "The language model is unavailable."},
+                )
+                return
+            verification = self.verifier.verify(answer_text, citations, verdicts)
+        if not verification.passed:
+            final = ChatFinal(
+                trace_id=trace_id,
+                mode="REFUSAL",
+                lang=decision.lang,
+                answer_text="I could not verify this answer against the rule engine.",
+                refusal_reason="LOW_CONFIDENCE",
+                disclaimer=DISCLAIMER[decision.lang],
+            )
+            yield ChatEvent("final", final.model_dump(mode="json"))
+            return
+
         for delta in _token_deltas(answer_text):
             yield ChatEvent("token", {"delta": delta})
 

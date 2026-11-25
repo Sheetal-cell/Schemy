@@ -6,6 +6,8 @@ from pydantic import ValidationError
 from app.routers import chat as chat_router
 from app.schemas.chat import ChatRequest
 from app.services.chat_orchestrator import ChatOrchestrator
+from app.services.explainer_service import ExplainerService
+from app.services.verifier_service import VerifierService
 
 
 def make_request(**overrides):
@@ -119,3 +121,63 @@ def test_post_chat_stream_returns_ordered_sse_events(monkeypatch):
     assert event_names[1] == "verdicts"
     assert "token" in event_names
     assert event_names[-2:] == ["citations", "final"]
+
+
+def test_chat_endpoint_returns_429_after_session_request_limit(monkeypatch):
+    from app.core.rate_limiter import InMemoryRateLimiter
+    from app.routers import chat as chat_router
+
+    client = make_test_client(monkeypatch)
+    monkeypatch.setattr(
+        chat_router,
+        "rate_limiter",
+        InMemoryRateLimiter(limit=2, window_seconds=60),
+    )
+    request = make_request(profile={"annual_family_income_inr": 250_000})
+
+    client.post(
+        "/api/v1/chat",
+        json=request.model_dump(mode="json"),
+        headers={"X-Session-Id": "session-test"},
+    )
+    client.post(
+        "/api/v1/chat",
+        json=request.model_dump(mode="json"),
+        headers={"X-Session-Id": "session-test"},
+    )
+    response = client.post(
+        "/api/v1/chat",
+        json=request.model_dump(mode="json"),
+        headers={"X-Session-Id": "session-test"},
+    )
+
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "RATE_LIMITED"
+    assert response.json()["error"]["retry_after_s"] >= 1
+
+
+class BadAnswerLLMClient:
+    def __init__(self):
+        self.calls = 0
+
+    def generate(self, prompt, *, system=None):
+        self.calls += 1
+        return "The invented limit is 999999 [9]."
+
+
+def test_verifier_regeneration_fails_twice_then_refuses():
+    bad_client = BadAnswerLLMClient()
+    bad_explainer = ExplainerService(bad_client)
+    request = make_request(profile={"annual_family_income_inr": 250_000})
+
+    events = list(
+        ChatOrchestrator(
+            explainer=bad_explainer,
+            verifier=VerifierService(),
+        ).run(request)
+    )
+
+    assert bad_client.calls == 2
+    assert events[-1].event == "final"
+    assert events[-1].data["mode"] == "REFUSAL"
+    assert events[-1].data["refusal_reason"] == "LOW_CONFIDENCE"

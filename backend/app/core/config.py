@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.0-flash"
     gemini_timeout_seconds: int = 30
+    max_llm_calls: int = 6
+    max_output_tokens: int = 600
+    request_wall_time_seconds: float = 20.0
+    slot_turn_limit: int = 5
+    daily_token_budget: int = 100_000
     embedding_provider: str = "sentence_transformers"
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
