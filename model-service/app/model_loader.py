@@ -15,40 +15,53 @@ class ModelLoader:
         self.reranker = CONFIG["reranker"]
         self.inference = CONFIG["inference"]
         self.fake_models = self.inference["fake_models"]
+        self.load_state = "fake" if self.fake_models else "not_started"
+        self.load_error: str | None = None
 
     def load(self) -> None:
         if self.fake_models:
+            self.load_state = "fake"
             return
 
-        import torch
-        from sentence_transformers import CrossEncoder, SentenceTransformer
+        self.load_state = "loading"
+        self.load_error = None
+        try:
+            import torch
+            from sentence_transformers import CrossEncoder, SentenceTransformer
 
-        self.torch = torch
-        cache_dir = self.inference["model_cache_dir"]
+            self.torch = torch
+            cache_dir = self.inference["model_cache_dir"]
 
-        self.embedding_model = SentenceTransformer(
-            self.embedding["model_id"],
-            revision=self.embedding["revision"],
-            cache_folder=cache_dir,
-            device="cpu",
-            trust_remote_code=False,
-        )
-        self.embedding_model.max_seq_length = self.embedding["max_sequence_length"]
+            self.embedding_model = SentenceTransformer(
+                self.embedding["model_id"],
+                revision=self.embedding["revision"],
+                cache_folder=cache_dir,
+                device="cpu",
+                trust_remote_code=False,
+            )
+            self.embedding_model.max_seq_length = self.embedding["max_sequence_length"]
 
-        self.reranker_model = CrossEncoder(
-            self.reranker["model_id"],
-            revision=self.reranker["revision"],
-            cache_dir=cache_dir,
-            max_length=self.reranker["max_sequence_length"],
-            device="cpu",
-            trust_remote_code=False,
-        )
+            self.reranker_model = CrossEncoder(
+                self.reranker["model_id"],
+                revision=self.reranker["revision"],
+                cache_folder=cache_dir,
+                max_length=self.reranker["max_sequence_length"],
+                device="cpu",
+                trust_remote_code=False,
+            )
+            self.load_state = "ready"
+        except Exception as exc:
+            self.load_state = "failed"
+            self.load_error = f"{type(exc).__name__}: {exc}"
+            raise
 
     def health(self) -> dict[str, Any]:
         loaded = self.embedding_model is not None and self.reranker_model is not None
         return {
             "models_loaded": loaded,
             "ready": self.fake_models or loaded,
+            "load_state": self.load_state,
+            "load_error": self.load_error,
             "embedding_model": self.embedding["model_id"],
             "embedding_revision": self.embedding["revision"],
             "reranker_model": self.reranker["model_id"],
@@ -132,5 +145,6 @@ class ModelLoader:
         if not query_tokens:
             return 0.0
         return len(query_tokens & text_tokens) / len(query_tokens)
+
 
 model_loader = ModelLoader()
