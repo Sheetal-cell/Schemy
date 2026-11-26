@@ -50,15 +50,17 @@ class HybridRetriever:
         lexical_scores: dict[str, float] = {}
         if self._bm25 is not None and query_tokens:
             scores = self._bm25.get_scores(query_tokens)
+            query_token_set = set(query_tokens)
+            matching_indices = [
+                index
+                for index, chunk in enumerate(self.chunks)
+                if query_token_set.intersection(tokenize(str(chunk.get("text", ""))))
+            ]
             ranked_indices = sorted(
-                range(len(scores)),
+                matching_indices,
                 key=lambda index: (-float(scores[index]), str(self.chunks[index]["chunk_id"])),
             )[:candidate_k]
-            lexical = [
-                self.chunks[index]
-                for index in ranked_indices
-                if set(query_tokens).intersection(tokenize(str(self.chunks[index].get("text", ""))))
-            ]
+            lexical = [self.chunks[index] for index in ranked_indices]
             lexical_scores = {
                 str(self.chunks[index]["chunk_id"]): float(scores[index])
                 for index in ranked_indices
