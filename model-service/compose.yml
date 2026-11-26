@@ -1,0 +1,33 @@
+services:
+  model-service:
+    build:
+      context: ..
+      dockerfile: model-service/Dockerfile
+      args:
+        INSTALL_MODEL_DEPENDENCIES: "true"
+    image: schemeguide-model-service:cpu
+    container_name: schemeguide-model-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MODEL_CONFIG_PATH: /workspace/configs/models.json
+      MODEL_CACHE_DIR: /models/cache
+      FAKE_MODELS: "0"
+    ports:
+      - "8001:8001"
+    volumes:
+      - schemeguide_model_cache:/models/cache
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8001/health',timeout=5)); assert d.get('ready') and d.get('models_loaded') and d.get('fake_models') is False"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
+
+volumes:
+  schemeguide_model_cache:

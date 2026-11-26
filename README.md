@@ -4,6 +4,8 @@ A bilingual (English/Hindi) scholarship eligibility assistant for students, pare
 
 > **Development status (23 November 2026):** The repository scaffold and page-aware PDF ingestion pipeline, including optional Hindi/English OCR, are implemented. Hybrid retrieval, verified eligibility rules, complete API workflows and the user-facing scholarship assistant are still under development. See [Current implementation status](#current-implementation-status).
 
+> **Team setup notice:** For the shared-model / shared-index workflow, use **[Track A: one index builder, verified PostgreSQL snapshots](#track-a-one-index-builder-verified-postgresql-snapshots)** below. The earlier local-development steps describe the initial scaffold and are not the teammate handoff procedure; do not start a local embedding/reranking model or rebuild the shared index on every laptop.
+
 ## Architecture and technology
 
 | Layer | Technology | Role / status |
@@ -70,10 +72,12 @@ cd SchemeGuide
 code .
 ```
 
-If `code .` is not recognized, open VS Code manually and select **File â†’ Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update it before starting work:
+If `code .` is not recognized, open VS Code manually and select **File â†’ Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update the shared infrastructure branch before starting work:
 
 ```powershell
-git pull origin main
+git fetch origin
+git switch chore/shared-model-infrastructure
+git pull --ff-only origin chore/shared-model-infrastructure
 ```
 
 ## 3. Create the environment file
@@ -362,52 +366,107 @@ The canonical model manifest is `configs/models.json`. The index builder refuses
 
 The embedding model is `intfloat/multilingual-e5-small`, revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`, dimension 384. The reranker is `BAAI/bge-reranker-v2-m3`, revision `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`.
 
-## Builder machine
+## Team setup: one hosted model service, one shared index
 
-1. Check out `chore/shared-model-infrastructure` and install backend dependencies in the Python 3.11 backend virtual environment.
-2. Start PostgreSQL:
+The model service is a **central service**, not a container each teammate starts. It is deployed once by the designated service owner with the exact model revisions above. The team uses its HTTPS URL. Docker Compose on teammate laptops starts only PostgreSQL and the backend.
+
+### Service owner: deploy once
+
+1. On the designated host, clone this branch, copy `model-service/.env.example` to `model-service/.env`, set a strong `MODEL_SERVICE_API_KEY`, and keep `FAKE_MODELS=0`. The standalone `model-service/compose.yml` builds the real-model image and mounts a named persistent volume at `/models/cache`.
+2. The service owner must use the exact revisions in `configs/models.json`. Do not change the model IDs, revisions, embedding dimension, prefixes or normalization without rebuilding and redistributing the index.
+2. Start the service from the repository root with `docker compose -f model-service/compose.yml up -d --build`. The first build downloads the pinned CPU dependencies and model weights; allow time and disk for both. Verify container readiness with `docker compose -f model-service/compose.yml ps` and `docker compose -f model-service/compose.yml logs -f`.
+3. Verify `GET /health` reports `ready: true`, `models_loaded: true`, `fake_models: false`, and the exact IDs/revisions in this file. Verify authenticated `POST /embed` and `POST /rerank` before sharing the endpoint.
+4. Put the service URL and API key into the team's approved secret manager. Never commit the API key or paste it into chat. The service must be reachable by every teammate and must not be exposed without authentication.
+
+### Designated index builder: create the snapshot once
+
+1. Check out this branch and install the backend dependencies in Python 3.11.
+2. Copy `.env.example` to `.env`. Set `EMBEDDER_URL` to the hosted HTTPS model-service URL and set `MODEL_SERVICE_API_KEY` to the service owner's secret.
+3. Start only PostgreSQL:
    ```powershell
    docker compose -f infra/docker-compose.yml up -d db
    ```
-3. Start the shared model service with real model weights and `FAKE_MODELS=0`. Set the same strong `MODEL_SERVICE_API_KEY` in the root `.env` and `model-service/.env`. Do not commit or share the key in chat.
-
-   **Known blocker before running this step:** the current real-model dependency lock has not passed a Docker build. The previous build stopped because pip requested `cuda-toolkit==13.2.2` without a matching hash in `model-service/requirements.lock`. The fake-model image is only for API-contract tests and is explicitly rejected by `scripts/build_index.py`. Repair and verify a CPU-only, hash-complete real-model lock before building the index; do not bypass hash checking.
-4. Put the reviewed source PDFs in `data/raw/`, following `data/sources.json`, then extract:
+4. Place the reviewed source PDFs in `data/raw/`, then extract and review the generated chunks:
    ```powershell
    python scripts/extract_scheme_pdfs.py --ocr
    ```
-5. Build the vector index:
+5. Build and export the index:
    ```powershell
    python scripts/build_index.py
+   .\\scripts\\export_index.ps1
    ```
-6. Export the database snapshot:
-   ```powershell
-   .\scripts\export_index.ps1
-   ```
-7. Distribute both files in `data/index-export/` through an approved private team file channel:
-   - `schemeguide.dump`
-   - `manifest.json`
+6. Distribute `data/index-export/schemeguide.dump` and `manifest.json` through an approved private team file channel. The dump contains source text; never commit it to Git.
 
-The dump may contain source-document text. Keep it private and do not commit it to Git.
+### Every teammate: clone, configure, restore
 
-## Teammate restore
+After the service owner shares the endpoint and secret through the approved channel:
 
-Each teammate checks out the same branch/revision, starts a fresh local database, copies the dump and manifest into the same directory, then runs:
+```powershell
+git clone https://github.com/Sheetal-cell/SchemeGuide.git
+cd SchemeGuide
+git switch chore/shared-model-infrastructure
+Copy-Item .env.example .env
+```
+
+Set these two values in `.env`:
+- `EMBEDDER_URL`: the shared HTTPS model-service URL
+- `MODEL_SERVICE_API_KEY`: the shared service key
+
+Then restore the provided dump:
 
 ```powershell
 docker compose -f infra/docker-compose.yml up -d db
-.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+# Copy schemeguide.dump and manifest.json into data/index-export/
+.\\scripts\\import_index.ps1 -DumpPath .\\data\\index-export\\schemeguide.dump
+docker compose -f infra/docker-compose.yml up -d backend
 ```
 
-The import script checks the checksum and exact model revisions before restore, then checks the restored row count and metadata. Restore replaces matching database objects; back up any local database data first.
+Teammates do **not** install PyTorch, download Hugging Face weights, run the embedding model, or rebuild the index. Their backend uses the same hosted service for query embeddings and reranking. The compose file deliberately requires `EMBEDDER_URL` to point at that shared service rather than silently falling back to a local model.
 
-## Important: query-time embeddings
+### Verify a teammate's clean-clone setup
 
-A PostgreSQL dump contains the already-created passage vectors. It does **not** remove the need to embed a new user query. When semantic retrieval is connected to the backend, each teammate must send query text to the same pinned embedding model/revision, either through the designated builder machine's reachable model-service endpoint or another centrally hosted inference endpoint. Do not generate query vectors with a different model or revision. The reranker must also use the pinned revision.
+Use this acceptance test on a second machine (or a fresh clone) after the service owner has deployed the real model service and the index builder has shared a real dump plus manifest. These two shared artifacts are prerequisites; the repository alone cannot supply a hosted endpoint, API key or populated index.
 
-## Hugging Face Free hosting limitation
+1. **Clone the exact team branch and configure secrets.** Follow the commands above. In `.env`, set `EMBEDDER_URL` to the reachable HTTPS service URL and `MODEL_SERVICE_API_KEY` to the key received through the team's secret channel. Do not commit `.env`.
+2. **Check the shared service before starting the backend.** Open `https://<your-model-service-host>/health` (replace the host; do not type the angle-bracket text literally). Continue only if the response reports `ready: true`, `models_loaded: true`, and `fake_models: false`, with the exact embedding and reranker IDs/revisions listed in `configs/models.json`. Also verify authenticated `POST /embed` and `POST /rerank` using the service's API contract.
+3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemeguide.dump` and its matching `manifest.json` in `data/index-export/`, then run:
+   ```powershell
+   docker compose -f infra/docker-compose.yml up -d db
+   .\\scripts\\import_index.ps1 -DumpPath .\\data\\index-export\\schemeguide.dump
+   ```
+   Import must finish successfully. The script validates the manifest, SHA-256, non-zero row count, model ID/revision and real (non-fake) embedding metadata. Do not start from an empty database and call that a successful restore.
+4. **Start the backend and check its API.**
+   ```powershell
+   docker compose -f infra/docker-compose.yml up -d backend
+   docker compose -f infra/docker-compose.yml ps
+   Invoke-RestMethod http://localhost:8000/health
+   ```
+   Confirm the backend container is running and the health endpoint responds. Open [http://localhost:8000/docs](http://localhost:8000/docs) to confirm the API documentation is reachable.
+5. **Confirm teammates are not running models locally.** `infra/docker-compose.yml` should start only `db` and `backend`; the central model service is deployed separately by its owner. Teammate machines should not need PyTorch, Hugging Face model downloads, or a local embedding/reranking container.
+6. **Run the offline checks.** From the repository root:
+   ```powershell
+   Push-Location backend
+   pytest -q
+   Pop-Location
+   ```
+   The model-service contract tests run in fake mode in CI; this is not a substitute for the real-service health and authenticated endpoint checks above.
 
-A free Hugging Face account cannot create a compute-backed Docker or Gradio Space under the current Spaces documentation; those require PRO/Team/Enterprise. Static Spaces are free but cannot run this FastAPI model service. The default CPU Basic hardware is 2 vCPU/16 GB RAM/50 GB non-persistent disk and sleeps after inactivity; it is not an always-on inference service. Therefore Track A does not depend on HF hosting. If the team later chooses a Docker Space, the account owner must upgrade to an eligible plan and configure the Space secrets. See the [Spaces overview](https://huggingface.co/docs/hub/spaces-overview) and [Space management guide](https://huggingface.co/docs/huggingface_hub/guides/manage-spaces).
+**Pass criteria:** a clean clone can reach the real shared model service, restore the non-empty real-model snapshot with matching metadata, start the backend, and pass the offline tests without downloading or running embedding/reranking weights locally.
+
+**Not yet a pass:** if the service URL/key or the dump/manifest has not been provisioned, the teammate setup is not end-to-end verified. The service owner must provide the hosted endpoint and secret; the designated builder must generate and distribute the snapshot. Do not mark the team handoff complete until a second machine completes all six checks.
+
+
+### Cache, fake mode and reproducibility
+
+- The service owner mounts persistent storage at `/models/cache`; model files are downloaded once and reused across service restarts. Teammate laptops do not need a model cache.
+- `FAKE_MODELS=1` is for offline API-contract tests only. The index builder, export and import validation reject fake embeddings. Never use fake vectors for retrieval or evaluation results.
+- `/health` reports both model IDs, immutable revisions, embedding dimension, and fake/real mode.
+- Each evaluation record stores the Git SHA, model IDs/revisions, model-service reachability/config match, and whether fake models were used.
+- Only publish evaluation metrics from the agreed builder/service environment. A teammate's local or fake-mode run is not the canonical benchmark.
+
+## Hosted CPU inference and Hugging Face
+
+A Hugging Face Space is **not an always-on free endpoint** for this requirement. Current Hugging Face documentation says creating a compute-backed Docker or Gradio Space requires PRO for personal accounts (or Team/Enterprise for organizations); free static Spaces cannot run this FastAPI container. CPU Basic is listed as 2 vCPU, 16 GB RAM and 50 GB non-persistent disk, and free hardware sleeps after inactivity. A persistent cache and always-on service therefore require an eligible paid host/plan or another provider. Do not advertise a free Hugging Face Space as the team's stable always-on host. See the [Spaces overview](https://huggingface.co/docs/hub/spaces-overview) and [free hardware sleep behavior](https://huggingface.co/docs/hub/spaces-gpus).
 
 ## Offline CI
 

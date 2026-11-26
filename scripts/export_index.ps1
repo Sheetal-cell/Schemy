@@ -32,7 +32,7 @@ $dumpPath = Join-Path $destination $dumpName
 Write-Host "Exporting $rowCount verified chunks..."
 docker exec $Container pg_dump -U $User -d $Database -Fc -f $containerDump
 if ($LASTEXITCODE -ne 0) { throw "pg_dump failed" }
-docker cp "\${Container}:$containerDump" $dumpPath
+docker cp "${Container}:$containerDump" $dumpPath
 if ($LASTEXITCODE -ne 0) { throw "Could not copy database dump" }
 docker exec $Container rm -f $containerDump | Out-Null
 $hash = (Get-FileHash $dumpPath -Algorithm SHA256).Hash.ToLower()
