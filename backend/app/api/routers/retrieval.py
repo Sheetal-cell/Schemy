@@ -36,5 +36,8 @@ def search(request: RetrievalRequest) -> RetrievalResponse:
             candidate_k=request.candidate_k,
         )
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Retrieval unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Hybrid retrieval is unavailable; check the database and shared model service.",
+        ) from exc
     return RetrievalResponse(query=request.query, results=results)
