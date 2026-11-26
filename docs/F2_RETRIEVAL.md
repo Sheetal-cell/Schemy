@@ -1,0 +1,49 @@
+# F2 — Hybrid Retrieval
+
+## Scope
+
+F2 combines lexical BM25 retrieval with semantic retrieval from the shared PostgreSQL/pgvector index. The ranked lists are fused with Reciprocal Rank Fusion (RRF). It does not decide scholarship eligibility; F5's deterministic rule engine remains a separate stage.
+
+## Request
+
+`POST /api/v1/retrieval/search`
+
+```json
+{
+  "query": "What is the annual family income limit?",
+  "top_k": 10,
+  "candidate_k": 50
+}
+```
+
+The response includes chunk text and F1 provenance: source ID, scheme, authority, source URLs, filename, page number, extraction method, and section hierarchy. It also exposes lexical/semantic ranks and scores plus the fused RRF score.
+
+## Ranking
+
+1. Tokenize the query and indexed chunk text with Unicode-aware word boundaries (English and Hindi).
+2. Retrieve BM25 candidates from the chunk corpus loaded from `schemeguide_chunks`.
+3. Embed the query with the shared model service using task `query`.
+4. Retrieve nearest neighbors using pgvector cosine distance.
+5. Fuse each ranked list using `1 / (rrf_k + rank)`, with `rrf_k=60`.
+6. Deduplicate by stable `chunk_id`, preserve the canonical F1 metadata, and sort by descending fused score.
+
+The vector query and stored index are checked against `configs/models.json`. Fake embeddings, unloaded models, model/revision mismatches, and an empty index fail closed; F2 does not silently fall back to a local model.
+
+## Infrastructure dependency
+
+The shared model service and `schemeguide_chunks` schema are delivered by the shared-model-infrastructure work (PR #2). Apply `infra/migrations/001_schemeguide_chunks.sql` and restore/build a populated index before calling the endpoint. Configure `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and `DATABASE_URL` in the backend environment.
+
+## Evaluation
+
+`backend/app/services/retrieval_metrics.py` and `eval/metrics.py` provide Recall@k, reciprocal rank, and MRR. Evaluation should use a reviewed query-to-relevant-chunk gold set; metrics must not be reported as measured until that set is populated and run against the real shared index.
+
+## Local verification
+
+From `backend/`:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+The unit tests use injected embedder/vector-search functions and do not download model weights or require a running database. End-to-end verification requires the real shared model service and a populated pgvector index.
