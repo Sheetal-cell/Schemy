@@ -49,7 +49,7 @@ def test_search_returns_ranked_chunks_and_provenance(monkeypatch) -> None:
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["retrieval_method"] == "bm25+pgvector+rrf"
+    assert payload["retrieval_method"] == "bm25+pgvector+rrf+rerank"
     assert payload["results"][0]["chunk_id"] == "csss:p4:c1"
     assert payload["results"][0]["page_number"] == 4
     assert payload["results"][0]["section_path"] == ["Eligibility"]
