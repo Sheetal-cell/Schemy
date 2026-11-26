@@ -1,7 +1,9 @@
 """PostgreSQL access for the shared pgvector chunk index."""
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -14,6 +16,7 @@ _CHUNK_COLUMNS = """
     section_index, section_title, section_path, extraction_method, ocr_languages,
     text, embedding_model, embedding_revision, embedding_fake_models
 """
+_CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "models.json"
 
 
 def database_dsn() -> str:
@@ -22,6 +25,22 @@ def database_dsn() -> str:
         "postgresql://schemeguide:schemeguide_dev@localhost:5432/schemeguide",
     )
     return value.replace("postgresql+psycopg://", "postgresql://", 1)
+
+
+def _validate_rows(rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        return
+    expected = json.loads(_CONFIG_PATH.read_text(encoding="utf-8-sig"))["embedding"]
+    for row in rows:
+        if (
+            row["embedding_fake_models"] is not False
+            or row["embedding_model"] != expected["model_id"]
+            or row["embedding_revision"] != expected["revision"]
+        ):
+            raise RuntimeError(
+                "Stored index contains fake or model-mismatched embeddings; rebuild/restore "
+                "the index with configs/models.json before retrieval"
+            )
 
 
 class PostgresChunkRepository:
@@ -33,7 +52,9 @@ class PostgresChunkRepository:
             rows = connection.execute(
                 f"SELECT {_CHUNK_COLUMNS} FROM schemeguide_chunks ORDER BY chunk_id"
             ).fetchall()
-        return [dict(row) for row in rows]
+        result = [dict(row) for row in rows]
+        _validate_rows(result)
+        return result
 
     def vector_search(
         self, vector: list[float], limit: int
@@ -51,4 +72,6 @@ class PostgresChunkRepository:
                 """,
                 (vector_literal, vector_literal, limit),
             ).fetchall()
-        return [dict(row) for row in rows]
+        result = [dict(row) for row in rows]
+        _validate_rows(result)
+        return result
