@@ -12,3 +12,9 @@ class UserProfile(BaseModel):
     institution_type: Literal["government", "private", "aided"] | None = None
     disability: bool | None = None
     age: int | None = Field(default=None, ge=0, le=120)
+    class_12_above_80th_percentile: bool | None = None
+    study_mode: Literal["regular", "distance", "correspondence"] | None = None
+    institution_recognized: bool | None = None
+    availing_other_scholarship: bool | None = None
+
+

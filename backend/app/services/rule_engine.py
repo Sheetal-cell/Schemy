@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Any, Literal
 from pydantic import BaseModel, Field
+from app.schemas.eligibility import ConditionResult, SchemeVerdict
 
 FieldName = Literal["annual_family_income_inr", "category", "gender", "state_of_domicile", "class_level", "course_type", "marks_percent", "institution_type", "disability", "age", "class_12_above_80th_percentile" , "study_mode" , "institution_recognized" , "availing_other_scholarship"]
 Operator = Literal["lte", "lt", "gte", "gt", "eq", "in", "not_in"]
@@ -54,14 +55,6 @@ def evaluate_scheme(rules: SchemeRules, profile: dict[str, Any]) -> Literal["ELI
     return "NEEDS_INFO" if result is None else ("ELIGIBLE" if result else "NOT_ELIGIBLE")
 
 
-class ConditionResult(BaseModel):
-    condition_id: str
-    status: Literal["PASS", "FAIL", "UNKNOWN"]
-    user_value: float | str | bool | None = None
-    required: str
-    margin: float | None = None
-
-
 SYMBOLS = {"lte": "<=", "lt": "<", "gte": ">=", "gt": ">", "eq": "==", "in": "in", "not_in": "not in"}
 
 
@@ -100,19 +93,14 @@ def check_conditions(rules: SchemeRules, profile: dict[str, Any]) -> list[Condit
         margin = _margin(condition, actual) if status == "FAIL" else None
         results.append(ConditionResult(
             condition_id=condition.id,
+            label=condition.id,
             status=status,
             user_value=actual,
             required=f"{SYMBOLS[condition.op]} {_pretty(condition.value)}",
             margin=margin,
+            source_chunk_id=condition.source_chunk_id,
         ))
     return results
-class SchemeVerdict(BaseModel):
-    scheme_id: str
-    verdict: Literal["ELIGIBLE", "NOT_ELIGIBLE", "NEEDS_INFO", "UNCERTAIN"]
-    conditions: list[ConditionResult] = Field(default_factory=list)
-    missing_slots: list[str] = Field(default_factory=list)
-    required_documents: list[str] = Field(default_factory=list)
-    rules_verified: bool
 
 
 def build_verdict(rules: SchemeRules, profile: dict[str, Any]) -> SchemeVerdict:
@@ -130,3 +118,10 @@ def build_verdict(rules: SchemeRules, profile: dict[str, Any]) -> SchemeVerdict:
         required_documents=rules.required_documents,
         rules_verified=True,
     )
+
+
+class RuleEngine:
+    def evaluate(
+        self, profile: dict[str, Any], schemes: list[SchemeRules], lang: str = "en"
+    ) -> list[SchemeVerdict]:
+        return [build_verdict(scheme, profile) for scheme in schemes]
