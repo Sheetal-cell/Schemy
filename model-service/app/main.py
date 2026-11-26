@@ -1,4 +1,6 @@
-﻿import hmac
+import asyncio
+import hmac
+import logging
 import os
 from contextlib import asynccontextmanager
 from typing import Any
@@ -13,13 +15,27 @@ from app.schemas import (
     RerankResponse,
 )
 
+logger = logging.getLogger(__name__)
+
+
+async def _load_models_in_background() -> None:
+    try:
+        await asyncio.to_thread(model_loader.load)
+    except Exception:
+        logger.exception("Model initialization failed")
+
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app: FastAPI):
     if not model_loader.fake_models and not os.getenv("MODEL_SERVICE_API_KEY"):
         raise RuntimeError("MODEL_SERVICE_API_KEY must be configured")
 
-    model_loader.load()
+    if model_loader.fake_models:
+        model_loader.load()
+    else:
+        # Start the API immediately; model loading can take several minutes on CPU.
+        app.state.model_load_task = asyncio.create_task(_load_models_in_background())
+
     yield
 
 
@@ -52,10 +68,8 @@ def verify_api_key(
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    return {
-        "status": "ok" if model_loader.health()["ready"] else "loading",
-        **model_loader.health(),
-    }
+    data = model_loader.health()
+    return {"status": "ok" if data["ready"] else data["load_state"], **data}
 
 
 @app.post(
