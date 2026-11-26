@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException
 
+from app.clients.reranker import reranker
 from app.clients.shared_model_guard import embed_query
 from app.repositories.chunk_repository import PostgresChunkRepository
 from app.schemas.retrieval import RetrievalRequest, RetrievalResponse
@@ -23,6 +24,7 @@ def get_retriever() -> HybridRetriever:
         chunks,
         embed=embed_query,
         vector_search=repository.vector_search,
+        rerank=reranker.rerank,
     )
 
 
