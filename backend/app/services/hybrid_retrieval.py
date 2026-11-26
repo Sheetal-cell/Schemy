@@ -1,7 +1,7 @@
 """BM25 + pgvector retrieval combined with Reciprocal Rank Fusion."""
 from __future__ import annotations
 
-import re
+import unicodedata
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -9,8 +9,26 @@ from rank_bm25 import BM25Okapi
 
 
 def tokenize(text: str) -> list[str]:
-    """Unicode-aware tokenization that preserves Hindi and English terms."""
-    return re.findall(r"\w+", text.casefold(), flags=re.UNICODE)
+    """Split Unicode words while preserving attached combining marks.
+
+    Regex word classes can omit Unicode combining marks, splitting Hindi
+    vowel signs from their base letters. Unicode categories preserve them.
+    """
+    tokens: list[str] = []
+    current: list[str] = []
+
+    for character in text.casefold():
+        category = unicodedata.category(character)
+        if category[0] in {"L", "N"} or (category[0] == "M" and current):
+            current.append(character)
+        elif current:
+            tokens.append("".join(current))
+            current = []
+
+    if current:
+        tokens.append("".join(current))
+
+    return tokens
 
 
 class HybridRetriever:
