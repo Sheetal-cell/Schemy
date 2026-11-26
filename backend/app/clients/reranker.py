@@ -57,7 +57,9 @@ class RerankerClient:
         expected_ids = {str(document["id"]) for document in documents}
         returned_ids = {str(item["id"]) for item in results or []}
         if (not isinstance(results, list) or len(results) != len(documents) or returned_ids != expected_ids):
-            raise RuntimeError("Reranker response does not contain every candidate exactly once")
+            raise RuntimeError(
+                "Reranker response does not contain every candidate exactly once"
+            )
         return results
 
 
