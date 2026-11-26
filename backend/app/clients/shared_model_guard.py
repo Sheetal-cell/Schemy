@@ -10,7 +10,6 @@ import httpx
 
 from app.clients.embedder import embedder
 
-
 _CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "models.json"
 
 

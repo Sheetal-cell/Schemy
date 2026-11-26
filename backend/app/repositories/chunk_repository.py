@@ -9,7 +9,6 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-
 _CHUNK_COLUMNS = """
     chunk_id, source_id, scheme_name, authority, source_url, source_page_url,
     document_year_or_period, review_status, filename, page_number, chunk_index,
