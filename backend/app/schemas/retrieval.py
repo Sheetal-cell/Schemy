@@ -30,9 +30,11 @@ class RetrievedChunk(BaseModel):
     semantic_rank: int | None = None
     semantic_score: float | None = None
     rrf_score: float
+    rerank_rank: int | None = None
+    rerank_score: float | None = None
 
 
 class RetrievalResponse(BaseModel):
     query: str
     results: list[RetrievedChunk]
-    retrieval_method: str = "bm25+pgvector+rrf"
+    retrieval_method: str = "bm25+pgvector+rrf+rerank"
