@@ -31,7 +31,7 @@ The vector query and stored index are checked against `configs/models.json`. Fak
 
 ## Infrastructure dependency
 
-The shared model service and `schemeguide_chunks` schema are delivered by the shared-model-infrastructure work (PR #2). Apply `infra/migrations/001_schemeguide_chunks.sql` and restore/build a populated index before calling the endpoint. Configure `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and `DATABASE_URL` in the backend environment.
+The shared model service, pinned model manifest, pgvector schema, and snapshot tooling are included in this integration branch. Apply `infra/migrations/001_schemeguide_chunks.sql` and restore/build a populated index before calling the endpoint. Configure `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and `DATABASE_URL` in the backend environment.
 
 ## Evaluation
 

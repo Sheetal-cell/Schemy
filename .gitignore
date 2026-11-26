@@ -42,3 +42,8 @@ data/index-export/
 
 # Evaluation run outputs
 eval/results/*.jsonl
+
+# Keep reviewed eligibility gold data and evaluation cases under version control
+!data/gold/*.json
+!data/eval/cases/
+!data/eval/cases/*.jsonl
