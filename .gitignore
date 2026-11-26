@@ -20,6 +20,9 @@ data/eval/*
 !data/processed/.gitkeep
 !data/gold/.gitkeep
 !data/eval/.gitkeep
+!data/gold/*.json
+!data/eval/cases/
+!data/eval/cases/*.jsonl
 *.gguf
 *.safetensors
 .DS_Store
