@@ -1,4 +1,4 @@
-"""BM25 + pgvector retrieval combined with Reciprocal Rank Fusion."""
+"""BM25 + pgvector retrieval combined with RRF and cross-encoder reranking."""
 from __future__ import annotations
 
 import unicodedata
@@ -9,11 +9,7 @@ from rank_bm25 import BM25Okapi
 
 
 def tokenize(text: str) -> list[str]:
-    """Split Unicode words while preserving attached combining marks.
-
-    Regex word classes can omit Unicode combining marks, splitting Hindi
-    vowel signs from their base letters. Unicode categories preserve them.
-    """
+    """Split Unicode words while preserving attached combining marks."""
     tokens: list[str] = []
     current: list[str] = []
 
@@ -38,6 +34,7 @@ class HybridRetriever:
         *,
         embed: Callable[[list[str]], list[list[float]]],
         vector_search: Callable[[list[float], int], list[dict[str, Any]]],
+        rerank: Callable[[str, list[dict[str, str]]], list[dict[str, Any]]] | None = None,
         rrf_k: int = 60,
     ) -> None:
         if rrf_k < 1:
@@ -45,6 +42,7 @@ class HybridRetriever:
         self.chunks = [dict(chunk) for chunk in chunks]
         self.embed = embed
         self.vector_search = vector_search
+        self.rerank = rerank
         self.rrf_k = rrf_k
         self._by_id = {str(chunk["chunk_id"]): chunk for chunk in self.chunks}
         if len(self._by_id) != len(self.chunks):
@@ -110,4 +108,28 @@ class HybridRetriever:
             fused.values(),
             key=lambda item: (-float(item["rrf_score"]), str(item["chunk_id"])),
         )
-        return ranked[:top_k]
+        candidates = ranked[:candidate_k]
+        if self.rerank is None or not candidates:
+            return candidates[:top_k]
+
+        rerank_input = [
+            {"id": str(item["chunk_id"]), "text": str(item.get("text", ""))}
+            for item in candidates
+        ]
+        reranked = self.rerank(query, rerank_input)
+        scores_by_id = {
+            str(item["id"]): (int(item["rank"]), float(item["score"]))
+            for item in reranked
+        }
+        for item in candidates:
+            rerank_data = scores_by_id.get(str(item["chunk_id"]))
+            if rerank_data is not None:
+                item["rerank_rank"], item["rerank_score"] = rerank_data
+        candidates.sort(
+            key=lambda item: (
+                int(item.get("rerank_rank", candidate_k + 1)),
+                -float(item["rrf_score"]),
+                str(item["chunk_id"]),
+            )
+        )
+        return candidates[:top_k]
