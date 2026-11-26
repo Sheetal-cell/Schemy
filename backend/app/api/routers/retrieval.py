@@ -5,7 +5,7 @@ from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException
 
-from app.clients.embedder import embedder
+from app.clients.shared_model_guard import embed_query
 from app.repositories.chunk_repository import PostgresChunkRepository
 from app.schemas.retrieval import RetrievalRequest, RetrievalResponse
 from app.services.hybrid_retrieval import HybridRetriever
@@ -21,7 +21,7 @@ def get_retriever() -> HybridRetriever:
         raise RuntimeError("The shared SchemeGuide chunk index is empty")
     return HybridRetriever(
         chunks,
-        embed=embedder.embed,
+        embed=embed_query,
         vector_search=repository.vector_search,
     )
 
