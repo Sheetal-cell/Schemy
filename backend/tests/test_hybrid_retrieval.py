@@ -70,6 +70,37 @@ def test_semantic_duplicate_is_fused_once_and_keeps_f1_metadata():
     assert results[0]["semantic_rank"] == 1
 
 
+def test_cross_encoder_reranks_fused_candidates_and_preserves_provenance():
+    chunks = [
+        make_chunk("a", "Annual family income and eligibility."),
+        make_chunk("b", "Scholarship eligibility and annual income."),
+    ]
+    captured = {}
+
+    def rerank(query, documents):
+        captured["query"] = query
+        captured["ids"] = [document["id"] for document in documents]
+        return [
+            {"id": "b", "score": 0.95, "rank": 1},
+            {"id": "a", "score": 0.25, "rank": 2},
+        ]
+
+    retriever = HybridRetriever(
+        chunks,
+        embed=lambda texts: [[0.1, 0.2]],
+        vector_search=lambda vector, limit: [],
+        rerank=rerank,
+    )
+    results = retriever.search("annual income", top_k=2, candidate_k=2)
+
+    assert captured == {"query": "annual income", "ids": ["a", "b"]}
+    assert [row["chunk_id"] for row in results] == ["b", "a"]
+    assert results[0]["rerank_rank"] == 1
+    assert results[0]["rerank_score"] == 0.95
+    assert results[0]["page_number"] == 4
+    assert results[0]["section_path"] == ["Eligibility"]
+
+
 def test_empty_query_returns_no_results_without_embedding():
     retriever = HybridRetriever(
         [make_chunk("a", "Scholarship eligibility.")],
