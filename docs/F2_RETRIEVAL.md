@@ -2,7 +2,7 @@
 
 ## Scope
 
-F2 combines lexical BM25 retrieval with semantic retrieval from the shared PostgreSQL/pgvector index. The ranked lists are fused with Reciprocal Rank Fusion (RRF). It does not decide scholarship eligibility; F5's deterministic rule engine remains a separate stage.
+F2 combines lexical BM25 retrieval with semantic retrieval from the shared PostgreSQL/pgvector index. The ranked lists are fused with Reciprocal Rank Fusion (RRF), then the top fused candidates are reordered by the pinned BGE cross-encoder. It does not decide scholarship eligibility; F5's deterministic rule engine remains a separate stage.
 
 ## Request
 
@@ -16,7 +16,7 @@ F2 combines lexical BM25 retrieval with semantic retrieval from the shared Postg
 }
 ```
 
-The response includes chunk text and F1 provenance: source ID, scheme, authority, source URLs, filename, page number, extraction method, and section hierarchy. It also exposes lexical/semantic ranks and scores plus the fused RRF score.
+The response includes chunk text and F1 provenance: source ID, scheme, authority, source URLs, filename, page number, extraction method, and section hierarchy. It also exposes lexical/semantic ranks and scores, the fused RRF score, and cross-encoder rank/score.
 
 ## Ranking
 
@@ -25,13 +25,14 @@ The response includes chunk text and F1 provenance: source ID, scheme, authority
 3. Embed the query with the shared model service using task `query`.
 4. Retrieve nearest neighbors using pgvector cosine distance.
 5. Fuse each ranked list using `1 / (rrf_k + rank)`, with `rrf_k=60`.
-6. Deduplicate by stable `chunk_id`, preserve the canonical F1 metadata, and sort by descending fused score.
+6. Deduplicate by stable `chunk_id` and preserve canonical F1 metadata.
+7. Rerank the fused candidate set with the shared `BAAI/bge-reranker-v2-m3` service; return cross-encoder rank/score while retaining original provenance and RRF diagnostics.
 
-The vector query and stored index are checked against `configs/models.json`. Fake embeddings, unloaded models, model/revision mismatches, and an empty index fail closed; F2 does not silently fall back to a local model.
+The query embedder and cross-encoder reranker are checked against `configs/models.json`. Fake embeddings, unloaded models, model/revision mismatches, and an empty index fail closed; F2 does not silently fall back to a local model.
 
 ## Infrastructure dependency
 
-The shared model service, pinned model manifest, pgvector schema, and snapshot tooling are included in this integration branch. Apply `infra/migrations/001_schemeguide_chunks.sql` and restore/build a populated index before calling the endpoint. Configure `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and `DATABASE_URL` in the backend environment.
+The shared model service, pinned model manifest, pgvector schema, snapshot tooling, and cross-encoder reranker integration are included in this integration branch. Apply `infra/migrations/001_schemeguide_chunks.sql` and restore/build a populated index before calling the endpoint. Configure `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and `DATABASE_URL` in the backend environment.
 
 ## Evaluation
 
