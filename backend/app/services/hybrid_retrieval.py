@@ -54,7 +54,11 @@ class HybridRetriever:
                 range(len(scores)),
                 key=lambda index: (-float(scores[index]), str(self.chunks[index]["chunk_id"])),
             )[:candidate_k]
-            lexical = [self.chunks[index] for index in ranked_indices if scores[index] > 0]
+            lexical = [
+                self.chunks[index]
+                for index in ranked_indices
+                if set(query_tokens).intersection(tokenize(str(self.chunks[index].get("text", ""))))
+            ]
             lexical_scores = {
                 str(self.chunks[index]["chunk_id"]): float(scores[index])
                 for index in ranked_indices
