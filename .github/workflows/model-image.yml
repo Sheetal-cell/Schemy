@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chore/shared-model-infrastructure
+      - feat/f2-integrated-infrastructure
     paths:
       - model-service/requirements.in
       - .github/workflows/model-image.yml
