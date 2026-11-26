@@ -2,7 +2,7 @@
 
 A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
 
-> **Development status (23 November 2026):** The repository scaffold and page-aware PDF ingestion pipeline, including optional Hindi/English OCR, are implemented. Hybrid retrieval (BM25 + pgvector + RRF) and the deterministic eligibility-rule foundation are implemented. Real hosted inference and a populated shared index still require external verification. See [Current implementation status](#current-implementation-status).
+> **Development status (23 November 2026):** The repository scaffold and page-aware PDF ingestion pipeline, including optional Hindi/English OCR, are implemented. Hybrid retrieval (BM25 + pgvector + RRF + pinned cross-encoder reranking) and the deterministic eligibility-rule foundation are implemented. Real hosted inference and a populated shared index still require external verification. See [Current implementation status](#current-implementation-status).
 
 ## Architecture and technology
 
@@ -12,11 +12,11 @@ A bilingual (English/Hindi) scholarship eligibility assistant for students, pare
 |---|---|---|
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next | UI scaffold |
 | Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | API scaffold |
-| Database | PostgreSQL 16 + pgvector (Docker) | Configured; retrieval integration pending |
+| Database | PostgreSQL 16 + pgvector (Docker) | Configured; hybrid retrieval integration implemented |
 | Local LLM | Qwen2.5:7B via Ollama | Selected for extraction/explanation; integration pending |
 | Embeddings | `intfloat/multilingual-e5-small` (384 dimensions) | Selected for Hindi/English semantic retrieval |
-| Reranker | `BAAI/bge-reranker-v2-m3` | Selected; integration pending |
-| Lexical retrieval | BM25 | Planned |
+| Reranker | `BAAI/bge-reranker-v2-m3` | Integrated after RRF via the shared CPU model service |
+| Lexical retrieval | BM25 | Integrated with pgvector and RRF |
 | PDF text extraction | PyMuPDF | Implemented |
 | OCR | Tesseract 5.5.3 + pytesseract + Pillow | Optional OCR implemented |
 | Tests | pytest | Initial ingestion/OCR tests included |
@@ -105,7 +105,7 @@ ollama pull qwen2.5:3b
 
 If using the 3B model, update `OLLAMA_MODEL=qwen2.5:3b` in `.env`. Ollama normally serves its local API at `http://localhost:11434`. Keep it local; do not expose it publicly. Start the Ollama application before using any backend functionality that calls it.
 
-The embedding and reranker model identifiers are configured for the planned retrieval stack. Their model weights may be downloaded automatically by their libraries when those components are integrated and first run; they are not downloaded by the PDF ingestion command.
+The embedding and reranker model weights are served by the separate shared model-service container. Teammate backend environments do not install PyTorch or download transformer weights.
 
 ## 5. Start PostgreSQL + pgvector
 
@@ -348,7 +348,7 @@ docker compose -f infra/docker-compose.yml down -v
 - Full Hindi/English frontend experience, citations and page-level evidence display.
 - End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
 
-The setup instructions prepare the local development environment and run the current scaffold/ingestion pipeline. They do **not** imply that the complete scholarship assistant is already operational.
+The F2 retrieval code and automated tests are implemented. End-to-end deployment acceptance remains pending until the real hosted model service, populated index snapshot, second-machine restore, and gold-set evaluation have been verified. The complete scholarship assistant is not yet operational.
 
 
 ---
