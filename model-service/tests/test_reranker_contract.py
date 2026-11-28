@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
-
 from app.main import app
 from app.model_loader import model_loader
+
+from fastapi.testclient import TestClient
 
 
 class _Scores:
