@@ -2,7 +2,7 @@
 
 A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
 
-> **Development status (23 November 2026):** The repository scaffold and page-aware PDF ingestion pipeline, including optional Hindi/English OCR, are implemented. Hybrid retrieval (BM25 + pgvector + RRF + pinned cross-encoder reranking) and the deterministic eligibility-rule foundation are implemented. Real hosted inference and a populated shared index still require external verification. See [Current implementation status](#current-implementation-status).
+> **Development status (28 November 2026):** F1 structure-aware PDF chunking and F2 hybrid retrieval are implemented and merged into `main`. The English/Hindi retrieval endpoint has been exercised against a populated 662-chunk index using the pinned real embedding and reranker models. The backend test suite passes (65 tests). Team-wide clean-clone acceptance and gold-set retrieval evaluation remain pending. See [Current implementation status](#current-implementation-status).
 
 ## Architecture and technology
 
@@ -12,16 +12,16 @@ A bilingual (English/Hindi) scholarship eligibility assistant for students, pare
 |---|---|---|
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next | UI scaffold |
 | Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | API scaffold |
-| Database | PostgreSQL 16 + pgvector (Docker) | Configured; hybrid retrieval integration implemented |
+| Database | PostgreSQL 16 + pgvector (Docker) | Integrated with the F2 retrieval repository and vector search |
 | Local LLM | Qwen2.5:7B via Ollama | Selected for extraction/explanation; integration pending |
-| Embeddings | `intfloat/multilingual-e5-small` (384 dimensions) | Selected for Hindi/English semantic retrieval |
-| Reranker | `BAAI/bge-reranker-v2-m3` | Integrated after RRF via the shared CPU model service |
-| Lexical retrieval | BM25 | Integrated with pgvector and RRF |
+| Embeddings | `intfloat/multilingual-e5-small` (384 dimensions) | Integrated through the shared model service; pinned revision in `configs/models.json` |
+| Reranker | `BAAI/bge-reranker-v2-m3` | Integrated after RRF via the shared CPU model service; pinned revision in `configs/models.json` |
+| Lexical retrieval | BM25 | Integrated with pgvector, RRF and cross-encoder reranking |
 | PDF text extraction | PyMuPDF | Implemented |
 | OCR | Tesseract 5.5.3 + pytesseract + Pillow | Optional OCR implemented |
-| Tests | pytest | Initial ingestion/OCR tests included |
+| Tests | pytest | Backend suite and model-service contract tests; see verification status below |
 
-The intended retrieval pipeline is **BM25 + multilingual vector search + Reciprocal Rank Fusion (RRF) + reranking**. Eligibility is to be decided by a deterministic Python rule engine, never by the LLM.
+The implemented F2 retrieval pipeline is **BM25 + multilingual pgvector search + Reciprocal Rank Fusion (RRF) + BGE cross-encoder reranking**. It returns ranked evidence chunks and provenance; it does not decide scholarship eligibility. Eligibility must be decided by a separate deterministic Python rule engine, never by the LLM.
 
 ## 1. Prerequisites
 
@@ -240,7 +240,7 @@ The ingestion command writes these local files:
 - `data/processed/chunks.jsonl`: page-aware chunks with source ID, scheme metadata, extraction method, PDF hash and 1-based page number.
 - `data/processed/ingestion_report.json`: document/page/chunk counts, missing files, OCR pages, OCR errors and extraction diagnostics.
 
-For the current eight local PDFs, the latest OCR run processed 8 documents and generated 299 chunks. The scanned PMS-SC PDF contributed 52 OCR-derived chunks from 18 pages. These are results from the development run, not guaranteed counts for other PDF versions.
+The validated F1 dataset used during the 28 November 2026 integration checks contains 8 source PDFs and 662 page-aware chunks. Counts can change when source PDFs, OCR output, or chunking parameters change; regenerate and review the ingestion report rather than relying on a fixed count.
 
 **Always manually review OCR output before relying on it.** A run with zero technical OCR errors does not prove that the extracted text is accurate. Check amounts, percentages, dates, caste/category names, Hindi text, eligibility conditions and table columns against the original PDF. OCR-derived text is retrieval evidence only; it is not an approved eligibility ruleset.
 
@@ -263,6 +263,76 @@ pytest -v tests/test_document_ingestion.py
 ```
 
 The generated `data/processed/` files and source PDFs are local artifacts and are ignored by Git. Do not commit them unless the team explicitly approves distributing them.
+
+### 8.5 F1: structure-aware PDF chunking
+
+F1 extends page-aware extraction with structure-aware chunking. Chunks retain source and scheme metadata, 1-based page numbers, extraction method, document hash, and section hierarchy (`section_index`, `section_title`, and `section_path`) so retrieval results can be traced back to the source document. The default chunking parameters are 1,200 characters with 180 characters of overlap; adjust them only when validating a new source set.
+
+Run extraction from the repository root with the backend virtual environment active:
+
+```powershell
+python scripts/extract_scheme_pdfs.py --ocr
+```
+
+Inspect `data/processed/chunks.jsonl` and `data/processed/ingestion_report.json`. Manually verify OCR-derived names, dates, amounts, thresholds, tables and Hindi text against the source PDFs before building an index.
+
+### 8.6 F2: hybrid retrieval implementation and API
+
+F2 is implemented on `main`. The retrieval flow is:
+
+1. Retrieve lexical candidates with Unicode-aware BM25 (English and Hindi).
+2. Embed the query using `intfloat/multilingual-e5-small` through the shared model service.
+3. Retrieve semantic candidates from PostgreSQL/pgvector (384-dimensional cosine search).
+4. Fuse the ranked lists with Reciprocal Rank Fusion (`rrf_k=60`), deduplicating by stable `chunk_id`.
+5. Rerank the fused candidates with `BAAI/bge-reranker-v2-m3` through the shared CPU model service.
+6. Return the top results with chunk text, source/page provenance, lexical and semantic ranks/scores, RRF score, and reranker rank/score.
+
+The model IDs and immutable revisions are defined in `configs/models.json`. The shared service must report the matching revisions, `ready: true`, `models_loaded: true`, and `fake_models: false`. F2 fails closed for unavailable/mismatched models or fake embeddings; it does not silently fall back to local transformer weights.
+
+**Endpoint:** `POST /api/v1/retrieval/search`
+
+Example request:
+
+```json
+{
+  "query": "CSSS scholarship annual family income eligibility",
+  "top_k": 5,
+  "candidate_k": 50
+}
+```
+
+Example PowerShell request (with the backend running):
+
+```powershell
+$body = @{
+    query = "CSSS scholarship annual family income eligibility"
+    top_k = 5
+    candidate_k = 50
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post `
+    -Uri "http://localhost:8000/api/v1/retrieval/search" `
+    -ContentType "application/json" `
+    -Body $body
+```
+
+**Integrated verification completed on 28 November 2026:** English and Hindi queries both returned HTTP 200 using the real shared embedding/reranker service and populated PostgreSQL index. The tested index contained 662 chunks and no fake embeddings. The full backend test suite passed: 65 passed, with one Starlette/httpx deprecation warning. These are development-environment results, not a substitute for a reviewed gold-set evaluation or a second-machine clean-clone acceptance test.
+
+### 8.7 Run the integrated Docker backend and database
+
+For the integrated F2 stack, copy `.env.example` to `.env`, then set `EMBEDDER_URL` to the team's reachable shared model-service URL and `MODEL_SERVICE_API_KEY` to the secret supplied by the service owner. Do not commit `.env`. Set `MODEL_SERVICE_TIMEOUT=300` for cold-start/model-service requests. Start services from the repository root:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and set EMBEDDER_URL, MODEL_SERVICE_API_KEY and MODEL_SERVICE_TIMEOUT=300
+
+docker compose --env-file .env -f infra/docker-compose.yml up -d db
+docker compose --env-file .env -f infra/docker-compose.yml up -d backend
+docker compose --env-file .env -f infra/docker-compose.yml ps
+Invoke-RestMethod http://localhost:8000/health
+```
+
+The teammate Compose stack starts PostgreSQL and the backend. The shared model service is deployed separately by its owner; do not start a local model-service container on every teammate laptop. The backend container reaches the shared service using the configured `EMBEDDER_URL` and authenticated API key. For the backend's direct Python development server, configure the database and model-service environment variables in that terminal before starting Uvicorn.
 
 ## 9. Run checks
 
@@ -288,7 +358,7 @@ After initial installation, dependencies normally do not need to be reinstalled 
 1. Start Docker Desktop.
 2. Start the Ollama application.
 3. Open the project in VS Code.
-4. From the project root, start the database: `docker compose -f infra/docker-compose.yml up -d`.
+4. From the project root, start the database: `docker compose --env-file .env -f infra/docker-compose.yml up -d`.
 5. In a backend terminal: `cd backend`, activate `.venv`, and run `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`.
 6. In another terminal: `cd frontend`, then run `npm run dev`.
 7. Open http://localhost:5173.
@@ -341,14 +411,16 @@ docker compose -f infra/docker-compose.yml down -v
 
 **Still to implement**
 - Manual OCR content verification and current-source/amendment review.
-- Hybrid BM25 + vector retrieval, multilingual embedding generation, RRF and reranking.
-- PostgreSQL/pgvector retrieval integration and migrations.
+- Complete deterministic scholarship eligibility rules and their source review.
+- Complete LLM orchestration and grounded answer-generation workflow.
 - Verified scheme-specific eligibility rules and deterministic rule engine.
 - Complete LLM orchestration, API endpoints and chat workflow.
 - Full Hindi/English frontend experience, citations and page-level evidence display.
 - End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
 
-The F2 retrieval code and automated tests are implemented. End-to-end deployment acceptance remains pending until the real hosted model service, populated index snapshot, second-machine restore, and gold-set evaluation have been verified. The complete scholarship assistant is not yet operational.
+**F1 and F2 implementation status:** Structure-aware chunking, the pgvector schema/repository, BM25 retrieval, multilingual query embeddings, RRF fusion, pinned cross-encoder reranking, the retrieval API, and index snapshot tooling are implemented and merged into `main`. The local integration path was verified with the real model service and a populated 662-row index; English and Hindi retrieval requests both succeeded. The backend suite passed 65 tests. The remaining acceptance work is a second-machine clean-clone/restore run and a reviewed gold-set evaluation (Recall@k/MRR).
+
+**The complete scholarship assistant is not yet operational.** Retrieval returns evidence chunks; it does not produce a final eligibility verdict. Scheme-specific verified rules, the complete deterministic eligibility workflow, grounded answer generation, citations in the user-facing answer, and full product-level evaluation remain separate work.
 
 
 ---
@@ -377,11 +449,11 @@ The model service is a **central service**, not a container each teammate starts
 
 ### Designated index builder: create the snapshot once
 
-1. Check out this branch and install the backend dependencies in Python 3.11.
+1. Use the latest `main` branch and install the backend dependencies in Python 3.11.
 2. Copy `.env.example` to `.env`. Set `EMBEDDER_URL` to the hosted HTTPS model-service URL and set `MODEL_SERVICE_API_KEY` to the service owner's secret.
 3. Start only PostgreSQL:
    ```powershell
-   docker compose -f infra/docker-compose.yml up -d db
+   docker compose --env-file .env -f infra/docker-compose.yml up -d db
    ```
 4. Place the reviewed source PDFs in `data/raw/`, then extract and review the generated chunks:
    ```powershell
@@ -390,7 +462,7 @@ The model service is a **central service**, not a container each teammate starts
 5. Build and export the index:
    ```powershell
    python scripts/build_index.py
-   .\\scripts\\export_index.ps1
+   .\scripts\export_index.ps1
    ```
 6. Distribute `data/index-export/schemeguide.dump` and `manifest.json` through an approved private team file channel. The dump contains source text; never commit it to Git.
 
@@ -401,7 +473,8 @@ After the service owner shares the endpoint and secret through the approved chan
 ```powershell
 git clone https://github.com/Sheetal-cell/SchemeGuide.git
 cd SchemeGuide
-git switch feat/f2-integrated-infrastructure
+git switch main
+git pull --ff-only origin main
 Copy-Item .env.example .env
 ```
 
@@ -414,8 +487,8 @@ Then restore the provided dump:
 ```powershell
 docker compose -f infra/docker-compose.yml up -d db
 # Copy schemeguide.dump and manifest.json into data/index-export/
-.\\scripts\\import_index.ps1 -DumpPath .\\data\\index-export\\schemeguide.dump
-docker compose -f infra/docker-compose.yml up -d backend
+.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+docker compose --env-file .env -f infra/docker-compose.yml up -d backend
 ```
 
 Teammates do **not** install PyTorch, download Hugging Face weights, run the embedding model, or rebuild the index. Their backend uses the same hosted service for query embeddings and reranking. The compose file deliberately requires `EMBEDDER_URL` to point at that shared service rather than silently falling back to a local model.
@@ -429,7 +502,7 @@ Use this acceptance test on a second machine (or a fresh clone) after the servic
 3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemeguide.dump` and its matching `manifest.json` in `data/index-export/`, then run:
    ```powershell
    docker compose -f infra/docker-compose.yml up -d db
-   .\\scripts\\import_index.ps1 -DumpPath .\\data\\index-export\\schemeguide.dump
+   .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
    ```
    Import must finish successfully. The script validates the manifest, SHA-256, non-zero row count, model ID/revision and real (non-fake) embedding metadata. Do not start from an empty database and call that a successful restore.
 4. **Start the backend and check its API.**
