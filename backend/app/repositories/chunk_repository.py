@@ -1,4 +1,4 @@
-"""PostgreSQL access for the shared pgvector chunk index."""
+﻿"""PostgreSQL access for the shared pgvector chunk index."""
 from __future__ import annotations
 
 import json
@@ -74,3 +74,28 @@ class PostgresChunkRepository:
         result = [dict(row) for row in rows]
         _validate_rows(result)
         return result
+
+    def list_document_summaries(self) -> dict[str, dict[str, Any]]:
+        """Return indexed chunk and page counts grouped by source."""
+        with psycopg.connect(self.dsn, row_factory=dict_row) as connection:
+            rows = connection.execute(
+                """
+                SELECT
+                    source_id,
+                    COUNT(*)::int AS chunk_count,
+                    COUNT(DISTINCT page_number)::int AS page_count,
+                    MIN(page_number)::int AS first_page,
+                    MAX(page_number)::int AS last_page
+                FROM schemeguide_chunks
+                GROUP BY source_id
+                """
+            ).fetchall()
+        return {row["source_id"]: dict(row) for row in rows}
+
+    def get_chunk(self, chunk_id: str) -> dict[str, Any] | None:
+        with psycopg.connect(self.dsn, row_factory=dict_row) as connection:
+            row = connection.execute(
+                f"SELECT {_CHUNK_COLUMNS} FROM schemeguide_chunks WHERE chunk_id = %s",
+                (chunk_id,),
+            ).fetchone()
+        return dict(row) if row else None
