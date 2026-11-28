@@ -1,0 +1,59 @@
+{
+  "scheme_id": "csss_college_university_guidelines",
+  "academic_year": "2022-23 onwards",
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {
+        "id": "class_12_above_80th_percentile",
+        "field": "class_12_above_80th_percentile",
+        "op": "eq",
+        "value": true,
+        "source_chunk_id": "csss_college_university_guidelines:p1:c5"
+      },
+      {
+        "id": "class_level",
+        "field": "class_level",
+        "op": "in",
+        "value": [
+          "ug",
+          "pg"
+        ],
+        "source_chunk_id": "csss_college_university_guidelines:p2:c1"
+      },
+      {
+        "id": "study_mode",
+        "field": "study_mode",
+        "op": "not_in",
+        "value": [
+          "correspondence",
+          "distance"
+        ],
+        "source_chunk_id": "csss_college_university_guidelines:p2:c1"
+      },
+      {
+        "id": "institution_recognized",
+        "field": "institution_recognized",
+        "op": "eq",
+        "value": true,
+        "source_chunk_id": "csss_college_university_guidelines:p2:c1"
+      },
+      {
+        "id": "availing_other_scholarship",
+        "field": "availing_other_scholarship",
+        "op": "eq",
+        "value": false,
+        "source_chunk_id": "csss_college_university_guidelines:p2:c1"
+      },
+      {
+        "id": "annual_family_income_inr",
+        "field": "annual_family_income_inr",
+        "op": "lte",
+        "value": 450000.0,
+        "source_chunk_id": "csss_college_university_guidelines:p2:c1"
+      }
+    ]
+  },
+  "required_documents": [],
+  "verified": false
+}
