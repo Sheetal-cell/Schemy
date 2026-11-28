@@ -1,0 +1,101 @@
+.sg-card {
+  background-color: var(--sg-bg-surface);
+  border: 1px solid var(--sg-border-subtle);
+  border-radius: var(--sg-radius-lg);
+  box-shadow: var(--sg-shadow-sm);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease;
+}
+
+.sg-card-elevated {
+  background-color: var(--sg-bg-surface);
+  border: 1px solid var(--sg-border-strong);
+  border-radius: var(--sg-radius-xl);
+  box-shadow: var(--sg-shadow-md);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease;
+}
+
+.sg-card-interactive {
+  position: relative;
+  overflow: hidden;
+}
+
+.sg-card-interactive::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--sg-gradient-brand);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition:
+    opacity 0.28s ease,
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sg-card-interactive:hover {
+  transform: translateY(-4px);
+  border-color: rgba(109, 40, 217, 0.38);
+  box-shadow:
+    0 18px 34px -12px rgba(91, 33, 182, 0.18),
+    0 8px 18px -8px rgba(219, 39, 119, 0.14);
+}
+
+.sg-card-interactive:hover::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.sg-brand-gradient {
+  background: var(--sg-gradient-brand);
+}
+
+.sg-pinky-purple {
+  background: linear-gradient(135deg, #6d28d9 0%, #c026d3 52%, #ec4899 100%);
+}
+
+.sg-brand-text-gradient {
+  background: linear-gradient(120deg, #5b21b6 0%, #db2777 55%, #2563eb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sg-glass-surface {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.sg-hero-gradient {
+  background:
+    radial-gradient(660px circle at 8% 12%, rgba(109, 40, 217, 0.13), transparent 55%),
+    radial-gradient(560px circle at 52% 8%, rgba(219, 39, 119, 0.09), transparent 52%),
+    radial-gradient(620px circle at 92% 20%, rgba(37, 99, 235, 0.12), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, #faf8fc 100%);
+}
+
+.sg-focus-ring:focus-visible {
+  outline: 2px solid var(--sg-accent-primary);
+  outline-offset: 2px;
+}
+
+.sg-scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sg-border-strong) transparent;
+}
+
+.sg-scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sg-scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: var(--sg-border-strong);
+  border-radius: 999px;
+}
