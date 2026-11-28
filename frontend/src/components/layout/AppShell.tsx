@@ -1,0 +1,78 @@
+import * as React from 'react'
+import { useTranslation } from 'react-i18next'
+import { AppSidebar } from '@/components/navigation/AppSidebar'
+import { Drawer } from '@/components/ui'
+import { EvidencePanel } from '@/features/evidence'
+import { useUiStore } from '@/store/uiStore'
+import { Footer } from './Footer'
+import { TopBar } from './TopBar'
+
+export interface AppShellProps {
+  children: React.ReactNode
+}
+
+export function AppShell({ children }: AppShellProps): React.ReactElement {
+  const { t } = useTranslation()
+  const mobileNavOpen = useUiStore((s) => s.mobileNavOpen)
+  const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen)
+  const evidenceOpen = useUiStore((s) => s.evidenceOpen)
+  const setEvidenceOpen = useUiStore((s) => s.setEvidenceOpen)
+
+  return (
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-bg-canvas text-ink-primary lg:h-screen lg:overflow-hidden">
+      {/* Static desktop sidebar */}
+      <aside className="hidden lg:block lg:h-screen lg:shrink-0">
+        <AppSidebar />
+      </aside>
+
+      {/* Mobile navigation drawer */}
+      <Drawer
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        title={t('app.name')}
+        subtitle={t('app.tagline')}
+        side="left"
+        widthClassName="max-w-[280px]"
+      >
+        <div className="-m-5 h-[calc(100%+2.5rem)]">
+          <AppSidebar isMobileDrawer onNavigate={() => setMobileNavOpen(false)} />
+        </div>
+      </Drawer>
+
+      {/* Right workspace column: TopBar stays fixed, only content area scrolls */}
+      <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
+        <TopBar />
+
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <main className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto sg-scrollbar-thin">
+            <div className="flex-1">{children}</div>
+            <Footer />
+          </main>
+
+          {/* Desktop persistent evidence side panel when open */}
+          {evidenceOpen && (
+            <aside
+              aria-label={t('evidence.title')}
+              className="hidden w-[380px] shrink-0 border-l border-border-subtle bg-bg-surface xl:flex xl:h-full xl:flex-col xl:overflow-hidden 2xl:w-[420px]"
+            >
+              <EvidencePanel onClose={() => setEvidenceOpen(false)} />
+            </aside>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile / tablet / laptop evidence drawer (< xl) */}
+      <div className="xl:hidden">
+        <Drawer
+          open={evidenceOpen}
+          onClose={() => setEvidenceOpen(false)}
+          title={t('evidence.title')}
+          side="right"
+          widthClassName="max-w-md"
+        >
+          <EvidencePanel onClose={() => setEvidenceOpen(false)} embeddedInDrawer />
+        </Drawer>
+      </div>
+    </div>
+  )
+}
