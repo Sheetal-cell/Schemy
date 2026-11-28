@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,17 @@ class Settings(BaseSettings):
     request_wall_time_seconds: float = 20.0
     slot_turn_limit: int = 5
     daily_token_budget: int = 100_000
+    pdf_max_file_size_bytes: int = Field(default=15 * 1024 * 1024, gt=0)
+    pdf_max_pages: int = Field(default=100, gt=0)
+    pdf_max_extracted_text_chars: int = Field(default=2_000_000, gt=0)
+    pdf_max_sessions: int = Field(default=16, gt=0)
+    pdf_session_ttl_seconds: int = Field(default=1800, gt=0)
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_oauth_redirect_uri: str | None = None
+    frontend_origin: str = "http://localhost:5173"
+    auth_session_ttl_seconds: int = Field(default=86400, gt=0)
+    auth_cookie_secure: bool = False
     embedding_provider: str = "sentence_transformers"
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
