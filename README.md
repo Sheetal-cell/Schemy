@@ -112,7 +112,7 @@ The embedding and reranker model weights are served by the separate shared model
 From the project root:
 
 ```powershell
-docker compose -f infra/docker-compose.yml up -d
+docker compose --env-file .env -f infra/docker-compose.yml up -d db
 docker ps
 ```
 
