@@ -17,4 +17,8 @@ app.include_router(retrieval.router, prefix=settings.api_v1_prefix)
 
 @app.get("/")
 def root() -> dict[str, str]:
-    return {"name": settings.app_name, "docs": "/docs", "health": f"{settings.api_v1_prefix}/health"}
+    return {
+        "name": settings.app_name,
+        "docs": "/docs",
+        "health": f"{settings.api_v1_prefix}/health",
+    }

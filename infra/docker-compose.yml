@@ -36,7 +36,7 @@ services:
       OLLAMA_TIMEOUT_SECONDS: "60"
       EMBEDDER_URL: ${EMBEDDER_URL:?Set EMBEDDER_URL to the shared model-service URL}
       MODEL_SERVICE_API_KEY: ${MODEL_SERVICE_API_KEY:?Set MODEL_SERVICE_API_KEY to the shared model-service key}
-      MODEL_SERVICE_TIMEOUT: "60"
+      MODEL_SERVICE_TIMEOUT: ${MODEL_SERVICE_TIMEOUT:-300}
     ports:
       - "8000:8000"
     depends_on:
