@@ -20,12 +20,30 @@ data/eval/*
 !data/processed/.gitkeep
 !data/gold/.gitkeep
 !data/eval/.gitkeep
-!data/gold/*.json
-!data/eval/cases/
-!data/eval/cases/*.jsonl
 *.gguf
 *.safetensors
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# Model weights and local model caches
+models/
+model-cache/
+**/.cache/huggingface/
+
+# Local model-service environment
+model-service/.env
+
+# Database exports and backups
+data/index-export/
+*.dump
+*.backup
+
+# Evaluation run outputs
+eval/results/*.jsonl
+
+# Keep reviewed eligibility gold data and evaluation cases under version control
+!data/gold/*.json
+!data/eval/cases/
+!data/eval/cases/*.jsonl

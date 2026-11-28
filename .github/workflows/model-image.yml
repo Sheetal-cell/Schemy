@@ -1,0 +1,62 @@
+name: Build and verify CPU model image
+
+on:
+  push:
+    branches:
+      - chore/shared-model-infrastructure
+      - feat/f2-integrated-infrastructure
+    paths:
+      - model-service/requirements.in
+      - .github/workflows/model-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lock-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chore/shared-model-infrastructure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned lock compiler
+        run: python -m pip install --disable-pip-version-check --upgrade "pip<26" "pip-tools==7.5.2"
+      - name: Generate CPU-only hash lock
+        run: |
+          pip-compile \
+            --resolver=backtracking \
+            --generate-hashes \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            --output-file model-service/requirements.lock \
+            model-service/requirements.in
+      - name: Assert lock contains CPU torch and no accelerator runtime
+        shell: bash
+        run: |
+          grep -Eq '^torch==2\.15\.0\+cpu([[:space:]\\]|$)' model-service/requirements.lock
+          if grep -Eiq '^(nvidia-|cuda-|triton([=<>!~]|$))' model-service/requirements.lock; then
+            echo "Unexpected CUDA/NVIDIA dependency in CPU lock"
+            exit 1
+          fi
+      - name: Build real CPU model-service image with hash verification
+        run: |
+          docker build \
+            --build-arg INSTALL_MODEL_DEPENDENCIES=true \
+            --tag schemeguide-model-service:cpu \
+            --file model-service/Dockerfile .
+      - name: Commit verified lock file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add model-service/requirements.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate verified CPU-only model dependency lock"
+            git push origin chore/shared-model-infrastructure
+          else
+            echo "CPU dependency lock is already up to date"
+          fi

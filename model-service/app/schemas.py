@@ -1,0 +1,48 @@
+﻿from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class EmbedRequest(BaseModel):
+    texts: list[str] = Field(min_length=1, max_length=128)
+    task: Literal["query", "passage"]
+
+    @field_validator("texts")
+    @classmethod
+    def validate_texts(cls, texts: list[str]) -> list[str]:
+        if any(not text.strip() for text in texts):
+            raise ValueError("Texts must not be empty")
+        if any(len(text) > 20_000 for text in texts):
+            raise ValueError("Each text must contain at most 20,000 characters")
+        return texts
+
+
+class EmbedResponse(BaseModel):
+    embeddings: list[list[float]]
+    model_id: str
+    model_revision: str
+    dimension: int
+    fake_models: bool
+
+
+class RerankDocument(BaseModel):
+    id: str
+    text: str = Field(min_length=1, max_length=20_000)
+
+
+class RerankRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=20_000)
+    documents: list[RerankDocument] = Field(min_length=1, max_length=128)
+
+
+class RerankResult(BaseModel):
+    id: str
+    score: float
+    rank: int
+
+
+class RerankResponse(BaseModel):
+    results: list[RerankResult]
+    model_id: str
+    model_revision: str
+    fake_models: bool
