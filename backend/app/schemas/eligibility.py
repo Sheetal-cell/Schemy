@@ -30,3 +30,9 @@ class SchemeVerdict(BaseModel):
     rules_verified: bool
     rules_effective_from: date | None = None
     official_url: str = ""
+
+class SlotQuestion(BaseModel):
+    slot: str
+    question: str
+    input_type: Literal["number", "select", "boolean", "text"]
+    options: list[str] | None = None

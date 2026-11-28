@@ -125,3 +125,33 @@ class RuleEngine:
         self, profile: dict[str, Any], schemes: list[SchemeRules], lang: str = "en"
     ) -> list[SchemeVerdict]:
         return [build_verdict(scheme, profile) for scheme in schemes]
+
+def build_verdict(
+    rules: SchemeRules, profile: dict[str, Any], allow_unverified: bool = False
+) -> SchemeVerdict:
+    working = rules.model_copy(update={"verified": True}) if allow_unverified else rules
+    verdict = evaluate_scheme(working, profile)
+    if not working.verified:
+        return SchemeVerdict(scheme_id=rules.scheme_id, verdict=verdict, rules_verified=False)
+    missing: list[str] = []
+    if verdict == "NEEDS_INFO":
+        missing = sorted({c.field for c in _flatten(working.rules) if profile.get(c.field) is None})
+    return SchemeVerdict(
+        scheme_id=rules.scheme_id,
+        verdict=verdict,
+        conditions=check_conditions(working, profile),
+        missing_slots=missing,
+        required_documents=rules.required_documents,
+        rules_verified=rules.verified,
+    )
+
+
+class RuleEngine:
+    def evaluate(
+        self,
+        profile: dict[str, Any],
+        schemes: list[SchemeRules],
+        lang: str = "en",
+        allow_unverified: bool = False,
+    ) -> list[SchemeVerdict]:
+        return [build_verdict(scheme, profile, allow_unverified) for scheme in schemes]
