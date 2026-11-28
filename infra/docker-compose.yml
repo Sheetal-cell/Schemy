@@ -39,6 +39,9 @@ services:
       MODEL_SERVICE_TIMEOUT: ${MODEL_SERVICE_TIMEOUT:-300}
     ports:
       - "8000:8000"
+    volumes:
+      - ../data/sources.json:/workspace/data/sources.json:ro
+      - ../data/raw:/workspace/data/raw:ro
     depends_on:
       db:
         condition: service_healthy
