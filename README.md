@@ -2,7 +2,7 @@
 
 A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
 
-> **Development status (28 November 2026):** F1 structure-aware PDF chunking and F2 hybrid retrieval are implemented and merged into `main`. The English/Hindi retrieval endpoint has been exercised against a populated 662-chunk index using the pinned real embedding and reranker models. The backend test suite passes (65 tests). Team-wide clean-clone acceptance and gold-set retrieval evaluation remain pending. See [Current implementation status](#current-implementation-status).
+> **Development status (28 November 2026):** F1 structure-aware PDF chunking, F2 hybrid retrieval, and F3 cross-encoder reranking are implemented and merged into `main`. English/Hindi retrieval has been exercised against a populated 662-chunk index using the pinned real embedding and reranker models. CI passes 69 backend tests, 8 model-service contract tests, and frontend checks. Team-wide clean-clone acceptance and gold-set retrieval evaluation remain pending. See [Current implementation status](#current-implementation-status).
 
 ## Architecture and technology
 
@@ -316,7 +316,13 @@ Invoke-RestMethod -Method Post `
     -Body $body
 ```
 
-**Integrated verification completed on 28 November 2026:** English and Hindi queries both returned HTTP 200 using the real shared embedding/reranker service and populated PostgreSQL index. The tested index contained 662 chunks and no fake embeddings. The full backend test suite passed: 65 passed, with one Starlette/httpx deprecation warning. These are development-environment results, not a substitute for a reviewed gold-set evaluation or a second-machine clean-clone acceptance test.
+**Integrated verification completed on 28 November 2026:** English and Hindi queries both returned HTTP 200 using the real shared embedding/reranker service and populated PostgreSQL index. The tested index contained 662 chunks and no fake embeddings. F2 retrieval tests passed. F3 is separately verified by authenticated, pinned-model client checks, readiness/fail-closed tests, candidate coverage checks, and model-service score-order/tie tests. Current CI passes 69 backend tests and 8 model-service contract tests. Offline contract tests are not a semantic quality benchmark; a reviewed gold-set evaluation and second-machine clean-clone acceptance test remain pending.
+
+### F3: cross-encoder reranking verification
+
+F3 verifies the cross-encoder stage that runs after RRF in the F2 retrieval pipeline. The backend sends the fused candidate IDs and text to the authenticated shared model service. Before accepting scores, it checks that the service is ready, reports `models_loaded: true` and `fake_models: false`, and matches the exact reranker ID and immutable revision in `configs/models.json`. The client rejects incomplete or duplicate candidate coverage and fails closed when the service or model metadata is invalid.
+
+The model-service contract rejects blank queries/text and duplicate candidate IDs. Tests cover score-based ordering, deterministic tie-breaking, authenticated requests, pinned model metadata, readiness failures, and complete result coverage. The real deployment must run with `FAKE_MODELS=0`; fake-mode CI tests validate contracts only and must not be reported as real-model ranking-quality results. F3 does not require rebuilding the 662-chunk embedding index.
 
 ### 8.7 Run the integrated Docker backend and database
 
@@ -418,7 +424,7 @@ docker compose -f infra/docker-compose.yml down -v
 - Full Hindi/English frontend experience, citations and page-level evidence display.
 - End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
 
-**F1 and F2 implementation status:** Structure-aware chunking, the pgvector schema/repository, BM25 retrieval, multilingual query embeddings, RRF fusion, pinned cross-encoder reranking, the retrieval API, and index snapshot tooling are implemented and merged into `main`. The local integration path was verified with the real model service and a populated 662-row index; English and Hindi retrieval requests both succeeded. The backend suite passed 65 tests. The remaining acceptance work is a second-machine clean-clone/restore run and a reviewed gold-set evaluation (Recall@k/MRR).
+**F1, F2 and F3 implementation status:** Structure-aware chunking, the pgvector schema/repository, BM25 retrieval, multilingual query embeddings, RRF fusion, pinned cross-encoder reranking, the retrieval API, reranker contract validation, and index snapshot tooling are implemented and merged into `main`. The local integration path was verified with the real model service and a populated 662-row index; English and Hindi retrieval requests both succeeded. CI passes 69 backend tests and 8 model-service contract tests. The remaining acceptance work is a second-machine clean-clone/restore run and a reviewed gold-set evaluation (Recall@k/MRR).
 
 **The complete scholarship assistant is not yet operational.** Retrieval returns evidence chunks; it does not produce a final eligibility verdict. Scheme-specific verified rules, the complete deterministic eligibility workflow, grounded answer generation, citations in the user-facing answer, and full product-level evaluation remain separate work.
 
