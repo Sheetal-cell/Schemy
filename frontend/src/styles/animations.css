@@ -1,0 +1,160 @@
+@keyframes sg-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sg-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sg-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.03);
+  }
+}
+
+@keyframes sg-float-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8px, 8px, 0) scale(0.98);
+  }
+}
+
+@keyframes sg-dash-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sg-graph-draw {
+  0% {
+    stroke-dashoffset: 520;
+    opacity: 0.35;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes sg-node-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes sg-bar-breathe {
+  0%,
+  100% {
+    transform: scaleY(0.88);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sg-pulse-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sg-animate-fade-up {
+  animation: sg-fade-up 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sg-animate-fade-in {
+  animation: sg-fade-in 0.24s ease-out both;
+}
+
+.sg-animate-float-slow {
+  animation: sg-float-slow 9s ease-in-out infinite;
+}
+
+.sg-animate-float-alt {
+  animation: sg-float-alt 11s ease-in-out infinite;
+}
+
+.sg-animate-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: sg-dash-flow 1.35s linear infinite;
+}
+
+.sg-animate-graph-draw {
+  stroke-dasharray: 520;
+  animation: sg-graph-draw 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.sg-animate-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sg-node-pulse 2.6s ease-in-out infinite;
+}
+
+.sg-animate-bar-breathe {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: sg-bar-breathe 2.8s ease-in-out infinite;
+}
+
+.sg-typing-dot {
+  animation: sg-pulse-dot 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sg-animate-float-slow,
+  .sg-animate-float-alt,
+  .sg-animate-dash-flow,
+  .sg-animate-graph-draw,
+  .sg-animate-node-pulse,
+  .sg-animate-bar-breathe {
+    animation: none !important;
+  }
+}
