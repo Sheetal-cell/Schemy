@@ -2,14 +2,13 @@
   "app": {
     "name": "SchemeGuide",
     "tagline": "Verified Eligibility & Official Evidence",
-    "mockBadge": "Fixture Mock Mode",
-    "liveBadge": "Live API",
     "backendOnline": "Backend Online",
     "backendOffline": "Backend Offline",
     "backendChecking": "Checking API"
   },
   "nav": {
     "chat": "Eligibility Assistant",
+    "pdfReview": "PDF Review",
     "schemes": "Schemes Browser",
     "traces": "Trace Dashboard",
     "eval": "Evaluation",
@@ -30,10 +29,7 @@
     "browseSchemesCta": "Browse All Schemes",
     "trustDeterministic": "Checked Against Official Rules",
     "trustCitations": "Linked to Real PDF Pages",
-    "trustPrivacy": "Private — Nothing Is Saved",
-    "previewTitle": "Sample Result",
-    "previewQuery": "College student · ₹3.2L family income · OBC · Jharkhand",
-    "previewVerdict": "ELIGIBLE · Official Proof Attached"
+    "trustPrivacy": "Private — Nothing Is Saved"
   },
   "landing": {
     "navTools": "How to Use",
@@ -70,6 +66,9 @@
     "copy": "Copy",
     "copied": "Copied",
     "retry": "Retry",
+    "newCase": "New Case",
+    "applyAndCheck": "Apply & Check",
+    "retryAfterNotice": "Rate limit reached. Please retry after {{seconds}} seconds.",
     "disclaimerPrefix": "Official Reminder",
     "languageMismatch": "Your message looks like {{detected}}. Switch interface language to {{detected}}?",
     "switchTo": "Switch to {{language}}",
@@ -78,8 +77,8 @@
     "prompts": {
       "eligibleTitle": "Check college scholarship eligibility",
       "eligibleText": "Am I eligible for PM-USP CSSS based on my current profile?",
-      "needsInfoTitle": "Interactive missing-info flow",
-      "needsInfoText": "Check which Post Matric scholarships fit me (needs info demo).",
+      "needsInfoTitle": "Check with current profile details",
+      "needsInfoText": "Which scholarships match my current profile?",
       "qaTitle": "Application process & documents",
       "qaText": "How to apply and what documents are required on NSP?",
       "hindiTitle": "Ask in Hindi (हिन्दी)",
@@ -89,10 +88,23 @@
   "profile": {
     "title": "Eligibility Profile",
     "subtitle": "Held in memory only. Never saved to cookies or local storage.",
-    "filledCount": "{{count}}/10 fields set",
-    "loadDemo": "Load Demo Profile",
+    "filledCount": "{{count}}/{{total}} fields set",
+    "sampleSelectorTitle": "Sample Family (Quick Test)",
+    "samplePlaceholder": "Choose a sample family...",
+    "sampleBadge": "Sample Input",
     "clear": "Clear",
     "privacyNote": "No name, roll number, email, or account required.",
+    "additionalCriteriaHeading": "CSSS & Additional Criteria",
+    "samples": {
+      "csssEligibleLabel": "Sample 1: Eligible College Student (₹4.0L)",
+      "csssEligibleDesc": "Pre-fills sample family inputs (UG regular, >80th percentile, ₹4.0L income). Submit to evaluate via backend.",
+      "csssHighIncomeLabel": "Sample 2: Above Income Ceiling (₹6.0L)",
+      "csssHighIncomeDesc": "Pre-fills sample family with ₹6.0L annual income to test backend income rule evaluation.",
+      "csssDistanceLabel": "Sample 3: Distance Learning Mode",
+      "csssDistanceDesc": "Pre-fills sample family enrolled in distance study mode to test backend study-mode evaluation.",
+      "incompleteLabel": "Sample 4: Incomplete Details (Missing Income)",
+      "incompleteDesc": "Pre-fills partial profile to test missing-information follow-up questions."
+    },
     "fields": {
       "annual_family_income_inr": "Annual Family Income (INR)",
       "category": "Category",
@@ -103,10 +115,20 @@
       "marks_percent": "Marks Percentage (%)",
       "institution_type": "Institution Type",
       "disability": "Person with Disability (PwD)",
-      "age": "Age (Years)"
+      "age": "Age (Years)",
+      "class_12_above_80th_percentile": "Class 12 Above 80th Percentile",
+      "study_mode": "Study Mode",
+      "institution_recognized": "Recognised Institution",
+      "availing_other_scholarship": "Availing Any Other Scholarship"
+    },
+    "hints": {
+      "class_12_above_80th_percentile": "Required for PM-USP CSSS merit threshold.",
+      "institution_recognized": "Recognised by AICTE / UGC / statutory regulatory body.",
+      "availing_other_scholarship": "Whether currently receiving any other scholarship or fee waiver."
     },
     "placeholders": {
       "select": "Select...",
+      "enterValue": "Enter value...",
       "income": "e.g. 250000",
       "marks": "e.g. 82.5",
       "age": "e.g. 19"
@@ -123,9 +145,38 @@
       "government": "Government",
       "private": "Private",
       "aided": "Government Aided",
+      "regular": "Regular / Full-time",
+      "distance": "Distance Learning",
+      "correspondence": "Correspondence",
       "yes": "Yes",
       "no": "No",
       "unknown": "Not specified"
+    }
+  },
+  "csssRules": {
+    "class12_above_80th_percentile": {
+      "label": "Class 12 Marks Above 80th Percentile",
+      "description": "Must be above the 80th percentile of successful candidates in the relevant Class 12 stream."
+    },
+    "degree_course_not_diploma": {
+      "label": "Regular Degree Course (UG / PG)",
+      "description": "Must be pursuing a degree course (Undergraduate or Postgraduate), not a diploma course."
+    },
+    "regular_mode": {
+      "label": "Regular Full-Time Study Mode",
+      "description": "Course must be pursued in regular mode, not via correspondence or distance education."
+    },
+    "recognised_institution": {
+      "label": "Recognised College or Institution",
+      "description": "Institution must be recognised by the appropriate regulatory body (AICTE, UGC, etc.)."
+    },
+    "no_other_scholarship": {
+      "label": "Not Availing Any Other Scholarship",
+      "description": "Applicant must not be receiving any other scholarship, fee reimbursement, or stipend."
+    },
+    "family_income_up_to_4_5_lakh": {
+      "label": "Annual Family Income Up to ₹4,50,000",
+      "description": "Gross parental/family income from all sources must not exceed ₹4.5 lakh per annum."
     }
   },
   "verdict": {
@@ -138,7 +189,13 @@
     "UNKNOWN": "Unknown",
     "rulesVerified": "Rules Verified",
     "rulesUnverified": "Verification Pending",
+    "uncertainWarning": "Rules for this scheme are unverified or incomplete. Confirm eligibility directly on the official portal.",
     "effectiveDate": "Effective / Period",
+    "conditionsEvaluated": "Conditions evaluated",
+    "requiredLabel": "Required",
+    "yourValueLabel": "Your input",
+    "differenceLabel": "Difference",
+    "missingInfoHeading": "Missing Information",
     "nearMiss": "Condition & Near-Miss Explanation",
     "requiredDocs": "Required Documents",
     "officialSite": "Official Portal",
@@ -147,37 +204,90 @@
     "refusalReasons": {
       "LOW_CONFIDENCE": "Insufficient verified evidence or low retrieval confidence.",
       "INJECTION_SUSPECTED": "Input rejected by prompt-injection safety guardrails.",
-      "OUT_OF_SCOPE": "Request is outside official scholarship documentation scope.",
-      "UNVERIFIED_RULES": "Official rules for this scheme are not yet verified."
+      "OUT_OF_SCOPE": "Request is outside official scholarship documentation scope."
     }
   },
   "evidence": {
     "title": "Official Evidence",
     "emptyTitle": "No citation selected",
-    "emptyDescription": "Click any citation chip [1] in an assistant response or verdict card to inspect the source document, page number, and verbatim quote.",
+    "emptyDescription": "Click any citation chip in an assistant response, verdict card, or search result to inspect the source document, page number, and excerpt.",
     "sourceDocument": "Source Document",
     "pageLabel": "Page {{page}}",
-    "verbatimQuote": "Verbatim Quotation",
+    "verbatimQuote": "Supporting Excerpt",
+    "noExcerptAvailable": "No text excerpt was returned for this citation.",
+    "citationLookupUnavailable": "Full citation details could not be loaded from /api/v1/citations.",
     "openOfficial": "Open Official Document",
     "pdfViewerTitle": "Document Page Viewer",
-    "pdfFallbackNotice": "Showing extracted page text fallback (live PDF file endpoint unavailable in mock/current mode).",
-    "loadingPage": "Loading page text..."
+    "checkingPdf": "Checking if the source PDF is available on the backend...",
+    "pdfUnavailableNotice": "Inline PDF file is not available in this deployment. Review the verbatim excerpt below or open the official URL above."
+  },
+  "auth": {
+    "signInTitle": "Sign in with Google for Ephemeral PDF Review",
+    "signInDescription": "Public scheme browsing and general eligibility checks do not require sign-in. Google authentication is used solely to scope temporary uploaded PDF sessions in memory.",
+    "oauthNotConfigured": "Google OAuth is not configured on the backend server (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET missing).",
+    "signInWithGoogle": "Sign in with Google",
+    "signOut": "Sign out",
+    "statusUnavailableTitle": "Unable to verify sign-in status",
+    "statusUnavailableDesc": "Could not reach /api/v1/auth/me. Ensure the backend server is running.",
+    "welcomeBadge": "Verified Google Session",
+    "welcomeHeading": "Welcome to SchemeGuide",
+    "enteringWorkspace": "You are signed in. Click Continue to enter the main page.",
+    "skipSplash": "Continue"
+  },
+  "pdf": {
+    "pageTitle": "Temporary PDF Review",
+    "pageSubtitle": "Upload a scholarship PDF into an isolated, session-only workspace with security scanning and exact-quote verification.",
+    "uploadTitle": "1. Upload PDF Document",
+    "uploadSubtitle": "PDF text stays in backend process memory for the active session and is never added to the corpus.",
+    "dropzoneText": "Drag and drop a PDF file here, or choose a file from your device",
+    "limitsNote": "PDF files only · Max 15 MB and 100 pages by default",
+    "chooseFile": "Choose PDF File",
+    "startSession": "Upload & Start Session",
+    "sessionActive": "Session Active",
+    "pageCountLabel": "{{count}} pages",
+    "expiresLabel": "Expires in ~{{minutes}} min",
+    "endSession": "Clear Session",
+    "stepDraftTitle": "2. Ask Question & Extract Evidence",
+    "questionPlaceholder": "What would you like to check or summarize in this PDF?",
+    "generateDraft": "Extract Draft",
+    "extractedClaims": "Extracted Statements ({{count}})",
+    "stepQuestionsTitle": "3. Answer Follow-Up Questions",
+    "stepQuestionsSubtitle": "Answer each question below (or mark Unknown) to generate a draft summary.",
+    "markUnknown": "Mark Unknown",
+    "answerPlaceholder": "Type your answer...",
+    "createDraftVerdict": "Generate Draft Summary",
+    "stepVerifyTitle": "4. Verify Citations Against PDF",
+    "stepVerifySubtitle": "Independently checks every extracted quote against the exact page in your uploaded PDF.",
+    "verifyCitations": "Verify Quotes & Pages",
+    "errors": {
+      "invalidType": "Please choose a valid PDF (.pdf) file.",
+      "fileTooLarge": "The selected file exceeds the {{maxMb}} MB upload limit."
+    }
   },
   "schemes": {
     "title": "Scholarship Schemes & Official Sources",
-    "subtitle": "Browse official central scholarship guidelines and FAQs tracked in the SchemeGuide source manifest.",
-    "searchPlaceholder": "Search by scheme name, authority, or notes...",
-    "allCategories": "All Categories",
+    "subtitle": "Browse official scholarship documents and search indexed guidelines directly from the backend.",
+    "searchPlaceholder": "Filter by scheme name, authority, or period...",
     "allStatuses": "All Statuses",
+    "passageSearchTitle": "Search Official Guidelines (Hybrid Retrieval)",
+    "passageSearchPlaceholder": "Search in English or Hindi (e.g. CSSS income limit)...",
+    "passageSearchButton": "Search Passages",
+    "passageNoResults": "No matching passages found.",
+    "verificationNotice": "No guideline is automatically approved for definitive eligibility decisions until current-year amendments and state rules are verified.",
+    "loadErrorTitle": "Unable to load official documents",
+    "loadErrorDesc": "Could not reach /api/v1/documents on the backend.",
+    "detailErrorTitle": "Document unavailable",
+    "detailNotFoundDesc": "We could not find this document in the backend catalog.",
+    "resetFilters": "Reset filters",
     "checkEligibility": "Check Eligibility",
     "viewDetails": "View Details",
-    "emptyTitle": "No matching schemes found",
-    "emptyDescription": "Try clearing your search query or selecting a different category or verification filter.",
+    "openBackendPdf": "Open Indexed PDF",
+    "openOfficialPdf": "Official Download PDF",
+    "emptyTitle": "No matching documents found",
+    "emptyDescription": "Try clearing your filter or selecting a different review status.",
     "backToSchemes": "Back to Schemes",
     "rulesSection": "Eligibility Rules",
-    "rulesPending": "Deterministic rules for this scheme are pending manual verification against 2026-27 amendments (see verification policy).",
-    "benefitsSection": "Benefit & Scope Summary",
-    "documentsSection": "Required Documents",
+    "rulesPending": "Verified deterministic rules for this scheme must be confirmed in the backend rule configuration before definitive eligibility decisions.",
     "referencesSection": "Official Document References",
     "statuses": {
       "verified": "Verified Ruleset",
@@ -189,46 +299,30 @@
   },
   "traces": {
     "title": "Trace Observability Dashboard",
-    "subtitle": "Inspect retrieval latency, time-to-first-token, token consumption, refusal rate, and cache behavior.",
-    "fixtureNotice": "Showing deterministic fixture demo traces. Live backend `/api/v1/traces` endpoint is pending.",
-    "unavailableTitle": "Trace service unavailable",
-    "unavailableDescription": "The backend `/api/v1/traces` endpoint is not active yet or could not be reached.",
-    "totalRequests": "Total Requests",
+    "subtitle": "Inspect live pipeline stage latency percentiles and token usage reported by the backend.",
+    "refresh": "Refresh",
+    "routerNotMountedDesc": "The /api/v1/traces/report endpoint is implemented in backend/app/routers/traces.py but not yet mounted in backend/app/main.py.",
+    "unavailableTitle": "Trace report unavailable",
+    "unavailableDescription": "Could not reach /api/v1/traces/report on the backend server.",
+    "emptyTitle": "No traces recorded yet",
+    "emptyDescription": "Send a chat query once the chat and trace routers are active to populate stage latency metrics.",
     "p50Latency": "p50 Latency",
     "p95Latency": "p95 Latency",
-    "avgTtft": "Avg TTFT",
+    "promptTokens": "Prompt Tokens",
+    "completionTokens": "Completion Tokens",
     "totalTokens": "Total Tokens",
-    "estCost": "Est. Cost (USD)",
-    "refusalRate": "Refusal Rate",
-    "cacheHitRate": "Cache Hit Rate",
-    "filterMode": "All Modes",
-    "searchPlaceholder": "Search trace ID or query...",
-    "backToTraces": "Back to Traces",
-    "stageTimings": "Pipeline Stage Timings (ms)",
-    "retrievedChunks": "Retrieved Chunks"
+    "estCost": "Est. Cost (USD)"
   },
   "eval": {
     "title": "Evaluation & Safety Benchmarks",
-    "subtitle": "Track retrieval MRR, verdict accuracy, extraction accuracy, refusal recall, and prompt-injection resistance.",
-    "pendingNotice": "Per docs/RESULTS.md, no baseline has been measured yet. Pending fields display '—' until `eval/run_eval.py` completes.",
-    "runSelector": "Evaluation Run",
-    "recallAt5": "Recall@5",
-    "mrr": "MRR",
-    "verdictAccuracy": "Verdict Accuracy",
-    "extractionAccuracy": "Extraction Accuracy",
-    "refusalRecall": "Refusal Recall",
-    "falseRefusalRate": "False Refusal Rate",
-    "injectionBlockRate": "Injection Block Rate",
-    "injectionTests": "Injection Guardrail Suite",
-    "ablationResults": "Retrieval Ablation Comparison",
-    "failedCases": "Failed Cases"
+    "subtitle": "Evaluation metrics and benchmark runs.",
+    "pendingNotice": "Per docs/RESULTS.md and eval/run_eval.py, no backend evaluation endpoint or measured baseline exists yet.",
+    "noEndpointTitle": "No Backend Evaluation API Available",
+    "noEndpointDesc": "Evaluation runs are currently executed offline via eval/run_eval.py once gold-set benchmarks are ready."
   },
   "about": {
     "title": "How SchemeGuide Works",
-    "subtitle": "A safety-first architecture combining hybrid retrieval, deterministic Python rules, and bilingual explanations.",
-    "architectureTitle": "Pipeline Architecture",
-    "safetyTitle": "Safety & Privacy Commitments",
-    "teamTitle": "Contributors & Credits"
+    "safetyTitle": "Safety & Privacy Commitments"
   },
   "footer": {
     "description": "Bilingual scholarship eligibility assistant grounded in official government PDFs and deterministic rules.",
@@ -241,5 +335,16 @@
     "title": "Page not found",
     "description": "The page you requested does not exist in SchemeGuide.",
     "goHome": "Return to Assistant"
+  },
+  "theme": {
+    "label": "Appearance theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Auto"
+  },
+  "sound": {
+    "toggle": "UI sound effects",
+    "on": "Sound On",
+    "off": "Muted"
   }
 }

@@ -6,6 +6,7 @@ import {
   Compass,
   FileCheck2,
   FileSearch,
+  FileUp,
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,10 +15,14 @@ import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BackendStatusPill } from '@/components/shared/BackendStatusPill'
 import { LanguageSelector } from '@/components/shared/LanguageSelector'
+import { SoundToggle } from '@/components/shared/SoundToggle'
+import { ThemeToggle } from '@/components/shared/ThemeToggle'
 import { Button } from '@/components/ui'
+import { SidebarAuthStatus } from '@/features/auth'
 import { useChatStore } from '@/store/chatStore'
 import { useUiStore } from '@/store/uiStore'
 import { cn } from '@/utils/cn'
+import { playUiSound } from '@/utils/soundFx'
 
 interface NavItem {
   to: string
@@ -27,6 +32,7 @@ interface NavItem {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { to: '/assistant', labelKey: 'nav.chat', icon: MessageSquareText },
+  { to: '/pdf', labelKey: 'nav.pdfReview', icon: FileUp },
   { to: '/schemes', labelKey: 'nav.schemes', icon: BookOpen },
   { to: '/trace', labelKey: 'nav.traces', icon: Activity },
   { to: '/eval', labelKey: 'nav.eval', icon: BarChart3 },
@@ -54,7 +60,7 @@ export function AppSidebar({
   return (
     <div
       className={cn(
-        'flex h-full flex-col border-r border-border-subtle bg-bg-surface transition-[width] duration-200',
+        'flex h-full flex-col border-r border-border-subtle sg-glass-surface transition-[width] duration-200',
         collapsed ? 'w-[72px]' : 'w-64',
       )}
     >
@@ -115,7 +121,10 @@ export function AppSidebar({
             <NavLink
               key={item.to}
               to={item.to}
-              onClick={onNavigate}
+              onClick={() => {
+                playUiSound('tab')
+                onNavigate?.()
+              }}
               title={collapsed ? t(item.labelKey) : undefined}
               className={({ isActive }) =>
                 cn(
@@ -164,9 +173,14 @@ export function AppSidebar({
 
       {/* Bottom utilities when expanded */}
       {!collapsed && (
-        <div className="shrink-0 space-y-3 border-t border-border-subtle p-3">
-          <div className="flex items-center justify-between gap-2">
+        <div className="shrink-0 space-y-2.5 border-t border-border-subtle p-3">
+          <SidebarAuthStatus />
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <LanguageSelector compact />
+            <div className="flex items-center gap-1.5">
+              <ThemeToggle compact />
+              <SoundToggle compact />
+            </div>
           </div>
           <BackendStatusPill />
         </div>

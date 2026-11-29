@@ -1,13 +1,28 @@
 import { create } from 'zustand'
 import type {
+  BackendSchemeVerdict,
+  ChatCitationItem,
   ChatMode,
-  Citation,
   LanguageCode,
   RefusalReason,
-  SlotRequestItem,
-  UsageInfo,
-  VerdictItem,
+  SlotQuestionPayload,
+  UsageStats,
 } from '@/api/schema'
+
+export interface NormalizedCitation {
+  citation_id: string
+  index: number
+  source_chunk_id?: string
+  source_id?: string
+  title: string
+  scheme_name?: string
+  authority?: string
+  page_number: number
+  url?: string
+  source_url?: string
+  pdf_url?: string
+  text?: string
+}
 
 export interface ChatMessage {
   id: string
@@ -16,39 +31,62 @@ export interface ChatMessage {
   createdAt: string
   lang?: LanguageCode
   mode?: ChatMode
-  verdicts?: VerdictItem[]
-  citations?: Citation[]
-  slotRequests?: SlotRequestItem[]
-  refusalReason?: RefusalReason
+  verdicts?: BackendSchemeVerdict[]
+  citations?: NormalizedCitation[]
+  slotQuestion?: SlotQuestionPayload | null
+  refusalReason?: RefusalReason | null
   disclaimer?: string
-  usage?: UsageInfo
+  usage?: UsageStats
   traceId?: string
   isStreaming?: boolean
   error?: string
+  retryAfterSeconds?: number
+}
+
+export function normalizeCitations(raw: ChatCitationItem[]): NormalizedCitation[] {
+  return raw.map((item, idx) => {
+    const id = item.citation_id || `c${idx + 1}`
+    const numMatch = /\d+/.exec(id)
+    const parsedIndex = numMatch ? Number.parseInt(numMatch[0], 10) : idx + 1
+    return {
+      citation_id: id,
+      index: Number.isFinite(parsedIndex) ? parsedIndex : idx + 1,
+      source_chunk_id: item.source_chunk_id,
+      source_id: item.source_id,
+      title: item.title || item.scheme_name || item.source_chunk_id || `Citation ${idx + 1}`,
+      scheme_name: item.scheme_name,
+      authority: item.authority,
+      page_number: item.page_number ?? item.page ?? 1,
+      url: item.url || item.source_url,
+      source_url: item.source_url || item.url,
+      pdf_url: item.pdf_url,
+      text: item.text || item.quote,
+    }
+  })
 }
 
 interface ChatStoreState {
-  conversationId: string
+  sessionId: string
   messages: ChatMessage[]
   isSending: boolean
-  activeCitation: Citation | null
+  activeCitation: NormalizedCitation | null
   addMessage: (message: ChatMessage) => void
   updateMessage: (id: string, patch: Partial<ChatMessage>) => void
   appendMessageDelta: (id: string, delta: string) => void
   setSending: (sending: boolean) => void
-  setActiveCitation: (citation: Citation | null) => void
+  setActiveCitation: (citation: NormalizedCitation | null) => void
   resetConversation: () => void
 }
 
-function createConversationId(): string {
+function createSessionId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
-  return `conv-${Date.now()}`
+  return `sg-${Date.now()}`
 }
 
 export const useChatStore = create<ChatStoreState>((set) => ({
-  conversationId: createConversationId(),
+  sessionId: createSessionId(),
   messages: [],
   isSending: false,
   activeCitation: null,
@@ -70,7 +108,7 @@ export const useChatStore = create<ChatStoreState>((set) => ({
   setActiveCitation: (activeCitation) => set({ activeCitation }),
   resetConversation: () =>
     set({
-      conversationId: createConversationId(),
+      sessionId: createSessionId(),
       messages: [],
       isSending: false,
       activeCitation: null,

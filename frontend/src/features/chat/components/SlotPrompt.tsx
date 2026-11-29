@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { HelpCircle } from 'lucide-react'
-import type { SlotRequestItem, UserProfile } from '@/api/schema'
+import { useTranslation } from 'react-i18next'
+import type { SlotQuestionPayload, UserProfile } from '@/api/schema'
 import { Button, Input, Select } from '@/components/ui'
 import { useProfileStore } from '@/store/profileStore'
 import {
@@ -10,32 +11,59 @@ import {
   PROFILE_COURSE_TYPES,
   PROFILE_GENDERS,
   PROFILE_INSTITUTION_TYPES,
+  PROFILE_STUDY_MODES,
 } from '@/utils/constants'
 import { parseBoundedNumber } from '@/utils/validators'
 
 export interface SlotPromptProps {
-  slot: SlotRequestItem
+  slot: SlotQuestionPayload
   onApplyAndRecheck: (summaryText: string) => void
   disabled?: boolean
 }
+
+const KNOWN_PROFILE_FIELDS = new Set<keyof UserProfile>([
+  'annual_family_income_inr',
+  'category',
+  'gender',
+  'state_of_domicile',
+  'class_level',
+  'course_type',
+  'marks_percent',
+  'institution_type',
+  'disability',
+  'age',
+  'class_12_above_80th_percentile',
+  'study_mode',
+  'institution_recognized',
+  'availing_other_scholarship',
+])
 
 export function SlotPrompt({
   slot,
   onApplyAndRecheck,
   disabled = false,
 }: SlotPromptProps): React.ReactElement {
+  const { t } = useTranslation()
   const profile = useProfileStore((s) => s.profile)
   const setField = useProfileStore((s) => s.setField)
   const [localText, setLocalText] = React.useState<string>('')
 
+  const rawFieldName = slot.slot ?? slot.field ?? ''
+  const profileField = KNOWN_PROFILE_FIELDS.has(rawFieldName as keyof UserProfile)
+    ? (rawFieldName as keyof UserProfile)
+    : null
+
   React.useEffect(() => {
-    const existing = profile[slot.field]
+    if (!profileField) return
+    const existing = profile[profileField]
     setLocalText(existing === null || existing === undefined ? '' : String(existing))
-  }, [profile, slot.field])
+  }, [profile, profileField])
 
   const commitField = (raw: string) => {
     setLocalText(raw)
-    switch (slot.field) {
+    if (!profileField) return
+
+    switch (profileField) {
       case 'annual_family_income_inr':
         setField(
           'annual_family_income_inr',
@@ -49,50 +77,72 @@ export function SlotPrompt({
         setField('age', parseBoundedNumber(raw, 0, 120, false))
         break
       case 'disability':
-        setField('disability', raw === '' ? null : raw === 'true')
+      case 'class_12_above_80th_percentile':
+      case 'institution_recognized':
+      case 'availing_other_scholarship':
+        setField(profileField, raw === '' ? null : raw === 'true')
         break
       default:
         setField(
-          slot.field,
-          (raw || null) as UserProfile[typeof slot.field],
+          profileField,
+          (raw || null) as UserProfile[typeof profileField],
         )
     }
   }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!localText) return
-    onApplyAndRecheck(`Updated ${slot.field} to ${localText}. Please re-check eligibility.`)
+    if (!localText.trim()) return
+    const fieldLabel = profileField
+      ? t(`profile.fields.${profileField}`)
+      : rawFieldName || 'detail'
+    onApplyAndRecheck(`${fieldLabel}: ${localText}`)
   }
 
   const selectOptions = React.useMemo(() => {
     if (slot.options?.length) return slot.options
-    if (slot.field === 'category') {
-      return PROFILE_CATEGORIES.map((c) => ({ value: c, label: c }))
+    switch (profileField) {
+      case 'category':
+        return PROFILE_CATEGORIES.map((c) => ({ value: c, label: c }))
+      case 'gender':
+        return PROFILE_GENDERS.map((g) => ({ value: g, label: t(`profile.options.${g}`) }))
+      case 'class_level':
+        return PROFILE_CLASS_LEVELS.map((lvl) => ({
+          value: lvl,
+          label: t(`profile.options.${lvl}`),
+        }))
+      case 'study_mode':
+        return PROFILE_STUDY_MODES.map((m) => ({
+          value: m,
+          label: t(`profile.options.${m}`),
+        }))
+      case 'institution_type':
+        return PROFILE_INSTITUTION_TYPES.map((inst) => ({
+          value: inst,
+          label: t(`profile.options.${inst}`),
+        }))
+      case 'state_of_domicile':
+        return INDIAN_STATES_AND_UTS.map((s) => ({ value: s, label: s }))
+      case 'course_type':
+        return PROFILE_COURSE_TYPES.map((c) => ({ value: c, label: c }))
+      case 'disability':
+      case 'class_12_above_80th_percentile':
+      case 'institution_recognized':
+      case 'availing_other_scholarship':
+        return [
+          { value: 'true', label: t('profile.options.yes') },
+          { value: 'false', label: t('profile.options.no') },
+        ]
+      default:
+        return null
     }
-    if (slot.field === 'gender') {
-      return PROFILE_GENDERS.map((g) => ({ value: g, label: g }))
-    }
-    if (slot.field === 'class_level') {
-      return PROFILE_CLASS_LEVELS.map((lvl) => ({ value: lvl, label: lvl }))
-    }
-    if (slot.field === 'institution_type') {
-      return PROFILE_INSTITUTION_TYPES.map((inst) => ({ value: inst, label: inst }))
-    }
-    if (slot.field === 'state_of_domicile') {
-      return INDIAN_STATES_AND_UTS.map((s) => ({ value: s, label: s }))
-    }
-    if (slot.field === 'course_type') {
-      return PROFILE_COURSE_TYPES.map((c) => ({ value: c, label: c }))
-    }
-    if (slot.field === 'disability') {
-      return [
-        { value: 'true', label: 'Yes (PwD)' },
-        { value: 'false', label: 'No' },
-      ]
-    }
-    return null
-  }, [slot])
+  }, [profileField, slot.options, t])
+
+  const isNumericField =
+    profileField === 'annual_family_income_inr' ||
+    profileField === 'marks_percent' ||
+    profileField === 'age' ||
+    slot.input_type === 'number'
 
   return (
     <form
@@ -113,22 +163,22 @@ export function SlotPrompt({
             <Select
               aria-label={slot.question}
               value={localText}
-              placeholder="Select..."
+              placeholder={t('profile.placeholders.select')}
               options={selectOptions}
               onChange={(e) => commitField(e.target.value)}
             />
           ) : (
             <Input
-              type="number"
+              type={isNumericField ? 'number' : 'text'}
               aria-label={slot.question}
-              placeholder="Enter value..."
+              placeholder={t('profile.placeholders.enterValue')}
               value={localText}
               onChange={(e) => commitField(e.target.value)}
             />
           )}
         </div>
-        <Button type="submit" size="md" disabled={!localText || disabled}>
-          Apply &amp; Check
+        <Button type="submit" size="md" disabled={!localText.trim() || disabled}>
+          {t('chat.applyAndCheck')}
         </Button>
       </div>
     </form>

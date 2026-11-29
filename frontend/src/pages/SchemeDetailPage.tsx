@@ -1,7 +1,18 @@
 import * as React from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, FileText, ShieldAlert, ShieldCheck } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
+  FileText,
+  RotateCw,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { getDocumentPdfUrl } from '@/api/documents/documentsApi'
+import { normalizeApiError } from '@/api/errors'
 import { Badge, Button, Card, CardContent, CardHeader, EmptyState, Reveal, Skeleton } from '@/components/ui'
 import { useSchemeDetail } from '@/features/schemes'
 
@@ -9,7 +20,7 @@ export default function SchemeDetailPage(): React.ReactElement {
   const { schemeId } = useParams<{ schemeId: string }>()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { data, isLoading, isError } = useSchemeDetail(schemeId)
+  const { data: scheme, isLoading, isError, error, refetch } = useSchemeDetail(schemeId)
 
   if (isLoading) {
     return (
@@ -21,24 +32,34 @@ export default function SchemeDetailPage(): React.ReactElement {
     )
   }
 
-  if (isError || !data?.detail) {
+  if (isError || !scheme) {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
         <EmptyState
-          icon={<FileText className="h-5 w-5" />}
-          title="Scheme not found"
-          description="We could not locate this scheme in the current catalog."
+          icon={<AlertCircle className="h-5 w-5 text-status-ineligible" />}
+          title={t('schemes.detailErrorTitle')}
+          description={
+            isError ? normalizeApiError(error).message : t('schemes.detailNotFoundDesc')
+          }
           action={
-            <Link to="/schemes">
-              <Button variant="outline">{t('schemes.backToSchemes')}</Button>
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void refetch()}>
+                <RotateCw className="h-4 w-4" />
+                <span>{t('chat.retry')}</span>
+              </Button>
+              <Link to="/schemes">
+                <Button variant="ghost">{t('schemes.backToSchemes')}</Button>
+              </Link>
+            </div>
           }
         />
       </div>
     )
   }
 
-  const scheme = data.detail
+  const isVerified = scheme.review_status === 'verified'
+  const localPdfHref = scheme.pdf_available ? getDocumentPdfUrl(scheme.source_id) : null
+  const officialDownload = scheme.download_url || scheme.source_url
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -55,19 +76,24 @@ export default function SchemeDetailPage(): React.ReactElement {
       <Reveal>
         <Card elevated className="space-y-5 p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={scheme.rules_verified ? 'eligible' : 'needsInfo'}>
-              {scheme.rules_verified ? (
+            <Badge tone={isVerified ? 'eligible' : 'needsInfo'}>
+              {isVerified ? (
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{t(`schemes.statuses.${scheme.verification_status}`)}</span>
+              <span>
+                {t(`schemes.statuses.${scheme.review_status}`, {
+                  defaultValue: scheme.review_status,
+                })}
+              </span>
             </Badge>
-            {scheme.categories.map((cat) => (
-              <Badge key={cat} tone="blue">
-                {cat}
-              </Badge>
-            ))}
+            {scheme.chunk_count > 0 && (
+              <Badge tone="blue">{scheme.chunk_count} indexed chunks</Badge>
+            )}
+            {scheme.page_count > 0 && (
+              <Badge tone="neutral">{scheme.page_count} pages</Badge>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -77,16 +103,18 @@ export default function SchemeDetailPage(): React.ReactElement {
             <p className="text-sm font-medium text-ink-secondary sm:text-base">
               {scheme.authority}
             </p>
-            {scheme.effective_date && (
+            {scheme.document_year_or_period && (
               <p className="text-xs text-ink-muted sm:text-sm">
-                {t('verdict.effectiveDate')}: {scheme.effective_date}
+                {t('verdict.effectiveDate')}: {scheme.document_year_or_period}
               </p>
             )}
           </div>
 
-          <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-            {scheme.description}
-          </p>
+          {scheme.notes && (
+            <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+              {scheme.notes}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Button
@@ -99,18 +127,31 @@ export default function SchemeDetailPage(): React.ReactElement {
               <span>{t('schemes.checkEligibility')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <a href={scheme.source_page} target="_blank" rel="noreferrer">
-              <Button variant="outline" size="lg">
-                <span>{t('verdict.officialSite')}</span>
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </a>
-            <a href={scheme.download_url} target="_blank" rel="noreferrer">
-              <Button variant="secondary" size="lg">
-                <span>Official PDF</span>
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </a>
+
+            {scheme.source_page_url && (
+              <a href={scheme.source_page_url} target="_blank" rel="noreferrer">
+                <Button variant="outline" size="lg">
+                  <span>{t('verdict.officialSite')}</span>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </a>
+            )}
+
+            {localPdfHref ? (
+              <a href={localPdfHref} target="_blank" rel="noreferrer">
+                <Button variant="secondary" size="lg">
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('schemes.openBackendPdf')}</span>
+                </Button>
+              </a>
+            ) : officialDownload ? (
+              <a href={officialDownload} target="_blank" rel="noreferrer">
+                <Button variant="secondary" size="lg">
+                  <span>{t('schemes.openOfficialPdf')}</span>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </a>
+            ) : null}
           </div>
         </Card>
       </Reveal>
@@ -124,22 +165,7 @@ export default function SchemeDetailPage(): React.ReactElement {
               </h2>
             </CardHeader>
             <CardContent className="text-sm leading-relaxed text-ink-secondary">
-              {scheme.eligibility_rules.length > 0 ? (
-                <ul className="space-y-2.5">
-                  {scheme.eligibility_rules.map((rule) => (
-                    <li key={rule.id} className="rounded-xl border border-border-subtle p-3">
-                      <p className="font-medium text-ink-primary">{rule.description}</p>
-                      {rule.source_page && (
-                        <p className="mt-1 text-xs text-ink-muted">
-                          Source page {rule.source_page}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{t('schemes.rulesPending')}</p>
-              )}
+              <p>{t('schemes.rulesPending')}</p>
             </CardContent>
           </Card>
         </Reveal>
@@ -148,37 +174,27 @@ export default function SchemeDetailPage(): React.ReactElement {
           <Card interactive className="h-full">
             <CardHeader>
               <h2 className="text-base font-semibold text-ink-primary">
-                {t('schemes.documentsSection')}
+                {t('schemes.referencesSection')}
               </h2>
             </CardHeader>
-            <CardContent className="space-y-4 text-sm text-ink-secondary">
-              <ul className="space-y-2">
-                {scheme.required_documents.map((doc) => (
-                  <li key={doc} className="flex items-start gap-2.5">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-primary" />
-                    <span>{doc}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="border-t border-border-subtle pt-4">
-                <p className="font-semibold text-ink-primary">{t('schemes.referencesSection')}</p>
-                <ul className="mt-2 space-y-1.5">
-                  {scheme.document_references.map((ref) => (
-                    <li key={ref.document_id}>
-                      <a
-                        href={ref.source_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-accent-blue hover:underline"
-                      >
-                        <span>{ref.title}</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <CardContent className="space-y-3 text-sm text-ink-secondary">
+              <p className="font-mono text-xs text-ink-muted">{scheme.filename}</p>
+              {scheme.first_page && scheme.last_page && (
+                <p className="text-xs text-ink-muted">
+                  Indexed page span: {scheme.first_page} – {scheme.last_page}
+                </p>
+              )}
+              {officialDownload && (
+                <a
+                  href={officialDownload}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-accent-blue hover:underline"
+                >
+                  <span>{t('schemes.openOfficialPdf')}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
             </CardContent>
           </Card>
         </Reveal>

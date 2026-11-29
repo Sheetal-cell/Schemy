@@ -1,19 +1,22 @@
 import { API_BASE_URL, DEFAULT_REQUEST_TIMEOUT_MS } from '@/utils/constants'
-import { NormalizedApiError, normalizeApiError } from './errors'
+import { createHttpError, NormalizedApiError, normalizeApiError } from './errors'
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
   timeoutMs?: number
 }
 
-function buildUrl(path: string): string {
+export function buildUrl(path: string): string {
   const base = API_BASE_URL.replace(/\/+$/, '')
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   return `${base}${normalizedPath}`
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, headers, signal, ...rest } = options
+async function performFetch(
+  path: string,
+  options: Omit<RequestInit, 'body'> & { body?: BodyInit; timeoutMs?: number },
+): Promise<Response> {
+  const { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, signal, headers, ...rest } = options
   const controller = new AbortController()
 
   const onExternalAbort = () => controller.abort()
@@ -32,34 +35,22 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   try {
     const response = await fetch(buildUrl(path), {
       ...rest,
+      credentials: 'include',
       signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...headers,
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers,
     })
 
     if (!response.ok) {
       const errorText = await response.text().catch(() => '')
-      if (response.status === 404) {
-        throw new NormalizedApiError(
-          'NOT_FOUND',
-          `Endpoint or resource not found (${path}).`,
-          404,
-          errorText,
-        )
-      }
-      throw new NormalizedApiError(
-        'HTTP_ERROR',
-        `Request failed with status ${response.status}`,
+      throw createHttpError(
         response.status,
+        path,
         errorText,
+        response.headers.get('Retry-After'),
       )
     }
 
-    return (await response.json()) as T
+    return response
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError' && !signal?.aborted) {
       throw new NormalizedApiError('TIMEOUT', 'The backend request timed out.')
@@ -71,4 +62,43 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 }
 
-export { buildUrl }
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { body, headers, ...rest } = options
+  const response = await performFetch(path, {
+    ...rest,
+    headers: {
+      Accept: 'application/json',
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+
+  if (response.status === 204) {
+    return undefined as T
+  }
+
+  const text = await response.text()
+  if (!text) {
+    return undefined as T
+  }
+  return JSON.parse(text) as T
+}
+
+export async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  options: Omit<RequestOptions, 'body'> = {},
+): Promise<T> {
+  const { headers, ...rest } = options
+  const response = await performFetch(path, {
+    ...rest,
+    method: options.method ?? 'POST',
+    headers: {
+      Accept: 'application/json',
+      ...headers,
+    },
+    body: formData,
+  })
+  return (await response.json()) as T
+}

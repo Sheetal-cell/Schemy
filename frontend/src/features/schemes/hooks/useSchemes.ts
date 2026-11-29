@@ -1,21 +1,32 @@
-import { useQuery } from '@tanstack/react-query'
-import { fetchSchemeDetail, fetchSchemes } from '@/api/schemes/schemesApi'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import {
+  fetchDocumentDetail,
+  fetchDocuments,
+  searchRetrieval,
+} from '@/api/documents/documentsApi'
+import type { RetrievalRequest } from '@/api/schema'
 
 export function useSchemesList() {
   return useQuery({
-    queryKey: ['schemes'],
-    queryFn: ({ signal }) => fetchSchemes(signal),
+    queryKey: ['documents'],
+    queryFn: ({ signal }) => fetchDocuments(signal),
     staleTime: 60_000,
     retry: false,
   })
 }
 
-export function useSchemeDetail(schemeId: string | undefined) {
+export function useSchemeDetail(sourceId: string | undefined) {
   return useQuery({
-    queryKey: ['scheme-detail', schemeId],
-    queryFn: ({ signal }) => fetchSchemeDetail(schemeId ?? '', signal),
-    enabled: Boolean(schemeId),
+    queryKey: ['document-detail', sourceId],
+    queryFn: ({ signal }) => fetchDocumentDetail(sourceId ?? '', signal),
+    enabled: Boolean(sourceId),
     staleTime: 60_000,
     retry: false,
+  })
+}
+
+export function useRetrievalSearch() {
+  return useMutation({
+    mutationFn: (request: RetrievalRequest) => searchRetrieval(request),
   })
 }

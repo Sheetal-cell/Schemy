@@ -1,47 +1,84 @@
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, ExternalLink, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { fetchDocumentPage, getDocumentPdfUrl } from '@/api/documents/documentsApi'
-import { Badge, Skeleton } from '@/components/ui'
+import { API_BASE_URL } from '@/utils/constants'
 
 export interface PdfPageViewerProps {
-  documentId: string
+  sourceId?: string
+  pdfUrl?: string | null
   pageNumber: number
-  sourceUrl: string
+  sourceUrl?: string | null
+  sourcePageUrl?: string | null
+  excerptText?: string | null
+}
+
+function resolvePdfHref(pdfUrl?: string | null, sourceId?: string): string | null {
+  if (pdfUrl) {
+    if (pdfUrl.startsWith('http://') || pdfUrl.startsWith('https://')) {
+      return pdfUrl
+    }
+    if (pdfUrl.startsWith('/api/v1') && API_BASE_URL.startsWith('http')) {
+      return `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}${pdfUrl}`
+    }
+    return pdfUrl
+  }
+  if (sourceId) {
+    const base = API_BASE_URL.replace(/\/+$/, '')
+    return `${base}/documents/${encodeURIComponent(sourceId)}/pdf`
+  }
+  return null
 }
 
 export function PdfPageViewer({
-  documentId,
+  sourceId,
+  pdfUrl,
   pageNumber,
   sourceUrl,
+  sourcePageUrl,
+  excerptText,
 }: PdfPageViewerProps): React.ReactElement {
   const { t } = useTranslation()
-  const directPdfUrl = getDocumentPdfUrl(documentId)
-  const [pdfLoadFailed, setPdfLoadFailed] = React.useState(false)
+  const [pdfAvailable, setPdfAvailable] = React.useState<boolean | null>(null)
+  const resolvedPdfUrl = resolvePdfHref(pdfUrl, sourceId)
+  const officialLink = sourceUrl || sourcePageUrl
 
   React.useEffect(() => {
-    setPdfLoadFailed(false)
-  }, [documentId, pageNumber])
+    if (!resolvedPdfUrl) {
+      setPdfAvailable(false)
+      return
+    }
+    const controller = new AbortController()
+    setPdfAvailable(null)
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['document-page', documentId, pageNumber],
-    queryFn: ({ signal }) => fetchDocumentPage(documentId, pageNumber, signal),
-    staleTime: 60_000,
-  })
+    fetch(resolvedPdfUrl, {
+      method: 'GET',
+      headers: { Range: 'bytes=0-0' },
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then((res) => {
+        void res.body?.cancel()
+        setPdfAvailable(res.ok)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setPdfAvailable(false)
+        }
+      })
 
-  const activePdfUrl = !pdfLoadFailed ? (data?.pdf_url ?? directPdfUrl) : null
+    return () => controller.abort()
+  }, [resolvedPdfUrl])
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
           <FileText className="h-3.5 w-3.5 text-accent-blue" aria-hidden="true" />
           <span>{t('evidence.pdfViewerTitle')}</span>
         </div>
-        {sourceUrl && (
+        {officialLink && (
           <a
-            href={sourceUrl}
+            href={officialLink}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-xs font-medium text-accent-blue hover:underline"
@@ -52,42 +89,29 @@ export function PdfPageViewer({
         )}
       </div>
 
-      {activePdfUrl ? (
+      {pdfAvailable && resolvedPdfUrl ? (
         <div className="overflow-hidden rounded-xl border border-border-subtle bg-bg-subtle">
           <iframe
-            title={`${documentId} page ${pageNumber}`}
-            src={`${activePdfUrl}#page=${pageNumber}`}
-            className="h-[340px] w-full bg-white"
-            onError={() => setPdfLoadFailed(true)}
+            title={`PDF document page ${pageNumber}`}
+            src={`${resolvedPdfUrl}#page=${pageNumber}`}
+            className="h-[360px] w-full bg-white"
           />
         </div>
       ) : (
         <div className="space-y-2.5 rounded-xl border border-border-subtle bg-bg-canvas p-3.5">
           <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-900">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('evidence.pdfFallbackNotice')}</span>
+            <span>
+              {pdfAvailable === null
+                ? t('evidence.checkingPdf')
+                : t('evidence.pdfUnavailableNotice')}
+            </span>
           </div>
 
-          {isLoading ? (
-            <div className="space-y-2 py-2" aria-label={t('evidence.loadingPage')}>
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
-            </div>
-          ) : isError || !data ? (
-            <p className="text-xs text-ink-muted">
-              Page text could not be loaded. Use the official document link above to view the original PDF.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-ink-muted">
-                <span>{t('evidence.pageLabel', { page: data.page_number })}</span>
-                <Badge tone="neutral">{data.extraction_method}</Badge>
-              </div>
-              <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border-subtle bg-bg-surface p-3 font-sans text-xs leading-relaxed text-ink-secondary sg-scrollbar-thin">
-                {data.page_text}
-              </pre>
-            </div>
+          {excerptText && (
+            <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border-subtle bg-bg-surface p-3 font-sans text-xs leading-relaxed text-ink-secondary sg-scrollbar-thin">
+              {excerptText}
+            </pre>
           )}
         </div>
       )}

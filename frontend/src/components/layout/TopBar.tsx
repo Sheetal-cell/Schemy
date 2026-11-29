@@ -17,7 +17,7 @@ export function TopBar(): React.ReactElement {
   const showBrandInTopBar = !isDesktop || sidebarCollapsed
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-border-subtle bg-bg-surface/95 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-border-subtle sg-glass-surface px-4 sm:px-6">
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"

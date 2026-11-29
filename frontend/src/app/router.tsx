@@ -5,10 +5,10 @@ import { Skeleton } from '@/components/ui'
 import LandingPage from '@/pages/LandingPage'
 
 const ChatPage = React.lazy(() => import('@/pages/ChatPage'))
+const PdfReviewPage = React.lazy(() => import('@/pages/PdfReviewPage'))
 const SchemesPage = React.lazy(() => import('@/pages/SchemesPage'))
 const SchemeDetailPage = React.lazy(() => import('@/pages/SchemeDetailPage'))
 const TraceDashboardPage = React.lazy(() => import('@/pages/TraceDashboardPage'))
-const TraceDetailPage = React.lazy(() => import('@/pages/TraceDetailPage'))
 const EvaluationPage = React.lazy(() => import('@/pages/EvaluationPage'))
 const AboutPage = React.lazy(() => import('@/pages/AboutPage'))
 const NotFoundPage = React.lazy(() => import('@/pages/NotFoundPage'))
@@ -30,10 +30,10 @@ function WorkspaceRoutes(): React.ReactElement {
         <Routes>
           <Route path="/assistant" element={<ChatPage />} />
           <Route path="/chat" element={<ChatPage />} />
+          <Route path="/pdf" element={<PdfReviewPage />} />
           <Route path="/schemes" element={<SchemesPage />} />
           <Route path="/schemes/:schemeId" element={<SchemeDetailPage />} />
           <Route path="/trace" element={<TraceDashboardPage />} />
-          <Route path="/trace/:traceId" element={<TraceDetailPage />} />
           <Route path="/eval" element={<EvaluationPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
