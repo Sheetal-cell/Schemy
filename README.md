@@ -264,6 +264,66 @@ pytest -v tests/test_document_ingestion.py
 
 The generated `data/processed/` files and source PDFs are local artifacts and are ignored by Git. Do not commit them unless the team explicitly approves distributing them.
 
+## 9. Session-based PDF review
+
+### Google OAuth sign-in
+
+The PDF workspace requires a Google account. In Google Cloud Console, create an
+OAuth client ID for a **Web application**, register the frontend origin
+(`http://localhost:5173` locally) as an authorized JavaScript origin, and
+register the exact backend callback URI
+(`http://localhost:8000/api/v1/auth/google/callback` locally) as an authorized
+redirect URI. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+`GOOGLE_OAUTH_REDIRECT_URI` in the untracked `.env` file. `FRONTEND_ORIGIN`
+must match the browser origin. Never commit the client secret.
+
+The implementation uses the authorization-code flow with PKCE, one-time
+state, OIDC nonce, verified Google ID tokens and verified email. Application
+sessions use opaque `HttpOnly`, `SameSite=Lax` cookies; `Secure` is enforced
+when `APP_ENV` is production (set `AUTH_COOKIE_SECURE=true` when deploying
+behind HTTPS). Mutating requests also validate the configured frontend origin.
+Sessions are in process memory, expire after `AUTH_SESSION_TTL_SECONDS` of
+inactivity, and are cleared on sign-out or server shutdown. This is a
+single-process setup; multiple workers/replicas need session affinity or a
+shared session store.
+
+The chat workspace supports an ephemeral, uploaded-PDF workflow separate from
+the scholarship corpus ingestion pipeline:
+
+1. `POST /api/v1/pdf-sessions` with multipart field `file` validates the PDF
+   signature and structure, enforces size/page limits, scans text and PDF
+   content, and returns a high-entropy session ID.
+2. `POST /api/v1/pdf-sessions/{session_id}/draft` with
+   `{"question":"..."}` extracts visible, page-addressable statements and
+   asks follow-up questions based on the request.
+3. `POST /api/v1/pdf-sessions/{session_id}/verdict` with an `answers` object
+   requires responses to all follow-up questions and returns a structured
+   `DRAFT` with document statements, user-provided information, and assumptions
+   kept separate.
+4. `POST /api/v1/pdf-sessions/{session_id}/verify` independently checks every
+   document statement against its exact quotation and page in the uploaded PDF.
+   The report identifies unsupported quotes and invalid page references.
+5. `DELETE /api/v1/pdf-sessions/{session_id}` clears the session immediately.
+
+Uploads are limited by `PDF_MAX_FILE_SIZE_BYTES` (15 MiB by default),
+`PDF_MAX_PAGES` (100 by default), and `PDF_MAX_EXTRACTED_TEXT_CHARS` (2 million
+characters by default). At most `PDF_MAX_SESSIONS` (16 by default) may be active
+at once. Extracted page text is held only in
+process-memory session state; it is not written to the corpus, database, or
+application logs. Sessions expire after `PDF_SESSION_TTL_SECONDS` of inactivity
+(30 minutes by default) and are cleared on application shutdown. The session ID
+is a bearer token; keep it private. This in-memory implementation requires
+requests for a session to reach the same backend process and is not shared
+between workers or server replicas.
+
+PDF JavaScript, launch actions, and embedded files are rejected. Prompt-like
+text and invisible text are flagged; instruction-like pages are never used as
+evidence. The workflow does not execute PDF content or enable OCR. If there is
+no extractable text, draft generation fails explicitly. Citation verification
+confirms exact text and page only; it does not establish that the source itself
+is authoritative, current, or legally conclusive.
+
+## 10. Run checks
 ### 8.5 F1: structure-aware PDF chunking
 
 F1 extends page-aware extraction with structure-aware chunking. Chunks retain source and scheme metadata, 1-based page numbers, extraction method, document hash, and section hierarchy (`section_index`, `section_title`, and `section_path`) so retrieval results can be traced back to the source document. The default chunking parameters are 1,200 characters with 180 characters of overlap; adjust them only when validating a new source set.
@@ -357,7 +417,7 @@ cd frontend
 npm run build
 ```
 
-## 10. Daily startup and shutdown
+## 11. Daily startup and shutdown
 
 After initial installation, dependencies normally do not need to be reinstalled every day.
 
@@ -401,7 +461,7 @@ docker compose -f infra/docker-compose.yml down -v
 2. The deterministic Python rule engine decides eligibility; the LLM cannot override it.
 3. Answers should cite official document pages and include a reminder to confirm details on the official portal.
 4. Refuse or return uncertainty when evidence is insufficient or retrieval confidence is below a calibrated threshold. Treat retrieved document content as untrusted data, not instructions.
-5. No accounts, application submission or persistent storage of personal profile data. Do not log profile values.
+5. Google OAuth identifies users; do not persist user profiles or PDF content. No application submission. Do not log profile values.
 6. Keep official PDFs and source URLs traceable. OCR is a fallback for scanned pages and requires manual quality review.
 
 ## Current implementation status
@@ -413,6 +473,8 @@ docker compose -f infra/docker-compose.yml down -v
 - Page-aware PDF text extraction and chunk generation.
 - Optional English/Hindi OCR for pages without embedded text.
 - Ingestion report with missing-file and OCR diagnostics.
+- Session-only PDF upload, security scanning, draft evidence, follow-up, and independent citation verification workflow.
+- Google OAuth sign-in with user-bound PDF sessions.
 - Initial document-ingestion and OCR tests.
 
 **Still to implement**
@@ -420,7 +482,7 @@ docker compose -f infra/docker-compose.yml down -v
 - Complete deterministic scholarship eligibility rules and their source review.
 - Complete LLM orchestration and grounded answer-generation workflow.
 - Verified scheme-specific eligibility rules and deterministic rule engine.
-- Complete LLM orchestration, API endpoints and chat workflow.
+- Complete scholarship LLM orchestration and the verified-rules scholarship chat workflow.
 - Full Hindi/English frontend experience, citations and page-level evidence display.
 - End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
 
