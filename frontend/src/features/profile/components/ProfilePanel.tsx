@@ -6,9 +6,14 @@ import type {
   ProfileClassLevel,
   ProfileGender,
   ProfileInstitutionType,
+  ProfileStudyMode,
 } from '@/api/schema'
 import { Badge, Button, Input, Select } from '@/components/ui'
-import { countFilledProfileFields, useProfileStore } from '@/store/profileStore'
+import {
+  countFilledProfileFields,
+  SAMPLE_FAMILIES,
+  useProfileStore,
+} from '@/store/profileStore'
 import {
   INDIAN_STATES_AND_UTS,
   PROFILE_CATEGORIES,
@@ -16,49 +21,98 @@ import {
   PROFILE_COURSE_TYPES,
   PROFILE_GENDERS,
   PROFILE_INSTITUTION_TYPES,
+  PROFILE_STUDY_MODES,
 } from '@/utils/constants'
 import { parseBoundedNumber } from '@/utils/validators'
+
+function boolSelectValue(val: boolean | null): string {
+  if (val === null) return ''
+  return val ? 'true' : 'false'
+}
+
+function parseBoolSelect(raw: string): boolean | null {
+  if (raw === '') return null
+  return raw === 'true'
+}
 
 export function ProfilePanel(): React.ReactElement {
   const { t } = useTranslation()
   const profile = useProfileStore((s) => s.profile)
+  const activeSampleId = useProfileStore((s) => s.activeSampleId)
   const setField = useProfileStore((s) => s.setField)
-  const loadDemoProfile = useProfileStore((s) => s.loadDemoProfile)
+  const loadSampleFamily = useProfileStore((s) => s.loadSampleFamily)
   const resetProfile = useProfileStore((s) => s.resetProfile)
 
   const filledCount = countFilledProfileFields(profile)
+  const activeSample = SAMPLE_FAMILIES.find((item) => item.id === activeSampleId)
+
+  const booleanOptions = [
+    { value: 'true', label: t('profile.options.yes') },
+    { value: 'false', label: t('profile.options.no') },
+  ]
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-ink-primary">{t('profile.title')}</h2>
-            <Badge tone="accent">{t('profile.filledCount', { count: filledCount })}</Badge>
+            <Badge tone="accent">{t('profile.filledCount', { count: filledCount, total: 14 })}</Badge>
           </div>
           <p className="mt-1 text-xs text-ink-muted">{t('profile.subtitle')}</p>
         </div>
       </div>
 
-      {/* Quick actions */}
-      <div className="flex items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={loadDemoProfile} className="flex-1">
-          <Sparkles className="h-3.5 w-3.5 text-accent-primary" />
-          <span>{t('profile.loadDemo')}</span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={resetProfile}
-          disabled={filledCount === 0}
-          aria-label={t('profile.clear')}
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>{t('profile.clear')}</span>
-        </Button>
+      {/* Sample Family Selector for Judges / Quick Testing */}
+      <div className="space-y-2 rounded-xl border border-border-subtle bg-bg-canvas p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
+            <Sparkles className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+            <span>{t('profile.sampleSelectorTitle')}</span>
+          </span>
+          {activeSampleId && <Badge tone="pink">{t('profile.sampleBadge')}</Badge>}
+        </div>
+
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Select
+              aria-label={t('profile.sampleSelectorTitle')}
+              value={activeSampleId ?? ''}
+              placeholder={t('profile.samplePlaceholder')}
+              options={SAMPLE_FAMILIES.map((sample) => ({
+                value: sample.id,
+                label: t(sample.labelKey),
+              }))}
+              onChange={(e) => {
+                if (e.target.value) {
+                  loadSampleFamily(e.target.value)
+                } else {
+                  resetProfile()
+                }
+              }}
+            />
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={resetProfile}
+            disabled={filledCount === 0 && !activeSampleId}
+            aria-label={t('profile.clear')}
+            title={t('profile.clear')}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{t('profile.clear')}</span>
+          </Button>
+        </div>
+
+        {activeSample && (
+          <p className="text-[11px] leading-relaxed text-ink-muted">
+            {t(activeSample.descriptionKey)}
+          </p>
+        )}
       </div>
 
-      {/* Exact 10 UserProfile fields from backend/app/schemas/profile.py */}
+      {/* Exact 14 UserProfile fields from backend/app/schemas/profile.py */}
       <div className="grid grid-cols-1 gap-3">
         <Input
           type="number"
@@ -112,21 +166,39 @@ export function ProfilePanel(): React.ReactElement {
           onChange={(e) => setField('state_of_domicile', e.target.value || null)}
         />
 
-        <Select
-          label={t('profile.fields.class_level')}
-          placeholder={t('profile.placeholders.select')}
-          value={profile.class_level ?? ''}
-          options={PROFILE_CLASS_LEVELS.map((lvl) => ({
-            value: lvl,
-            label: t(`profile.options.${lvl}`),
-          }))}
-          onChange={(e) =>
-            setField(
-              'class_level',
-              e.target.value ? (e.target.value as ProfileClassLevel) : null,
-            )
-          }
-        />
+        <div className="grid grid-cols-2 gap-2.5">
+          <Select
+            label={t('profile.fields.class_level')}
+            placeholder={t('profile.placeholders.select')}
+            value={profile.class_level ?? ''}
+            options={PROFILE_CLASS_LEVELS.map((lvl) => ({
+              value: lvl,
+              label: t(`profile.options.${lvl}`),
+            }))}
+            onChange={(e) =>
+              setField(
+                'class_level',
+                e.target.value ? (e.target.value as ProfileClassLevel) : null,
+              )
+            }
+          />
+
+          <Select
+            label={t('profile.fields.study_mode')}
+            placeholder={t('profile.placeholders.select')}
+            value={profile.study_mode ?? ''}
+            options={PROFILE_STUDY_MODES.map((mode) => ({
+              value: mode,
+              label: t(`profile.options.${mode}`),
+            }))}
+            onChange={(e) =>
+              setField(
+                'study_mode',
+                e.target.value ? (e.target.value as ProfileStudyMode) : null,
+              )
+            }
+          />
+        </div>
 
         <Select
           label={t('profile.fields.course_type')}
@@ -184,17 +256,49 @@ export function ProfilePanel(): React.ReactElement {
           <Select
             label={t('profile.fields.disability')}
             placeholder={t('profile.options.unknown')}
-            value={
-              profile.disability === null ? '' : profile.disability ? 'true' : 'false'
+            value={boolSelectValue(profile.disability)}
+            options={booleanOptions}
+            onChange={(e) => setField('disability', parseBoolSelect(e.target.value))}
+          />
+        </div>
+
+        {/* Remaining 3 CSSS boolean fields */}
+        <div className="space-y-2.5 border-t border-border-subtle pt-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            {t('profile.additionalCriteriaHeading')}
+          </p>
+
+          <Select
+            label={t('profile.fields.class_12_above_80th_percentile')}
+            hint={t('profile.hints.class_12_above_80th_percentile')}
+            placeholder={t('profile.options.unknown')}
+            value={boolSelectValue(profile.class_12_above_80th_percentile)}
+            options={booleanOptions}
+            onChange={(e) =>
+              setField('class_12_above_80th_percentile', parseBoolSelect(e.target.value))
             }
-            options={[
-              { value: 'true', label: t('profile.options.yes') },
-              { value: 'false', label: t('profile.options.no') },
-            ]}
-            onChange={(e) => {
-              if (e.target.value === '') setField('disability', null)
-              else setField('disability', e.target.value === 'true')
-            }}
+          />
+
+          <Select
+            label={t('profile.fields.institution_recognized')}
+            hint={t('profile.hints.institution_recognized')}
+            placeholder={t('profile.options.unknown')}
+            value={boolSelectValue(profile.institution_recognized)}
+            options={booleanOptions}
+            onChange={(e) =>
+              setField('institution_recognized', parseBoolSelect(e.target.value))
+            }
+          />
+
+          <Select
+            label={t('profile.fields.availing_other_scholarship')}
+            hint={t('profile.hints.availing_other_scholarship')}
+            placeholder={t('profile.options.unknown')}
+            value={boolSelectValue(profile.availing_other_scholarship)}
+            options={booleanOptions}
+            onChange={(e) =>
+              setField('availing_other_scholarship', parseBoolSelect(e.target.value))
+            }
           />
         </div>
       </div>

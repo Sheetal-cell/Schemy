@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
 import { useUiStore } from '@/store/uiStore'
 import { detectInputLanguage } from '@/utils/validators'
+import { playUiSound } from '@/utils/soundFx'
 
 export interface ComposerProps {
   onSend: (text: string) => void
@@ -33,6 +34,7 @@ export function Composer({
   const submit = () => {
     const trimmed = draft.trim()
     if (!trimmed || isSending) return
+    playUiSound('send')
     onSend(trimmed)
     setDraft('')
     setDismissedMismatchFor(null)
@@ -52,7 +54,7 @@ export function Composer({
       {showLanguageSuggestion && detectedLanguage && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-accent-soft px-3.5 py-2 text-xs text-ink-primary sg-animate-fade-in"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-primary/30 bg-accent-soft px-3.5 py-2 text-xs text-ink-primary sg-animate-fade-in"
         >
           <div className="flex items-center gap-2">
             <Languages className="h-4 w-4 text-accent-primary" aria-hidden="true" />
@@ -80,7 +82,7 @@ export function Composer({
         </div>
       )}
 
-      <div className="rounded-2xl border border-border-strong bg-bg-surface p-2.5 shadow-sm focus-within:border-accent-primary focus-within:ring-2 focus-within:ring-purple-500/15">
+      <div className="rounded-2xl border border-border-strong sg-glass-surface p-2.5 shadow-md transition-all duration-200 focus-within:border-accent-primary focus-within:shadow-glow">
         <textarea
           ref={textareaRef}
           rows={2}

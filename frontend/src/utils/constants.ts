@@ -4,11 +4,11 @@ export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL?.toString().trim() || '/api/v1'
 
 export const IS_MOCK_MODE: boolean =
-  import.meta.env.VITE_MOCK_MODE === undefined
-    ? true
-    : import.meta.env.VITE_MOCK_MODE === 'true' || import.meta.env.VITE_MOCK_MODE === '1'
+  import.meta.env.VITE_MOCK_MODE === 'true' || import.meta.env.VITE_MOCK_MODE === '1'
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
+export const PDF_MAX_FILE_SIZE_BYTES_DEFAULT = 15 * 1024 * 1024
+export const PDF_MAX_PAGES_DEFAULT = 100
 
 export const INDIAN_STATES_AND_UTS: readonly string[] = [
   'Andhra Pradesh',
@@ -49,6 +49,7 @@ export const PROFILE_CATEGORIES = ['GEN', 'OBC', 'SC', 'ST', 'EWS'] as const
 export const PROFILE_GENDERS = ['female', 'male', 'other'] as const
 export const PROFILE_CLASS_LEVELS = ['class_10', 'class_12', 'ug', 'pg', 'diploma'] as const
 export const PROFILE_INSTITUTION_TYPES = ['government', 'private', 'aided'] as const
+export const PROFILE_STUDY_MODES = ['regular', 'distance', 'correspondence'] as const
 export const PROFILE_COURSE_TYPES = [
   'General / Arts / Science / Commerce',
   'Engineering / Technology',

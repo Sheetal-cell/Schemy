@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppSidebar } from '@/components/navigation/AppSidebar'
+import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar'
 import { Drawer } from '@/components/ui'
 import { EvidencePanel } from '@/features/evidence'
 import { useUiStore } from '@/store/uiStore'
@@ -13,15 +14,20 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps): React.ReactElement {
   const { t } = useTranslation()
+  const mainRef = React.useRef<HTMLElement>(null)
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen)
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen)
   const evidenceOpen = useUiStore((s) => s.evidenceOpen)
   const setEvidenceOpen = useUiStore((s) => s.setEvidenceOpen)
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-bg-canvas text-ink-primary lg:h-screen lg:overflow-hidden">
+    <div className="relative flex min-h-screen w-full overflow-x-hidden bg-transparent text-ink-primary lg:h-screen lg:overflow-hidden">
+      {/* Atmospheric subtle dot-grid + noise surface */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 sg-dot-grid opacity-40" />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 sg-noise-overlay" />
+
       {/* Static desktop sidebar */}
-      <aside className="hidden lg:block lg:h-screen lg:shrink-0">
+      <aside className="relative z-20 hidden lg:block lg:h-screen lg:shrink-0">
         <AppSidebar />
       </aside>
 
@@ -40,11 +46,15 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
       </Drawer>
 
       {/* Right workspace column: TopBar stays fixed, only content area scrolls */}
-      <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
+        <ScrollProgressBar scrollContainerRef={mainRef} />
         <TopBar />
 
         <div className="flex min-h-0 min-w-0 flex-1">
-          <main className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto sg-scrollbar-thin">
+          <main
+            ref={mainRef}
+            className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto sg-scrollbar-thin"
+          >
             <div className="flex-1">{children}</div>
             <Footer />
           </main>
@@ -53,7 +63,7 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
           {evidenceOpen && (
             <aside
               aria-label={t('evidence.title')}
-              className="hidden w-[380px] shrink-0 border-l border-border-subtle bg-bg-surface xl:flex xl:h-full xl:flex-col xl:overflow-hidden 2xl:w-[420px]"
+              className="hidden w-[380px] shrink-0 border-l border-border-subtle sg-glass-surface xl:flex xl:h-full xl:flex-col xl:overflow-hidden 2xl:w-[420px]"
             >
               <EvidencePanel onClose={() => setEvidenceOpen(false)} />
             </aside>

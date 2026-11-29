@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { streamChatMessage } from '@/api/chat/chatApi'
 import { normalizeApiError } from '@/api/errors'
-import { type ChatMessage, useChatStore } from '@/store/chatStore'
+import { deletePdfSession } from '@/api/pdf/pdfWorkflowApi'
+import type { ChatTurn } from '@/api/schema'
+import { normalizeBackendVerdict } from '@/features/verdict'
+import {
+  type ChatMessage,
+  normalizeCitations,
+  useChatStore,
+} from '@/store/chatStore'
+import { usePdfStore } from '@/store/pdfStore'
 import { useProfileStore } from '@/store/profileStore'
 import { useUiStore } from '@/store/uiStore'
 
@@ -11,13 +19,14 @@ function createId(prefix: string): string {
 
 export function useChatStream() {
   const abortRef = useRef<AbortController | null>(null)
-  const conversationId = useChatStore((s) => s.conversationId)
+  const sessionId = useChatStore((s) => s.sessionId)
   const messages = useChatStore((s) => s.messages)
   const isSending = useChatStore((s) => s.isSending)
   const addMessage = useChatStore((s) => s.addMessage)
   const updateMessage = useChatStore((s) => s.updateMessage)
   const appendMessageDelta = useChatStore((s) => s.appendMessageDelta)
   const setSending = useChatStore((s) => s.setSending)
+  const resetConversation = useChatStore((s) => s.resetConversation)
 
   const cancelActiveStream = useCallback(() => {
     if (abortRef.current) {
@@ -39,11 +48,21 @@ export function useChatStream() {
 
   const sendMessage = useCallback(
     async (rawText: string) => {
-      const text = rawText.trim()
+      const text = rawText.trim().slice(0, 1000)
       if (!text || useChatStore.getState().isSending) return
 
       const profile = useProfileStore.getState().profile
       const language = useUiStore.getState().language
+
+      // Build up to 6 recent completed turns matching `ChatRequest.history` (max_length=6)
+      const history: ChatTurn[] = useChatStore
+        .getState()
+        .messages.filter((m) => !m.isStreaming && !m.error && (m.content ?? '').trim().length > 0)
+        .slice(-6)
+        .map((m) => ({
+          role: m.role,
+          content: m.content ?? '',
+        }))
 
       const userMsg: ChatMessage = {
         id: createId('user'),
@@ -74,9 +93,9 @@ export function useChatStream() {
         await streamChatMessage(
           {
             message: text,
-            lang: language,
+            lang_hint: language,
             profile,
-            conversation_id: conversationId,
+            history,
           },
           {
             onMeta: (meta) => {
@@ -86,27 +105,31 @@ export function useChatStream() {
                 lang: meta.lang,
               })
             },
-            onSlotRequest: (slotRequests) => {
-              updateMessage(assistantId, { slotRequests })
+            onSlotRequest: (slotQuestion) => {
+              updateMessage(assistantId, { slotQuestion })
             },
-            onVerdicts: (verdicts) => {
-              updateMessage(assistantId, { verdicts })
+            onVerdicts: (rawVerdicts) => {
+              updateMessage(assistantId, {
+                verdicts: rawVerdicts.map(normalizeBackendVerdict),
+              })
             },
             onToken: (delta) => {
               appendMessageDelta(assistantId, delta)
             },
-            onCitations: (citations) => {
-              updateMessage(assistantId, { citations })
+            onCitations: (rawCitations) => {
+              updateMessage(assistantId, {
+                citations: normalizeCitations(rawCitations),
+              })
             },
             onFinal: (finalResponse) => {
               updateMessage(assistantId, {
-                content: finalResponse.answer_text,
+                content: finalResponse.answer_text ?? '',
                 mode: finalResponse.mode,
                 lang: finalResponse.lang,
-                verdicts: finalResponse.verdicts,
-                citations: finalResponse.citations,
-                slotRequests: finalResponse.slot_requests,
-                refusalReason: finalResponse.refusal_reason,
+                verdicts: finalResponse.verdicts.map(normalizeBackendVerdict),
+                citations: normalizeCitations(finalResponse.citations),
+                slotQuestion: finalResponse.slot_question ?? null,
+                refusalReason: finalResponse.refusal_reason ?? null,
                 disclaimer: finalResponse.disclaimer,
                 usage: finalResponse.usage,
                 traceId: finalResponse.trace_id,
@@ -114,7 +137,7 @@ export function useChatStream() {
               })
             },
           },
-          controller.signal,
+          { signal: controller.signal, sessionId },
         )
       } catch (err) {
         const normalized = normalizeApiError(err)
@@ -123,7 +146,11 @@ export function useChatStream() {
         } else {
           updateMessage(assistantId, {
             isStreaming: false,
-            error: normalized.message,
+            error:
+              normalized.code === 'NOT_FOUND'
+                ? 'Chat API (/api/v1/chat/stream) is not yet registered on the backend server.'
+                : normalized.message,
+            retryAfterSeconds: normalized.retryAfterSeconds,
           })
         }
       } finally {
@@ -133,22 +160,40 @@ export function useChatStream() {
         setSending(false)
       }
     },
-    [addMessage, appendMessageDelta, conversationId, setSending, updateMessage],
+    [addMessage, appendMessageDelta, sessionId, setSending, updateMessage],
   )
 
   const retryFromAssistant = useCallback(
     (assistantMessageId: string) => {
-      const idx = messages.findIndex((m) => m.id === assistantMessageId)
+      const currentMessages = useChatStore.getState().messages
+      const idx = currentMessages.findIndex((m) => m.id === assistantMessageId)
       if (idx <= 0) return
       for (let i = idx - 1; i >= 0; i -= 1) {
-        if (messages[i].role === 'user') {
-          void sendMessage(messages[i].content)
+        if (currentMessages[i].role === 'user') {
+          void sendMessage(currentMessages[i].content)
           return
         }
       }
     },
-    [messages, sendMessage],
+    [sendMessage],
   )
+
+  const startNewCase = useCallback(async () => {
+    cancelActiveStream()
+    resetConversation()
+    useProfileStore.getState().resetProfile()
+    useUiStore.getState().setEvidenceOpen(false)
+
+    const activePdfSession = usePdfStore.getState().session
+    usePdfStore.getState().resetPdfWorkflow()
+    if (activePdfSession) {
+      try {
+        await deletePdfSession(activePdfSession.session_id)
+      } catch {
+        // Session may have already expired on the backend
+      }
+    }
+  }, [cancelActiveStream, resetConversation])
 
   return {
     messages,
@@ -156,5 +201,6 @@ export function useChatStream() {
     sendMessage,
     cancelActiveStream,
     retryFromAssistant,
+    startNewCase,
   }
 }

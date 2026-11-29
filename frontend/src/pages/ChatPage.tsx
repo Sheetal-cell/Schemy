@@ -1,11 +1,12 @@
 import * as React from 'react'
-import { FileSearch, ShieldCheck, UserCheck } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { FileSearch, FileUp, RotateCcw, ShieldCheck, UserCheck } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge, Button, Drawer } from '@/components/ui'
 import { Composer, MessageList, useChatStream } from '@/features/chat'
 import { ProfilePanel } from '@/features/profile'
 import { useChatStore } from '@/store/chatStore'
+import { usePdfStore } from '@/store/pdfStore'
 import { countFilledProfileFields, useProfileStore } from '@/store/profileStore'
 import { useUiStore } from '@/store/uiStore'
 
@@ -20,6 +21,7 @@ export default function ChatPage(): React.ReactElement {
   const evidenceOpen = useUiStore((s) => s.evidenceOpen)
   const setEvidenceOpen = useUiStore((s) => s.setEvidenceOpen)
   const activeCitation = useChatStore((s) => s.activeCitation)
+  const activePdfSession = usePdfStore((s) => s.session)
   const profile = useProfileStore((s) => s.profile)
   const filledCount = countFilledProfileFields(profile)
 
@@ -29,9 +31,10 @@ export default function ChatPage(): React.ReactElement {
     sendMessage,
     cancelActiveStream,
     retryFromAssistant,
+    startNewCase,
   } = useChatStream()
 
-  // Support deep-linking from Schemes Browser ("Check Eligibility")
+  // Support deep-linking from Documents / Schemes Browser ("Check Eligibility")
   React.useEffect(() => {
     const schemeQuery = searchParams.get('check')
     if (schemeQuery && handledQueryRef.current !== schemeQuery) {
@@ -47,6 +50,9 @@ export default function ChatPage(): React.ReactElement {
       composerRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }
+
+  const canResetCase =
+    messages.length > 0 || filledCount > 0 || activePdfSession !== null
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -65,7 +71,14 @@ export default function ChatPage(): React.ReactElement {
           <p className="text-sm text-ink-secondary">{t('chat.welcomeSubtitle')}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/pdf">
+            <Button variant="outline" size="sm">
+              <FileUp className="h-4 w-4 text-accent-primary" aria-hidden="true" />
+              <span>{t('nav.pdfReview')}</span>
+            </Button>
+          </Link>
+
           <Button
             variant="outline"
             size="sm"
@@ -87,14 +100,27 @@ export default function ChatPage(): React.ReactElement {
             aria-pressed={evidenceOpen}
             aria-label={t('nav.openEvidence')}
           >
-            <FileSearch className="h-4 w-4 text-accent-blue" />
-            <span>{t('nav.openEvidence')}</span>
+            <FileSearch className="h-4 w-4 text-accent-pink" />
+            <span className="hidden sm:inline">{t('nav.openEvidence')}</span>
             {activeCitation && (
-              <span className="rounded bg-accent-blueSoft px-1.5 py-0.5 text-[11px] font-semibold text-accent-blue">
+              <span className="rounded bg-accent-pinkSoft px-1.5 py-0.5 text-[11px] font-semibold text-accent-pink">
                 [{activeCitation.index}]
               </span>
             )}
           </Button>
+
+          {canResetCase && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void startNewCase()}
+              disabled={isSending}
+              aria-label={t('chat.newCase')}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('chat.newCase')}</span>
+            </Button>
+          )}
         </div>
       </div>
 

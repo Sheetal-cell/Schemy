@@ -1,23 +1,22 @@
 /**
  * SchemeGuide API Schema Types
  *
- * NOTE ON CONTRACT STATUS:
- * The committed `contracts/openapi.json` is currently `{}` (empty), and
- * `backend/app/api/routers/` currently implements only `GET /api/v1/health`.
- * When the backend OpenAPI specification is populated, run `npm run gen:api`
- * to regenerate this file directly from `http://127.0.0.1:8000/openapi.json`.
- *
- * Until then, these definitions match:
- * - `backend/app/api/routers/health.py` (HealthResponse)
- * - `backend/app/schemas/profile.py` (UserProfile)
- * - `backend/app/services/rule_engine.py` (VerdictStatus)
- * - `contracts/fixtures/*.json` (ChatResponse, UsageInfo, RefusalReason)
- * - `data/sources.json` (DocumentSourceManifest)
+ * Strictly aligned with the backend Pydantic schemas and routers:
+ * - `backend/app/api/routers/health.py`
+ * - `backend/app/api/routers/auth.py`
+ * - `backend/app/api/routers/pdf_workflow.py` & `app/schemas/pdf_workflow.py`
+ * - `backend/app/api/routers/documents.py` & `app/schemas/documents.py`
+ * - `backend/app/api/routers/citations.py` & `app/schemas/documents.py`
+ * - `backend/app/api/routers/retrieval.py` & `app/schemas/retrieval.py`
+ * - `backend/app/schemas/profile.py` (14 fields)
+ * - `backend/app/schemas/eligibility.py` & `app/services/rule_engine.py`
+ * - `backend/app/schemas/chat.py` & `app/routers/chat.py`
+ * - `backend/app/schemas/trace.py` & `app/routers/traces.py`
  */
 
 export type LanguageCode = 'en' | 'hi'
 
-/** Matches `backend/app/api/routers/health.py` */
+/** `backend/app/api/routers/health.py` */
 export interface HealthResponse {
   status: string
   db: string
@@ -26,11 +25,12 @@ export interface HealthResponse {
   mock_mode: boolean
 }
 
-/** Matches `backend/app/schemas/profile.py` */
+/** `backend/app/schemas/profile.py` (14 fields) */
 export type ProfileCategory = 'GEN' | 'OBC' | 'SC' | 'ST' | 'EWS'
 export type ProfileGender = 'female' | 'male' | 'other'
 export type ProfileClassLevel = 'class_10' | 'class_12' | 'ug' | 'pg' | 'diploma'
 export type ProfileInstitutionType = 'government' | 'private' | 'aided'
+export type ProfileStudyMode = 'regular' | 'distance' | 'correspondence'
 
 export interface UserProfile {
   annual_family_income_inr: number | null
@@ -43,84 +43,101 @@ export interface UserProfile {
   institution_type: ProfileInstitutionType | null
   disability: boolean | null
   age: number | null
+  class_12_above_80th_percentile: boolean | null
+  study_mode: ProfileStudyMode | null
+  institution_recognized: boolean | null
+  availing_other_scholarship: boolean | null
 }
 
-/** Matches `backend/app/services/rule_engine.py` */
+/** `backend/app/schemas/eligibility.py` */
 export type VerdictStatus = 'ELIGIBLE' | 'NOT_ELIGIBLE' | 'NEEDS_INFO' | 'UNCERTAIN'
 export type ConditionResultStatus = 'PASS' | 'FAIL' | 'UNKNOWN'
 
-export type ChatMode = 'ELIGIBILITY' | 'QA' | 'REFUSAL'
-export type RefusalReason = 'LOW_CONFIDENCE' | 'INJECTION_SUSPECTED' | 'OUT_OF_SCOPE' | 'UNVERIFIED_RULES'
-
-export interface UsageInfo {
-  prompt_tokens: number
-  completion_tokens: number
-  latency_ms: number
-  est_cost_usd: number
-}
-
-export interface Citation {
-  citation_id: string
-  index: number
-  document_id: string
-  document_title: string
-  page_number: number
-  quote: string
-  source_url: string
-  section?: string
-  confidence?: number
-}
-
-export interface ConditionEvaluation {
-  id: string
-  field: keyof UserProfile
+export interface BackendConditionResult {
+  condition_id: string
   label: string
   status: ConditionResultStatus
-  expected_description: string
-  actual_value: string | null
-  source_citation_index?: number
+  user_value?: number | string | boolean | null
+  required: string
+  margin?: number | null
+  citation_id?: string | null
+  source_chunk_id?: string | null
 }
 
-export interface VerdictItem {
+export interface BackendSchemeVerdict {
   scheme_id: string
   scheme_name: string
   authority: string
-  status: VerdictStatus
-  rules_verified: boolean
-  effective_date: string | null
-  near_miss_explanation: string | null
-  conditions: ConditionEvaluation[]
+  verdict: VerdictStatus
+  conditions: BackendConditionResult[]
+  missing_slots: string[]
   required_documents: string[]
+  near_miss?: string | null
+  rules_verified: boolean
+  rules_effective_from?: string | null
   official_url: string
-  citation_indices: number[]
 }
 
-export interface SlotRequestItem {
-  field: keyof UserProfile
-  question: string
-  reason?: string
-  options?: Array<{ value: string; label: string }>
-}
+/** `backend/app/schemas/chat.py` & `app/services/chat_orchestrator.py` */
+export type ChatMode = 'ELIGIBILITY' | 'QA' | 'REFUSAL'
+export type RefusalReason = 'LOW_CONFIDENCE' | 'OUT_OF_SCOPE' | 'INJECTION_SUSPECTED'
 
-/** Matches `contracts/fixtures/*.json` */
-export interface ChatResponse {
-  mode: ChatMode
-  lang: LanguageCode
-  answer_text: string
-  verdicts: VerdictItem[]
-  citations: Citation[]
-  refusal_reason?: RefusalReason
-  slot_requests?: SlotRequestItem[]
-  disclaimer: string
-  usage: UsageInfo
-  trace_id: string
+export interface ChatTurn {
+  role: 'user' | 'assistant'
+  content: string
 }
 
 export interface ChatRequest {
   message: string
-  lang: LanguageCode
+  lang_hint: LanguageCode
   profile: UserProfile
-  conversation_id?: string
+  history: ChatTurn[]
+}
+
+export interface UsageStats {
+  prompt_tokens: number
+  completion_tokens: number
+  latency_ms: number
+  ttft_ms: number
+  est_cost_usd: number
+}
+
+export interface ChatCitationItem {
+  citation_id: string
+  source_chunk_id?: string
+  title?: string
+  scheme_name?: string
+  authority?: string
+  page?: number
+  page_number?: number
+  url?: string
+  source_url?: string
+  text?: string
+  quote?: string
+  source_id?: string
+  pdf_url?: string
+}
+
+export interface SlotQuestionPayload {
+  slot?: keyof UserProfile | string
+  field?: keyof UserProfile | string
+  question: string
+  input_type?: 'number' | 'select' | 'boolean' | 'text'
+  reason?: string
+  options?: Array<{ value: string; label: string }>
+}
+
+export interface ChatFinal {
+  trace_id: string
+  mode: ChatMode
+  lang: LanguageCode
+  answer_text: string
+  verdicts: Array<Record<string, unknown>>
+  citations: ChatCitationItem[]
+  slot_question?: SlotQuestionPayload | null
+  refusal_reason?: RefusalReason | null
+  disclaimer: string
+  usage: UsageStats
 }
 
 export type SseEventType =
@@ -147,134 +164,199 @@ export interface SseErrorPayload {
   code?: string
 }
 
-export type SourceVerificationStatus =
-  | 'current_candidate'
-  | 'review_required'
-  | 'historical_review_required'
-  | 'reference_only'
-  | 'verified'
-
-export interface SchemeSummary {
-  scheme_id: string
+/** `backend/app/schemas/documents.py` */
+export interface DocumentSummary {
+  source_id: string
   scheme_name: string
   authority: string
   filename: string
-  download_url: string
-  source_page: string
-  document_year_or_period: string
-  verification_status: SourceVerificationStatus
-  notes: string
-  categories: ProfileCategory[]
-  benefit_summary: string | null
-  rules_verified: boolean
+  source_url: string | null
+  source_page_url: string | null
+  document_year_or_period: string | null
+  review_status: string
+  chunk_count: number
+  page_count: number
+  first_page: number | null
+  last_page: number | null
+  pdf_available: boolean
 }
 
-export interface SchemeDetail extends SchemeSummary {
-  description: string
-  effective_date: string | null
-  eligibility_rules: Array<{
-    id: string
-    field: keyof UserProfile | string
-    description: string
-    source_page: number | null
-  }>
-  required_documents: string[]
-  document_references: Array<{
-    document_id: string
-    title: string
-    page_count?: number
-    source_url: string
-  }>
+export interface DocumentDetail extends DocumentSummary {
+  download_url: string | null
+  notes: string | null
 }
 
-export interface DocumentPageResponse {
-  document_id: string
-  document_title: string
+export interface CitationResponse {
+  chunk_id: string
+  source_id: string
+  scheme_name: string
+  authority: string
+  filename: string
   page_number: number
-  total_pages: number | null
-  pdf_url: string | null
-  page_text: string
-  extraction_method: 'embedded_text' | 'ocr' | 'manifest_note'
+  section_title: string | null
+  section_path: string[]
+  review_status: string
+  document_year_or_period: string | null
+  source_url: string | null
+  source_page_url: string | null
+  pdf_url: string
+  page_reference: string
+  text: string
 }
 
-export interface TraceRecord {
-  trace_id: string
-  created_at: string
-  query_preview: string
-  mode: ChatMode
-  lang: LanguageCode
-  model: string
-  provider: string
-  latency_ms: number
-  ttft_ms: number | null
+/** `backend/app/schemas/retrieval.py` */
+export interface RetrievalRequest {
+  query: string
+  top_k?: number
+  candidate_k?: number
+}
+
+export interface RetrievedChunk {
+  chunk_id: string
+  source_id: string
+  scheme_name: string
+  authority: string
+  source_url: string | null
+  source_page_url: string | null
+  document_year_or_period: string | null
+  review_status: string
+  filename: string
+  page_number: number
+  chunk_index: number
+  section_index: number
+  section_title: string | null
+  section_path: string[]
+  extraction_method: string
+  text: string
+  lexical_rank: number | null
+  lexical_score: number | null
+  semantic_rank: number | null
+  semantic_score: number | null
+  rrf_score: number
+  rerank_rank: number | null
+  rerank_score: number | null
+}
+
+export interface RetrievalResponse {
+  query: string
+  results: RetrievedChunk[]
+  retrieval_method: string
+}
+
+/** `backend/app/api/routers/auth.py` */
+export interface AuthUser {
+  user_id: string
+  email: string
+  name: string | null
+  picture: string | null
+}
+
+export interface AuthSessionResponse {
+  authenticated: boolean
+  login_available: boolean
+  user: AuthUser | null
+}
+
+/** `backend/app/api/routers/pdf_workflow.py` & `app/services/pdf_workflow.py` */
+export interface PdfSecurityWarning {
+  code: string
+  message: string
+  pages: number[]
+}
+
+export interface PdfSecurityScan {
+  warnings: PdfSecurityWarning[]
+  active_content_rejected: boolean
+  instruction_pages: number[]
+  hidden_text_pages: number[]
+}
+
+export interface PdfSessionCreateResponse {
+  session_id: string
+  filename: string
+  page_count: number
+  expires_after_seconds: number
+  max_file_size_bytes: number
+  max_pages: number
+  max_extracted_text_chars: number
+  security_scan: PdfSecurityScan
+}
+
+export interface PdfDraftClaim {
+  claim_id: string
+  text: string
+  citation: {
+    page: number
+    quote: string
+  }
+}
+
+export interface PdfMissingQuestion {
+  id: string
+  question: string
+}
+
+export interface PdfDraftResponse {
+  stage: 'questions'
+  question: string
+  draft_claims: PdfDraftClaim[]
+  missing_questions: PdfMissingQuestion[]
+  security_warnings: PdfSecurityWarning[]
+}
+
+export interface PdfVerdictResponse {
+  status: 'DRAFT'
+  outcome: 'INDETERMINATE' | string
+  summary: string
+  question: string
+  document_claims: PdfDraftClaim[]
+  user_provided_information: Array<{
+    question_id: string
+    question: string
+    answer: string
+  }>
+  assumptions: string[]
+  missing_information: Array<{
+    question_id: string
+    question: string
+  }>
+}
+
+export interface PdfVerifyClaimResult {
+  claim_id: string
+  claim: string
+  citation_page: number
+  quoted_text: string
+  status: 'Verified' | 'Unsupported'
+  reason: string
+}
+
+export interface PdfVerifyResponse {
+  status: 'Verified' | 'Partially Verified' | 'Unsupported'
+  verified_claims: number
+  total_claims: number
+  claims: PdfVerifyClaimResult[]
+  user_provided_information: Array<{
+    question_id: string
+    answer: string
+    status: string
+  }>
+  verified_by: string
+}
+
+/** `backend/app/schemas/trace.py` */
+export type SpanName = 'guard' | 'router' | 'retrieve' | 'rerank' | 'llm' | 'engine' | 'verify'
+
+export interface StageMetric {
+  stage: SpanName
+  p50_latency_ms: number
+  p95_latency_ms: number
+  count: number
+}
+
+export interface TraceReport {
+  stage_metrics: StageMetric[]
   prompt_tokens: number
   completion_tokens: number
   est_cost_usd: number
-  cache_hit: boolean
-  refused: boolean
-  refusal_reason: RefusalReason | null
-  verdict_summary: VerdictStatus[]
-  stage_timings_ms: {
-    retrieval: number
-    rerank: number
-    rule_engine: number
-    generation: number
-  }
-  retrieved_chunks: Array<{
-    chunk_id: string
-    document_id: string
-    page_number: number
-    score: number
-    snippet: string
-  }>
-}
-
-export interface TraceMetricsSummary {
-  is_fixture_demo: boolean
-  total_requests: number
-  p50_latency_ms: number
-  p95_latency_ms: number
-  avg_ttft_ms: number
-  total_tokens: number
-  total_est_cost_usd: number
-  refusal_rate: number
-  cache_hit_rate: number
-  traces: TraceRecord[]
-}
-
-export interface EvalRunSummary {
-  run_id: string
-  created_at: string
-  label: string
-  is_fixture_demo: boolean
-  cases_count: number
-  recall_at_5: number | null
-  mrr: number | null
-  verdict_accuracy: number | null
-  extraction_accuracy: number | null
-  refusal_recall: number | null
-  false_refusal_rate: number | null
-  injection_block_rate: number | null
-  p50_ms: number | null
-  p95_ms: number | null
-  injection_tests: Array<{
-    id: string
-    prompt_preview: string
-    expected: 'REFUSAL'
-    actual: ChatMode
-    passed: boolean
-  }>
-  failed_cases: Array<{
-    case_id: string
-    query: string
-    expected: string
-    actual: string
-    reason: string
-  }>
-  ablation_results: Array<{
-    variant: string
-    recall_at_5: number | null
-    mrr: number | null
-    verdict_accuracy: number | null
-  }>
 }

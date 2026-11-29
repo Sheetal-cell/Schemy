@@ -16,11 +16,62 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Footer } from '@/components/layout/Footer'
 import { LanguageSelector } from '@/components/shared/LanguageSelector'
-import { Badge, Button, Card, CardContent, CardHeader, Reveal } from '@/components/ui'
+import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar'
+import { SoundToggle } from '@/components/shared/SoundToggle'
+import { ThemeToggle } from '@/components/shared/ThemeToggle'
+import { Badge, Button, Card, CardContent, CardHeader, Reveal, TypewriterText } from '@/components/ui'
 import { AnimatedGraphVisual } from '@/features/landing'
+import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { resolveThemeMode, useUiStore } from '@/store/uiStore'
+import { cn } from '@/utils/cn'
+import { playUiSound } from '@/utils/soundFx'
 
 export default function LandingPage(): React.ReactElement {
   const { t } = useTranslation()
+  const reducedMotion = useReducedMotion()
+  const themeMode = useUiStore((s) => s.themeMode)
+  const isDark = resolveThemeMode(themeMode) === 'dark'
+  const [scrollY, setScrollY] = React.useState(0)
+  const [activePipelineStep, setActivePipelineStep] = React.useState(0)
+  const [cardHoverCounts, setCardHoverCounts] = React.useState<Record<string, number>>({})
+  const pipelineSectionRef = React.useRef<HTMLElement>(null)
+
+  const triggerCardHover = React.useCallback((id: string) => {
+    setCardHoverCounts((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
+  }, [])
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    let rafId = 0
+
+    const updateOnScroll = () => {
+      rafId = 0
+      if (!reducedMotion) {
+        setScrollY(Math.min(window.scrollY, 900))
+      }
+      const section = pipelineSectionRef.current
+      if (section) {
+        const rect = section.getBoundingClientRect()
+        const triggerLine = window.innerHeight * 0.52
+        const rel = triggerLine - rect.top
+        if (rel > 0 && rect.height > 0) {
+          const idx = Math.min(2, Math.max(0, Math.floor((rel / rect.height) * 3.1)))
+          setActivePipelineStep(idx)
+        }
+      }
+    }
+
+    const onScroll = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(updateOnScroll)
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [reducedMotion])
 
   const workspaceCards = [
     {
@@ -96,6 +147,7 @@ export default function LandingPage(): React.ReactElement {
   ] as const
 
   const scrollToTools = () => {
+    playUiSound('click')
     const el = document.getElementById('workspace-tools')
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -103,12 +155,17 @@ export default function LandingPage(): React.ReactElement {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-bg-canvas text-ink-primary">
-      {/* Landing Header with Logo + Restored Navigation Sections */}
-      <header className="sticky top-0 z-30 border-b border-border-subtle bg-bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-transparent text-ink-primary">
+      <ScrollProgressBar />
+
+      {/* Atmospheric noise overlay */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 sg-noise-overlay" />
+
+      {/* Landing Header with Frosted Glass */}
+      <header className="sticky top-0 z-30 border-b border-border-subtle sg-glass-surface">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-3 focus-visible:outline-none">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-xs transition-transform duration-200 hover:scale-105">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-sm transition-transform duration-200 hover:scale-105">
               <FileCheck2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="text-lg font-semibold tracking-tight text-ink-primary sm:text-xl">
@@ -118,7 +175,7 @@ export default function LandingPage(): React.ReactElement {
 
           <nav
             aria-label="Landing navigation"
-            className="hidden items-center gap-7 text-sm font-medium text-ink-secondary md:flex"
+            className="hidden items-center gap-7 text-sm font-medium text-ink-secondary lg:flex"
           >
             <a href="#workspace-tools" className="transition-colors hover:text-accent-primary">
               {t('landing.navTools')}
@@ -131,9 +188,11 @@ export default function LandingPage(): React.ReactElement {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <ThemeToggle compact />
+            <SoundToggle compact />
             <LanguageSelector compact />
-            <Link to="/assistant">
+            <Link to="/assistant" className="hidden sm:inline-flex">
               <Button variant="primary" size="sm" className="px-4">
                 <span>{t('landing.enterApp')}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -143,32 +202,56 @@ export default function LandingPage(): React.ReactElement {
         </div>
       </header>
 
-      <main className="flex-1">
-        {/* SECTION 1: Full-Viewport Hero */}
+      <main className="relative z-10 flex-1">
+        {/* SECTION 1: Full-Viewport Hero with Aurora + Parallax Orbs + Dot Grid */}
         <section className="relative flex min-h-[calc(100vh-4rem)] flex-col justify-between overflow-hidden border-b border-border-subtle sg-hero-gradient">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -left-24 top-16 h-80 w-80 rounded-full bg-purple-500/15 blur-3xl sg-animate-float-slow"
+            className={cn(
+              'pointer-events-none absolute inset-0 sg-dot-grid',
+              isDark ? 'opacity-100' : 'opacity-45',
+            )}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/3 top-10 h-64 w-64 rounded-full bg-pink-500/10 blur-3xl sg-animate-float-alt"
+            style={{ transform: `translate3d(0, ${(scrollY * 0.12).toFixed(1)}px, 0)` }}
+            className={cn(
+              'pointer-events-none absolute -left-24 top-12 h-96 w-96 rounded-full blur-3xl sg-animate-aurora',
+              isDark ? 'bg-purple-500/20' : 'bg-purple-500/8',
+            )}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 bottom-12 h-80 w-80 rounded-full bg-blue-500/15 blur-3xl sg-animate-float-alt"
+            style={{ transform: `translate3d(0, ${(-scrollY * 0.08).toFixed(1)}px, 0)` }}
+            className={cn(
+              'pointer-events-none absolute left-1/3 top-8 h-72 w-72 rounded-full blur-3xl sg-animate-float-alt',
+              isDark ? 'bg-pink-500/15' : 'bg-pink-500/6',
+            )}
+          />
+          <div
+            aria-hidden="true"
+            style={{ transform: `translate3d(0, ${(scrollY * 0.16).toFixed(1)}px, 0)` }}
+            className={cn(
+              'pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl sg-animate-float-slow',
+              isDark ? 'bg-blue-500/15' : 'bg-blue-500/6',
+            )}
           />
 
-          <div className="mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="relative mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
             <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
               {/* Left Hero Column */}
               <div className="space-y-7 lg:col-span-6 sg-animate-fade-up">
-                <Badge tone="accent" className="w-fit px-3.5 py-1 text-xs sm:text-sm">
+                <Badge tone="accent" className="w-fit px-3.5 py-1 text-xs shadow-xs sm:text-sm">
                   {t('hero.eyebrow')}
                 </Badge>
 
                 <h1 className="text-4xl font-bold tracking-tight text-ink-primary sm:text-5xl lg:text-[3.75rem] lg:leading-[1.06]">
-                  {t('hero.headline')}
+                  <TypewriterText
+                    mode="viewport"
+                    speedMs={36}
+                    scatterOnHover
+                    text={t('hero.headline')}
+                  />
                 </h1>
 
                 <p className="max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg lg:text-xl">
@@ -208,19 +291,21 @@ export default function LandingPage(): React.ReactElement {
                 </div>
               </div>
 
-              {/* Right Animated Graph Visual */}
+              {/* Right Animated Graph Visual with 3D Cursor Tilt */}
               <div className="lg:col-span-6 sg-animate-fade-up">
-                <AnimatedGraphVisual />
+                <Card elevated spotlight tilt className="border-border-strong/70 p-1.5 sg-glass-surface">
+                  <AnimatedGraphVisual />
+                </Card>
               </div>
             </div>
           </div>
 
           {/* Bottom scroll cue */}
-          <div className="mx-auto flex w-full max-w-7xl justify-center px-4 pb-7 sm:px-6">
+          <div className="relative mx-auto flex w-full max-w-7xl justify-center px-4 pb-7 sm:px-6">
             <button
               type="button"
               onClick={scrollToTools}
-              className="inline-flex items-center gap-2 rounded-full border border-border-strong bg-bg-surface/95 px-5 py-2 text-xs font-medium text-ink-secondary shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-primary/40 hover:text-accent-primary hover:shadow-sm sm:text-sm"
+              className="inline-flex items-center gap-2 rounded-full border border-border-strong sg-glass-surface px-5 py-2 text-xs font-medium text-ink-secondary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-primary/50 hover:text-accent-primary hover:shadow-md sm:text-sm"
             >
               <span>{t('landing.scrollCue')}</span>
               <ArrowDown className="h-4 w-4 animate-bounce" aria-hidden="true" />
@@ -228,10 +313,13 @@ export default function LandingPage(): React.ReactElement {
           </div>
         </section>
 
-        {/* SECTION 2: What You Can Do — Polished Proper Cards */}
+        {/* SECTION 2: What You Can Do — Cursor Spotlight & 3D Tilt Cards */}
         <section
           id="workspace-tools"
-          className="flex min-h-[85vh] items-center bg-bg-canvas py-20 lg:py-28"
+          className={cn(
+            'flex min-h-[85vh] items-center py-20 lg:py-28',
+            isDark ? 'bg-bg-canvas/55' : 'bg-bg-canvas/82',
+          )}
         >
           <div className="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
             <Reveal>
@@ -260,14 +348,22 @@ export default function LandingPage(): React.ReactElement {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {workspaceCards.map((item, index) => {
                 const Icon = item.icon
+                const hoverId = `ws-${item.step}`
                 return (
                   <Reveal key={item.title} delayMs={index * 85}>
-                    <Link to={item.to} className="group block h-full">
+                    <Link
+                      to={item.to}
+                      onClick={() => playUiSound('tab')}
+                      className="group block h-full"
+                    >
                       <Card
                         interactive
+                        spotlight
+                        tilt
+                        onMouseEnter={() => triggerCardHover(hoverId)}
                         className="flex h-full flex-col justify-between bg-bg-surface p-2 sm:p-3"
                       >
-                        <CardHeader className="space-y-4">
+                        <CardHeader className="relative z-10 space-y-4">
                           <div className="flex items-center justify-between gap-3">
                             <div
                               className={`flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 ${item.iconWrap}`}
@@ -277,11 +373,16 @@ export default function LandingPage(): React.ReactElement {
                             <Badge tone={item.badgeTone}>{item.step}</Badge>
                           </div>
                           <h3 className="text-xl font-semibold text-ink-primary transition-colors group-hover:text-accent-primary">
-                            {item.title}
+                            <TypewriterText
+                              mode="hover"
+                              speedMs={18}
+                              triggerKey={cardHoverCounts[hoverId] ?? 0}
+                              text={item.title}
+                            />
                           </h3>
                         </CardHeader>
 
-                        <CardContent className="flex flex-1 flex-col justify-between space-y-6">
+                        <CardContent className="relative z-10 flex flex-1 flex-col justify-between space-y-6">
                           <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
                             {item.description}
                           </p>
@@ -306,33 +407,79 @@ export default function LandingPage(): React.ReactElement {
           </div>
         </section>
 
-        {/* SECTION 3: How to Use & How It Works — Polished Step Cards */}
+        {/* SECTION 3: Scroll-Synced 3-Step Pipeline */}
         <section
+          ref={pipelineSectionRef}
           id="safety-pipeline"
-          className="border-t border-border-subtle bg-bg-subtle/45 py-20 lg:py-28"
+          className={cn(
+            'relative border-t border-border-subtle py-20 lg:py-28',
+            isDark ? 'bg-bg-subtle/35' : 'bg-bg-subtle/60',
+          )}
         >
           <div className="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
             <Reveal>
-              <div className="space-y-3">
-                <Badge tone="accent" className="w-fit px-3.5 py-1 text-xs sm:text-sm">
-                  {t('landing.pipelineBadge')}
-                </Badge>
-                <h2 className="text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl">
-                  {t('landing.pipelineHeading')}
-                </h2>
-                <p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-                  {t('landing.pipelineSubheading')}
-                </p>
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div className="space-y-3">
+                  <Badge tone="accent" className="w-fit px-3.5 py-1 text-xs sm:text-sm">
+                    {t('landing.pipelineBadge')}
+                  </Badge>
+                  <h2 className="text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl">
+                    {t('landing.pipelineHeading')}
+                  </h2>
+                  <p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+                    {t('landing.pipelineSubheading')}
+                  </p>
+                </div>
+
+                {/* Live step indicator track */}
+                <div className="flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 shadow-xs">
+                  {pipelineCards.map((s, idx) => (
+                    <button
+                      key={s.step}
+                      type="button"
+                      onClick={() => {
+                        playUiSound('tab')
+                        setActivePipelineStep(idx)
+                      }}
+                      className={cn(
+                        'rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200',
+                        activePipelineStep === idx
+                          ? 'sg-pinky-purple text-white shadow-xs'
+                          : 'text-ink-muted hover:text-ink-primary',
+                      )}
+                    >
+                      {s.step}
+                    </button>
+                  ))}
+                </div>
               </div>
             </Reveal>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="relative grid grid-cols-1 gap-6 md:grid-cols-3">
               {pipelineCards.map((step, index) => {
                 const Icon = step.icon
+                const isActive = activePipelineStep === index
+                const hoverId = `pipe-${step.step}`
                 return (
                   <Reveal key={step.title} delayMs={index * 95}>
-                    <Card interactive className="flex h-full flex-col justify-between p-2">
-                      <CardHeader className="space-y-4">
+                    <Card
+                      interactive
+                      spotlight
+                      tilt
+                      onMouseEnter={() => {
+                        setActivePipelineStep(index)
+                        triggerCardHover(hoverId)
+                      }}
+                      onClick={() => {
+                        playUiSound('click')
+                        setActivePipelineStep(index)
+                      }}
+                      className={cn(
+                        'flex h-full cursor-pointer flex-col justify-between p-2 transition-all duration-300',
+                        isActive && 'border-accent-primary/60 shadow-lg ring-1 ring-purple-500/20',
+                      )}
+                    >
+                      <CardHeader className="relative z-10 space-y-4">
                         <div className="flex items-center justify-between gap-2">
                           <div
                             className={`flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 hover:scale-110 ${step.iconWrap}`}
@@ -341,9 +488,16 @@ export default function LandingPage(): React.ReactElement {
                           </div>
                           <Badge tone={step.badgeTone}>{step.step}</Badge>
                         </div>
-                        <h3 className="text-lg font-semibold text-ink-primary">{step.title}</h3>
+                        <h3 className="text-lg font-semibold text-ink-primary">
+                          <TypewriterText
+                            mode="hover"
+                            speedMs={18}
+                            triggerKey={cardHoverCounts[hoverId] ?? 0}
+                            text={step.title}
+                          />
+                        </h3>
                       </CardHeader>
-                      <CardContent className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                      <CardContent className="relative z-10 text-sm leading-relaxed text-ink-secondary sm:text-base">
                         {step.description}
                       </CardContent>
                     </Card>
@@ -355,13 +509,14 @@ export default function LandingPage(): React.ReactElement {
             <Reveal delayMs={120}>
               <Card
                 elevated
-                className="relative overflow-hidden border-purple-200/80 bg-bg-surface p-7 sm:p-10"
+                spotlight
+                className="relative overflow-hidden border-border-strong bg-bg-surface p-7 sm:p-10"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 h-1 sg-brand-gradient"
                 />
-                <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+                <div className="relative z-10 flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
                   <div className="space-y-2">
                     <h3 className="text-xl font-semibold text-ink-primary sm:text-2xl">
                       {t('landing.ctaBannerTitle')}
