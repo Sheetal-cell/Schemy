@@ -1,0 +1,15 @@
+﻿{
+    "reranker_revision":  "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "embedding_model":  "intfloat/multilingual-e5-small",
+    "schema_version":  1,
+    "git_sha":  "1720b9a0a2c1afaed40183b17463546fe7532559",
+    "embedding_revision":  "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "embedding_dimension":  384,
+    "database":  "schemeguide",
+    "reranker_model":  "BAAI/bge-reranker-v2-m3",
+    "created_utc":  "2026-11-26T16:16:27.0617243Z",
+    "index_row_count":  662,
+    "dump_sha256":  "5b43e407fcdc8341585f3fa2924796594abc753b10114b401e3b4b9b6b57d3a8",
+    "dump_file":  "schemeguide.dump",
+    "fake_models":  false
+}

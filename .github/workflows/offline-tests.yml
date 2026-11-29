@@ -1,0 +1,45 @@
+name: Offline repository checks
+
+on:
+  push:
+    branches:
+      - main
+      - chore/shared-model-infrastructure
+      - feat/f1-chunking
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FAKE_MODELS: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            model-service/requirements-fake.lock
+      - name: Install backend test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+      - name: Run backend offline tests
+        working-directory: backend
+        run: python -m pytest -q
+      - name: Install fake model-service dependencies from hash lock
+        run: python -m pip install --require-hashes -r model-service/requirements-fake.lock
+      - name: Run model-service contract tests without model downloads
+        working-directory: model-service
+        env:
+          PYTHONPATH: .
+          FAKE_MODELS: "1"
+        run: python -m pytest -q
+      - name: Lint changed infrastructure code
+        run: |
+          ruff check backend/app/clients/embedder.py backend/app/clients/reranker.py model-service/app model-service/tests eval/metrics.py eval/run_eval.py scripts/build_index.py

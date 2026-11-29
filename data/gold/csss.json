@@ -1,0 +1,17 @@
+{
+  "scheme_id": "csss_college_university_guidelines",
+  "academic_year": "2022-23 onwards",
+  "verified": false,
+  "required_documents": ["Income certificate (fresh applicants only)"],
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id": "class12_above_80th_percentile", "field": "class_12_above_80th_percentile", "op": "eq", "value": true, "source_chunk_id": "csss_college_university_guidelines:p1:c5"},
+      {"id": "degree_course_not_diploma", "field": "class_level", "op": "in", "value": ["ug", "pg"], "source_chunk_id": "csss_college_university_guidelines:p2:c1"},
+      {"id": "regular_mode", "field": "study_mode", "op": "eq", "value": "regular", "source_chunk_id": "csss_college_university_guidelines:p2:c1"},
+      {"id": "recognised_institution", "field": "institution_recognized", "op": "eq", "value": true, "source_chunk_id": "csss_college_university_guidelines:p2:c1"},
+      {"id": "no_other_scholarship", "field": "availing_other_scholarship", "op": "eq", "value": false, "source_chunk_id": "csss_college_university_guidelines:p2:c1"},
+      {"id": "family_income_up_to_4_5_lakh", "field": "annual_family_income_inr", "op": "lte", "value": 450000, "source_chunk_id": "csss_college_university_guidelines:p2:c1"}
+    ]
+  }
+}

@@ -17,5 +17,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: schemeguide-backend
+    restart: unless-stopped
+    environment:
+      APP_NAME: SchemeGuide
+      APP_ENV: local
+      API_V1_PREFIX: /api/v1
+      MOCK_MODE: "1"
+      DATABASE_URL: postgresql+psycopg://schemeguide:schemeguide_dev@db:5432/schemeguide
+      LLM_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: qwen2.5:7b
+      OLLAMA_TIMEOUT_SECONDS: "60"
+      EMBEDDER_URL: ${EMBEDDER_URL:?Set EMBEDDER_URL to the shared model-service URL}
+      MODEL_SERVICE_API_KEY: ${MODEL_SERVICE_API_KEY:?Set MODEL_SERVICE_API_KEY to the shared model-service key}
+      MODEL_SERVICE_TIMEOUT: ${MODEL_SERVICE_TIMEOUT:-300}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data/sources.json:/workspace/data/sources.json:ro
+      - ../data/raw:/workspace/data/raw:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   schemeguide_pgdata:
