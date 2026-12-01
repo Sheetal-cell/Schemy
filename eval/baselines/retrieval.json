@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "recall_at_5": 1.0,
+  "note": "Committed reference snapshot; CI allows a maximum absolute drop of 0.02."
+}

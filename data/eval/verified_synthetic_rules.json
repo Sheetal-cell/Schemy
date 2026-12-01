@@ -1,0 +1,12 @@
+{
+  "scheme_id": "ci_synthetic_verified_rule_fixture",
+  "academic_year": "2026-27",
+  "verified": true,
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id":"income_limit","field":"annual_family_income_inr","op":"lte","value":250000,"source_chunk_id":"fixture:1"},
+      {"id":"regular_course","field":"study_mode","op":"eq","value":"regular","source_chunk_id":"fixture:1"}
+    ]
+  }
+}

@@ -109,7 +109,7 @@ class ChatOrchestrator:
         guard: GuardService | None = None,
         router: RouterService | None = None,
         retrieval: FakeRetrievalService | None = None,
-        confidence_gate: FakeConfidenceGate | None = None,
+        confidence_gate: ConfidenceGate | FakeConfidenceGate | None = None,
         slot_agent: FakeSlotAgent | None = None,
         rule_engine: FakeRuleEngine | None = None,
         citation_service: FakeCitationService | None = None,

@@ -1,0 +1,4 @@
+{"query_id":"R01","relevant_ids":["csss:p1:c1"],"retrieved_ids":["csss:p1:c1","csss:p2:c1","pms-sc:p1:c1","csss:p1:c2","csss:p3:c1"]}
+{"query_id":"R02","relevant_ids":["csss:p2:c1"],"retrieved_ids":["csss:p2:c1","csss:p1:c1","csss:p2:c2","csss:p3:c1","csss:p4:c1"]}
+{"query_id":"R03","relevant_ids":["pms-sc:p1:c1"],"retrieved_ids":["pms-sc:p1:c1","pms-sc:p2:c1","csss:p1:c1","pms-sc:p3:c1","pms-sc:p4:c1"]}
+{"query_id":"R04","relevant_ids":["pms-st:p1:c1"],"retrieved_ids":["pms-st:p1:c1","pms-st:p2:c1","csss:p1:c1","pms-st:p3:c1","pms-st:p4:c1"]}

@@ -6,6 +6,7 @@ on:
       - main
       - chore/shared-model-infrastructure
       - feat/f1-chunking
+      - feat/f8-f15-f17-f18-f23
   pull_request:
   workflow_dispatch:
 
@@ -40,6 +41,11 @@ jobs:
           PYTHONPATH: .
           FAKE_MODELS: "1"
         run: python -m pytest -q
+      - name: Run offline quality gates (retrieval baseline and synthetic rule accuracy)
+        run: python eval/gate.py
+      - name: Evaluate Roman-script Hindi cases separately
+        working-directory: backend
+        run: python ../eval/roman_hindi_eval.py
       - name: Lint changed infrastructure code
         run: |
-          ruff check backend/app/clients/embedder.py backend/app/clients/reranker.py model-service/app model-service/tests eval/metrics.py eval/run_eval.py scripts/build_index.py
+          ruff check backend/app/clients/embedder.py backend/app/clients/reranker.py model-service/app model-service/tests eval/metrics.py eval/run_eval.py eval/gate.py eval/confidence_gate.py eval/calibrate_confidence.py eval/cost_ablation.py eval/roman_hindi_eval.py scripts/build_index.py backend/app/services/confidence_gate.py backend/app/services/chat_orchestrator.py backend/tests/test_confidence_gate.py
