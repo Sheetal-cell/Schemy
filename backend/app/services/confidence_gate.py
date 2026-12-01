@@ -5,9 +5,9 @@ measured pinned-reranker scores using eval/calibrate_confidence.py before releas
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-import math
 
 
 @dataclass(frozen=True)

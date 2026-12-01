@@ -9,8 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.services.rule_engine import SchemeRules, evaluate_scheme  # noqa: E402
-from eval.metrics import recall_at_k  # noqa: E402
+from app.services.rule_engine import SchemeRules, evaluate_scheme
+
+from eval.metrics import recall_at_k
 
 
 def load_jsonl(path: Path) -> list[dict[str, object]]:
