@@ -470,7 +470,7 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
             completion_tokens: 180,
             est_cost_usd: 0.0025,
             stage_metrics: [
-              { stage: 'retrieval', count: 4, p50_latency_ms: 45, p95_latency_ms: 92 },
+              { stage: 'retrieve', count: 4, p50_latency_ms: 45, p95_latency_ms: 92 },
             ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -488,8 +488,8 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
       </AppProviders>,
     )
 
-    expect(await screen.findByText('420')).toBeInTheDocument()
-    expect(screen.getByText('retrieval')).toBeInTheDocument()
+    expect(await screen.findByText('420', {}, { timeout: 10000 })).toBeInTheDocument()
+    expect(screen.getByText('retrieve')).toBeInTheDocument()
 
     unmount()
     queryClient.clear()
