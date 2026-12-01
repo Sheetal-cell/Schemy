@@ -12,6 +12,7 @@ from app.core.caps import (
 )
 from app.core.config import settings
 from app.schemas.chat import ChatFinal, ChatMode, ChatRequest, Language, UsageStats
+from app.services.confidence_gate import ConfidenceGate
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
@@ -36,6 +37,7 @@ class FakeRetrievalService:
             {
                 "chunk_id": "demo-p1",
                 "text": "The demo scholarship requires a completed application.",
+                "rerank_score": 0.82,
             }
         ][:k]
 
@@ -87,7 +89,7 @@ class FakeCitationService:
                 "source_chunk_id": chunk_id,
                 "title": "Demo scholarship guidelines",
                 "page": 1,
-                "url": "https://example.gov.in/scholarship",
+                "url": "https://scholarships.gov.in/All-Scholarships",
             }
             for index, chunk_id in enumerate(chunk_ids, start=1)
         ]
@@ -141,7 +143,7 @@ class ChatOrchestrator:
             self.capped_llm
         )
         self.retrieval = retrieval or FakeRetrievalService()
-        self.confidence_gate = confidence_gate or FakeConfidenceGate()
+        self.confidence_gate = confidence_gate or ConfidenceGate()
         self.slot_agent = slot_agent or FakeSlotAgent()
         self.rule_engine = rule_engine or FakeRuleEngine()
         self.citation_service = citation_service or FakeCitationService()
@@ -354,6 +356,11 @@ def _map_verdict_citations(
                         mapped_condition["citation_id"] = citation_id
                 mapped_conditions.append(mapped_condition)
             mapped_verdict["conditions"] = mapped_conditions
+        if not mapped_verdict.get("official_url"):
+            mapped_verdict["official_url"] = next(
+                (str(citation.get("url")) for citation in citations if citation.get("url")),
+                "https://scholarships.gov.in/All-Scholarships",
+            )
         mapped_verdicts.append(mapped_verdict)
     return mapped_verdicts
 
