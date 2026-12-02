@@ -1,9 +1,11 @@
 import * as React from 'react'
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   ExternalLink,
+  FileCheck,
   FileText,
   RotateCw,
   ShieldAlert,
@@ -14,13 +16,18 @@ import { useTranslation } from 'react-i18next'
 import { getDocumentPdfUrl } from '@/api/documents/documentsApi'
 import { normalizeApiError } from '@/api/errors'
 import { Badge, Button, Card, CardContent, CardHeader, EmptyState, Reveal, Skeleton } from '@/components/ui'
-import { useSchemeDetail } from '@/features/schemes'
+import { CitationChip } from '@/features/evidence'
+import { useSchemeDetail, useSchemeRulesDetail } from '@/features/schemes'
+import { useUiStore } from '@/store/uiStore'
 
 export default function SchemeDetailPage(): React.ReactElement {
   const { schemeId } = useParams<{ schemeId: string }>()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const language = useUiStore((s) => s.language)
+
   const { data: scheme, isLoading, isError, error, refetch } = useSchemeDetail(schemeId)
+  const { data: schemeRules } = useSchemeRulesDetail(schemeId, language)
 
   if (isLoading) {
     return (
@@ -57,9 +64,19 @@ export default function SchemeDetailPage(): React.ReactElement {
     )
   }
 
-  const isVerified = scheme.review_status === 'verified'
+  const rulesVerified = schemeRules ? schemeRules.rules_verified : scheme.review_status === 'verified'
   const localPdfHref = scheme.pdf_available ? getDocumentPdfUrl(scheme.source_id) : null
   const officialDownload = scheme.download_url || scheme.source_url
+
+  const handleCheckEligibility = () => {
+    if (schemeRules) {
+      navigate(
+        `/assistant?evaluate=${encodeURIComponent(scheme.source_id)}&name=${encodeURIComponent(scheme.scheme_name)}`,
+      )
+    } else {
+      navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
@@ -76,18 +93,28 @@ export default function SchemeDetailPage(): React.ReactElement {
       <Reveal>
         <Card elevated className="space-y-5 p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={isVerified ? 'eligible' : 'needsInfo'}>
-              {isVerified ? (
+            <Badge tone={rulesVerified ? 'eligible' : 'needsInfo'}>
+              {rulesVerified ? (
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>
-                {t(`schemes.statuses.${scheme.review_status}`, {
-                  defaultValue: scheme.review_status,
-                })}
+                {schemeRules
+                  ? rulesVerified
+                    ? t('verdict.rulesVerified')
+                    : t('verdict.rulesUnverified')
+                  : t(`schemes.statuses.${scheme.review_status}`, {
+                      defaultValue: scheme.review_status,
+                    })}
               </span>
             </Badge>
+            {schemeRules?.may_be_outdated && (
+              <Badge tone="uncertain">
+                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                <span>{t('schemes.outdatedBadge')}</span>
+              </Badge>
+            )}
             {scheme.chunk_count > 0 && (
               <Badge tone="blue">{scheme.chunk_count} indexed chunks</Badge>
             )}
@@ -103,9 +130,10 @@ export default function SchemeDetailPage(): React.ReactElement {
             <p className="text-sm font-medium text-ink-secondary sm:text-base">
               {scheme.authority}
             </p>
-            {scheme.document_year_or_period && (
+            {(schemeRules?.rules_effective_from || scheme.document_year_or_period) && (
               <p className="text-xs text-ink-muted sm:text-sm">
-                {t('verdict.effectiveDate')}: {scheme.document_year_or_period}
+                {t('verdict.effectiveDate')}:{' '}
+                {schemeRules?.rules_effective_from ?? scheme.document_year_or_period}
               </p>
             )}
           </div>
@@ -117,13 +145,7 @@ export default function SchemeDetailPage(): React.ReactElement {
           )}
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() =>
-                navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
-              }
-            >
+            <Button variant="primary" size="lg" onClick={handleCheckEligibility}>
               <span>{t('schemes.checkEligibility')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -160,12 +182,88 @@ export default function SchemeDetailPage(): React.ReactElement {
         <Reveal delayMs={80}>
           <Card interactive className="h-full">
             <CardHeader>
-              <h2 className="text-base font-semibold text-ink-primary">
-                {t('schemes.rulesSection')}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-ink-primary">
+                  {t('schemes.rulesSection')}
+                </h2>
+                {schemeRules && schemeRules.rules.length > 0 && (
+                  <Badge tone="accent">
+                    {t('schemes.rulesLoadedCount', { count: schemeRules.rules.length })}
+                  </Badge>
+                )}
+              </div>
             </CardHeader>
-            <CardContent className="text-sm leading-relaxed text-ink-secondary">
-              <p>{t('schemes.rulesPending')}</p>
+            <CardContent className="space-y-3 text-sm leading-relaxed text-ink-secondary">
+              {schemeRules && schemeRules.rules.length > 0 ? (
+                <>
+                  {!schemeRules.rules_verified && (
+                    <div className="flex items-start gap-2 rounded-lg border border-status-needsInfoBorder bg-status-needsInfoBg/70 p-2.5 text-xs text-ink-primary">
+                      <AlertTriangle
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-status-needsInfo"
+                        aria-hidden="true"
+                      />
+                      <span>{t('verdict.uncertainWarning')}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    {schemeRules.rules.map((rule, idx) => {
+                      const labelKey = `csssRules.${rule.condition_id}.label`
+                      const labelText = i18n.exists(labelKey)
+                        ? t(labelKey)
+                        : rule.label || rule.condition_id.replace(/_/g, ' ')
+                      const pagePart = rule.source_chunk_id?.split(':')[1]
+                      const parsedPage = pagePart?.startsWith('p')
+                        ? Number.parseInt(pagePart.slice(1), 10)
+                        : 1
+
+                      return (
+                        <div
+                          key={rule.condition_id}
+                          className="rounded-xl border border-border-subtle bg-bg-canvas/80 p-3 text-xs"
+                        >
+                          <p className="font-semibold text-ink-primary">{labelText}</p>
+                          <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                            {rule.field} {rule.op} {rule.value}
+                          </p>
+                          {rule.source_chunk_id && (
+                            <div className="mt-2">
+                              <CitationChip
+                                citation={{
+                                  citation_id: rule.source_chunk_id,
+                                  index: idx + 1,
+                                  source_chunk_id: rule.source_chunk_id,
+                                  source_id: scheme.source_id,
+                                  title: t('schemes.inspectCitation'),
+                                  scheme_name: scheme.scheme_name,
+                                  page_number:
+                                    Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {schemeRules.required_documents.length > 0 && (
+                    <div className="border-t border-border-subtle pt-3">
+                      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
+                        <FileCheck className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
+                        <span>{t('verdict.requiredDocs')}</span>
+                      </p>
+                      <ul className="list-disc space-y-1 pl-5 text-xs text-ink-secondary">
+                        {schemeRules.required_documents.map((doc) => (
+                          <li key={doc}>{doc}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p>{t('schemes.rulesPending')}</p>
+              )}
             </CardContent>
           </Card>
         </Reveal>

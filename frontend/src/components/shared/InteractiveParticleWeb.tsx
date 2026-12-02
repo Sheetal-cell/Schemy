@@ -18,9 +18,9 @@ const LIGHT_COLORS = [
 ] as const
 
 const DARK_COLORS = [
-  'rgba(168, 85, 247, 0.72)',
-  'rgba(244, 114, 182, 0.64)',
-  'rgba(96, 165, 250, 0.66)',
+  'rgba(129, 140, 248, 0.56)',
+  'rgba(165, 180, 252, 0.48)',
+  'rgba(96, 165, 250, 0.52)',
 ] as const
 
 /** Interactive floating web-node constellation strictly in the background layer (`z-0`). */
@@ -86,8 +86,8 @@ export function InteractiveParticleWeb(): React.ReactElement | null {
     }
 
     const colors = resolvedTheme === 'dark' ? DARK_COLORS : LIGHT_COLORS
-    const linkRgb = resolvedTheme === 'dark' ? '192, 132, 252' : '124, 58, 237'
-    const mouseLinkRgb = resolvedTheme === 'dark' ? '244, 114, 182' : '219, 39, 119'
+    const linkRgb = resolvedTheme === 'dark' ? '129, 140, 248' : '124, 58, 237'
+    const mouseLinkRgb = resolvedTheme === 'dark' ? '165, 180, 252' : '219, 39, 119'
 
     const drawFrame = (stepPhysics: boolean) => {
       if (!ctx) return
@@ -177,7 +177,7 @@ export function InteractiveParticleWeb(): React.ReactElement | null {
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.radius * 2.1, 0, Math.PI * 2)
         ctx.fillStyle =
-          resolvedTheme === 'dark' ? 'rgba(168, 85, 247, 0.1)' : 'rgba(139, 92, 246, 0.035)'
+          resolvedTheme === 'dark' ? 'rgba(129, 140, 248, 0.08)' : 'rgba(139, 92, 246, 0.035)'
         ctx.fill()
 
         ctx.beginPath()

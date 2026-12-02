@@ -2,7 +2,7 @@ import * as React from 'react'
 import { ArrowRight, CheckCircle2, ExternalLink, FileText, ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import type { DocumentSummary } from '@/api/schema'
+import type { DocumentSummary, SchemeSummary } from '@/api/schema'
 import {
   Badge,
   Button,
@@ -16,6 +16,7 @@ import {
 
 export interface SchemeCardProps {
   scheme: DocumentSummary
+  catalogMeta?: SchemeSummary
   onCheckEligibility: (scheme: DocumentSummary) => void
 }
 
@@ -29,6 +30,7 @@ const STATUS_BADGE_MAP: Record<string, BadgeTone> = {
 
 export function SchemeCard({
   scheme,
+  catalogMeta,
   onCheckEligibility,
 }: SchemeCardProps): React.ReactElement {
   const { t } = useTranslation()
@@ -57,6 +59,16 @@ export function SchemeCard({
           </Badge>
 
           <div className="flex flex-wrap gap-1.5">
+            {catalogMeta && (
+              <Badge tone={catalogMeta.rules_verified ? 'eligible' : 'needsInfo'}>
+                {catalogMeta.rules_verified
+                  ? t('verdict.rulesVerified')
+                  : t('verdict.rulesUnverified')}
+              </Badge>
+            )}
+            {catalogMeta?.may_be_outdated && (
+              <Badge tone="uncertain">{t('schemes.outdatedBadge')}</Badge>
+            )}
             {scheme.chunk_count > 0 && (
               <Badge tone="blue">{scheme.chunk_count} chunks</Badge>
             )}

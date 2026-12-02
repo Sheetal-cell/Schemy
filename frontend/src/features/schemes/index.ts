@@ -1,2 +1,9 @@
-export { useSchemesList, useSchemeDetail, useRetrievalSearch } from './hooks/useSchemes'
+export {
+  useEvaluateEligibility,
+  useRetrievalSearch,
+  useSchemeDetail,
+  useSchemeRulesDetail,
+  useSchemesCatalog,
+  useSchemesList,
+} from './hooks/useSchemes'
 export { SchemeCard, type SchemeCardProps } from './components/SchemeCard'

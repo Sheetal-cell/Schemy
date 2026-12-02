@@ -29,20 +29,28 @@ export default function ChatPage(): React.ReactElement {
     messages,
     isSending,
     sendMessage,
+    evaluateProfile,
     cancelActiveStream,
     retryFromAssistant,
     startNewCase,
   } = useChatStream()
 
-  // Support deep-linking from Documents / Schemes Browser ("Check Eligibility")
+  // Support deep-linking from Documents / Schemes Browser ("Check Eligibility" or Rule Engine evaluate)
   React.useEffect(() => {
+    const evalSchemeId = searchParams.get('evaluate')
+    const evalName = searchParams.get('name')
     const schemeQuery = searchParams.get('check')
-    if (schemeQuery && handledQueryRef.current !== schemeQuery) {
-      handledQueryRef.current = schemeQuery
+
+    if (evalSchemeId && handledQueryRef.current !== `eval:${evalSchemeId}`) {
+      handledQueryRef.current = `eval:${evalSchemeId}`
+      void evaluateProfile([evalSchemeId], evalName ?? evalSchemeId)
+      setSearchParams({}, { replace: true })
+    } else if (schemeQuery && handledQueryRef.current !== `check:${schemeQuery}`) {
+      handledQueryRef.current = `check:${schemeQuery}`
       void sendMessage(`Check my eligibility for ${schemeQuery}`)
       setSearchParams({}, { replace: true })
     }
-  }, [searchParams, sendMessage, setSearchParams])
+  }, [evaluateProfile, searchParams, sendMessage, setSearchParams])
 
   const handleFocusComposer = () => {
     composerRef.current?.focus()
@@ -154,7 +162,10 @@ export default function ChatPage(): React.ReactElement {
           className="hidden xl:col-span-4 xl:block"
         >
           <div className="sticky top-[5rem] rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-xs">
-            <ProfilePanel />
+            <ProfilePanel
+              onEvaluate={() => void evaluateProfile()}
+              isEvaluating={isSending}
+            />
           </div>
         </aside>
       </div>
@@ -169,7 +180,13 @@ export default function ChatPage(): React.ReactElement {
           side="right"
           widthClassName="max-w-md"
         >
-          <ProfilePanel />
+          <ProfilePanel
+            onEvaluate={() => {
+              setProfileDrawerOpen(false)
+              void evaluateProfile()
+            }}
+            isEvaluating={isSending}
+          />
         </Drawer>
       </div>
     </div>

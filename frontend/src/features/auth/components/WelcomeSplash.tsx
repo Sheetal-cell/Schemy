@@ -95,15 +95,15 @@ export function WelcomeSplash(): React.ReactElement | null {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 sg-dot-grid opacity-70" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-purple-600/25 blur-3xl sg-animate-aurora"
+        className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-indigo-500/16 blur-3xl sg-animate-aurora"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 bottom-1/4 h-96 w-96 rounded-full bg-pink-500/20 blur-3xl sg-animate-float-slow"
+        className="pointer-events-none absolute -right-20 bottom-1/4 h-96 w-96 rounded-full bg-slate-400/10 blur-3xl sg-animate-float-slow"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/15 blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/12 blur-3xl"
       />
 
       {/* Centered frosted welcome card */}
@@ -117,11 +117,11 @@ export function WelcomeSplash(): React.ReactElement | null {
         <div className="relative mb-6 flex h-24 w-24 items-center justify-center">
           <div
             aria-hidden="true"
-            className="absolute inset-0 rounded-full border-2 border-dashed border-accent-pink/60 sg-animate-spin-slow"
+            className="absolute inset-0 rounded-full border-2 border-dashed border-accent-primary/50 sg-animate-spin-slow"
           />
           <div
             aria-hidden="true"
-            className="absolute -inset-2 rounded-full bg-gradient-to-tr from-purple-600/25 via-pink-500/25 to-blue-500/25 blur-md"
+            className="absolute -inset-2 rounded-full bg-gradient-to-tr from-indigo-500/20 via-slate-400/15 to-blue-500/20 blur-md"
           />
           {data.user.picture && !avatarFailed ? (
             <img

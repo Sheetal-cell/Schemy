@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { RotateCcw, Shield, Sparkles } from 'lucide-react'
+import { ArrowRight, RotateCcw, Scale, Shield, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type {
   ProfileCategory,
@@ -35,7 +35,15 @@ function parseBoolSelect(raw: string): boolean | null {
   return raw === 'true'
 }
 
-export function ProfilePanel(): React.ReactElement {
+export interface ProfilePanelProps {
+  onEvaluate?: () => void
+  isEvaluating?: boolean
+}
+
+export function ProfilePanel({
+  onEvaluate,
+  isEvaluating = false,
+}: ProfilePanelProps = {}): React.ReactElement {
   const { t } = useTranslation()
   const profile = useProfileStore((s) => s.profile)
   const activeSampleId = useProfileStore((s) => s.activeSampleId)
@@ -302,6 +310,20 @@ export function ProfilePanel(): React.ReactElement {
           />
         </div>
       </div>
+
+      {onEvaluate && (
+        <Button
+          variant="primary"
+          size="md"
+          onClick={onEvaluate}
+          isLoading={isEvaluating}
+          className="w-full justify-center shadow-sm"
+        >
+          <Scale className="h-4 w-4" aria-hidden="true" />
+          <span>{isEvaluating ? t('profile.evaluatingButton') : t('profile.evaluateButton')}</span>
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      )}
 
       <div className="flex items-start gap-2 rounded-lg border border-border-subtle bg-bg-subtle p-2.5 text-[11px] text-ink-muted">
         <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-primary" aria-hidden="true" />

@@ -1,10 +1,7 @@
 {
   "app": {
     "name": "SchemeGuide",
-    "tagline": "सत्यापित पात्रता और आधिकारिक प्रमाण",
-    "backendOnline": "बैकएंड ऑनलाइन",
-    "backendOffline": "बैकएंड ऑफ़लाइन",
-    "backendChecking": "एपीआई जांच जारी"
+    "tagline": "सत्यापित पात्रता और आधिकारिक प्रमाण"
   },
   "nav": {
     "chat": "पात्रता सहायक",
@@ -93,6 +90,8 @@
     "samplePlaceholder": "नमूना परिवार चुनें...",
     "sampleBadge": "नमूना इनपुट",
     "clear": "साफ़ करें",
+    "evaluateButton": "पात्रता जांचें (Rule Engine)",
+    "evaluatingButton": "जांच जारी है...",
     "privacyNote": "नाम, रोल नंबर, ईमेल या खाते की आवश्यकता नहीं है।",
     "additionalCriteriaHeading": "CSSS और अतिरिक्त मानदंड",
     "samples": {
@@ -190,6 +189,8 @@
     "rulesVerified": "नियम सत्यापित",
     "rulesUnverified": "सत्यापन लंबित",
     "uncertainWarning": "इस योजना के नियम असत्यापित या अपूर्ण हैं। कृपया आधिकारिक पोर्टल पर पात्रता की पुष्टि करें।",
+    "outdatedWarning": "यह दिशानिर्देश ऐतिहासिक समीक्षा के लिए चिह्नित है और वर्तमान शैक्षणिक वर्ष के लिए पुराना हो सकता है।",
+    "ruleEngineSummary": "बैकएंड के नियतात्मक Python RuleEngine (POST /api/v1/eligibility/evaluate) द्वारा सीधे जांचा गया परिणाम।",
     "effectiveDate": "प्रभावी तिथि / अवधि",
     "conditionsEvaluated": "जांची गई शर्तें",
     "requiredLabel": "आवश्यक",
@@ -287,6 +288,9 @@
     "emptyDescription": "अपना फ़िल्टर साफ़ करें या कोई अन्य समीक्षा स्थिति चुनें।",
     "backToSchemes": "योजनाओं पर वापस जाएं",
     "rulesSection": "पात्रता नियम",
+    "rulesLoadedCount": "{{count}} नियतात्मक नियम शर्तें",
+    "outdatedBadge": "पुराना हो सकता है",
+    "inspectCitation": "स्रोत उद्धरण देखें",
     "rulesPending": "अंतिम पात्रता निर्णय से पहले बैकएंड नियम कॉन्फ़िगरेशन में सत्यापित नियमों की पुष्टि आवश्यक है।",
     "referencesSection": "आधिकारिक दस्तावेज़ संदर्भ",
     "statuses": {

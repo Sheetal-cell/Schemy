@@ -15,7 +15,7 @@ export default function EvaluationPage(): React.ReactElement {
         <p className="text-sm text-ink-secondary sm:text-base">{t('eval.subtitle')}</p>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-950">
+      <div className="flex items-start gap-2.5 rounded-xl border border-status-needsInfoBorder bg-status-needsInfoBg/70 p-4 text-sm text-ink-primary">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{t('eval.pendingNotice')}</span>
       </div>

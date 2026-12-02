@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { streamChatMessage } from '@/api/chat/chatApi'
+import { evaluateEligibility } from '@/api/eligibility/eligibilityApi'
 import { normalizeApiError } from '@/api/errors'
 import { deletePdfSession } from '@/api/pdf/pdfWorkflowApi'
 import type { ChatTurn } from '@/api/schema'
 import { normalizeBackendVerdict } from '@/features/verdict'
+import i18n from '@/i18n'
 import {
   type ChatMessage,
   normalizeCitations,
@@ -163,6 +165,87 @@ export function useChatStream() {
     [addMessage, appendMessageDelta, sessionId, setSending, updateMessage],
   )
 
+  const evaluateProfile = useCallback(
+    async (schemeIds?: string[], schemeLabel?: string) => {
+      if (useChatStore.getState().isSending) return
+
+      const profile = useProfileStore.getState().profile
+      const language = useUiStore.getState().language
+      const requestLabel = schemeLabel
+        ? language === 'hi'
+          ? `वर्तमान प्रोफ़ाइल से ${schemeLabel} की पात्रता जांचें`
+          : `Evaluate eligibility for ${schemeLabel} with my current profile`
+        : language === 'hi'
+          ? 'मेरी वर्तमान प्रोफ़ाइल की पात्रता जांचें (Rule Engine)'
+          : 'Evaluate eligibility with my current profile (Rule Engine)'
+
+      const userMsg: ChatMessage = {
+        id: createId('user'),
+        role: 'user',
+        content: requestLabel,
+        createdAt: new Date().toISOString(),
+        lang: language,
+      }
+
+      const assistantId = createId('assistant')
+      const assistantPlaceholder: ChatMessage = {
+        id: assistantId,
+        role: 'assistant',
+        content: '',
+        createdAt: new Date().toISOString(),
+        lang: language,
+        isStreaming: true,
+      }
+
+      addMessage(userMsg)
+      addMessage(assistantPlaceholder)
+      setSending(true)
+
+      const controller = new AbortController()
+      abortRef.current = controller
+
+      try {
+        const res = await evaluateEligibility(
+          {
+            profile,
+            scheme_ids: schemeIds && schemeIds.length > 0 ? schemeIds : null,
+          },
+          controller.signal,
+        )
+        const normalizedVerdicts = res.verdicts.map((v) =>
+          normalizeBackendVerdict(v as unknown as Record<string, unknown>),
+        )
+        updateMessage(assistantId, {
+          content: i18n.t('verdict.ruleEngineSummary'),
+          mode: 'ELIGIBILITY',
+          lang: language,
+          verdicts: normalizedVerdicts,
+          disclaimer:
+            language === 'hi'
+              ? 'केवल मार्गदर्शन के लिए। आधिकारिक पोर्टल (scholarships.gov.in) पर पुष्टि करें।'
+              : 'This is informational. Confirm on the official portal.',
+          isStreaming: false,
+        })
+      } catch (err) {
+        const normalized = normalizeApiError(err)
+        if (normalized.code === 'ABORTED') {
+          updateMessage(assistantId, { isStreaming: false })
+        } else {
+          updateMessage(assistantId, {
+            isStreaming: false,
+            error: normalized.message,
+          })
+        }
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null
+        }
+        setSending(false)
+      }
+    },
+    [addMessage, setSending, updateMessage],
+  )
+
   const retryFromAssistant = useCallback(
     (assistantMessageId: string) => {
       const currentMessages = useChatStore.getState().messages
@@ -199,6 +282,7 @@ export function useChatStream() {
     messages,
     isSending,
     sendMessage,
+    evaluateProfile,
     cancelActiveStream,
     retryFromAssistant,
     startNewCase,

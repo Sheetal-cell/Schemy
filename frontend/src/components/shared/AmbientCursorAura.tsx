@@ -66,8 +66,9 @@ export function AmbientCursorAura(): React.ReactElement | null {
           isDark ? 'opacity-60' : 'opacity-25'
         }`}
         style={{
-          background:
-            'radial-gradient(circle, rgba(168, 85, 247, 0.14) 0%, rgba(236, 72, 153, 0.08) 42%, transparent 72%)',
+          background: isDark
+            ? 'radial-gradient(circle, rgba(99, 102, 241, 0.13) 0%, rgba(148, 163, 184, 0.06) 44%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(168, 85, 247, 0.14) 0%, rgba(236, 72, 153, 0.08) 42%, transparent 72%)',
         }}
       />
     </div>

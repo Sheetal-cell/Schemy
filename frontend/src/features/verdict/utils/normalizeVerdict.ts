@@ -91,6 +91,7 @@ export function normalizeBackendVerdict(raw: Record<string, unknown>): BackendSc
     rules_verified: typeof raw.rules_verified === 'boolean' ? raw.rules_verified : true,
     rules_effective_from:
       typeof raw.rules_effective_from === 'string' ? raw.rules_effective_from : null,
+    may_be_outdated: typeof raw.may_be_outdated === 'boolean' ? raw.may_be_outdated : false,
     official_url: typeof raw.official_url === 'string' ? raw.official_url : '',
   }
 }
