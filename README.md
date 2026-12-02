@@ -2,26 +2,48 @@
 
 A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
 
-> **Development status (28 November 2026):** F1 structure-aware PDF chunking, F2 hybrid retrieval, and F3 cross-encoder reranking are implemented and merged into `main`. English/Hindi retrieval has been exercised against a populated 662-chunk index using the pinned real embedding and reranker models. CI passes 69 backend tests, 8 model-service contract tests, and frontend checks. Team-wide clean-clone acceptance and gold-set retrieval evaluation remain pending. See [Current implementation status](#current-implementation-status).
+> **Development status (2 December 2026):** F1–F3 retrieval infrastructure and Track A features F8, F15, F17, F18 and F23 are merged into `main`. The merged PR passed GitHub Actions backend, frontend and offline-check workflows. Consolidated local verification reported 191 backend tests, 8 model-service tests, and 16 focused F17/F18 tests passing; Ruff passed. A real-model-service/PostgreSQL index build processed 662 chunks and the repeat build reused all 656 cached embeddings. These results validate the tested components, not a complete deployed assistant. The chat-stream and trace-report APIs are not registered yet, the evaluation page is a placeholder, and the source/rule review mismatch described below must be resolved before definitive eligibility use. See [Current implementation status](#current-implementation-status).
 
 ## Architecture and technology
 
 > **Team setup:** Use the Track A shared model-service and PostgreSQL snapshot workflow below. Teammates do not install PyTorch or download embedding/reranker weights locally.
 
-| Layer | Technology | Role / status |
+| Layer | Technology | Current implementation |
 |---|---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next | UI scaffold |
-| Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | API scaffold |
-| Database | PostgreSQL 16 + pgvector (Docker) | Integrated with the F2 retrieval repository and vector search |
-| Local LLM | Qwen2.5:7B via Ollama | Selected for extraction/explanation; integration pending |
-| Embeddings | `intfloat/multilingual-e5-small` (384 dimensions) | Integrated through the shared model service; pinned revision in `configs/models.json` |
-| Reranker | `BAAI/bge-reranker-v2-m3` | Integrated after RRF via the shared CPU model service; pinned revision in `configs/models.json` |
-| Lexical retrieval | BM25 | Integrated with pgvector, RRF and cross-encoder reranking |
-| PDF text extraction | PyMuPDF | Implemented |
-| OCR | Tesseract 5.5.3 + pytesseract + Pillow | Optional OCR implemented |
-| Tests | pytest | Backend suite and model-service contract tests; see verification status below |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next | Landing, scheme/document browser, scheme detail, PDF review, chat UI, trace UI and evaluation placeholder |
+| Backend API | Python 3.11, FastAPI, Pydantic v2 | Health, Google OAuth, session PDF review, document catalogue, citations, hybrid retrieval and deterministic eligibility endpoints |
+| Database | PostgreSQL 16 + pgvector | Chunk index, vector search and revision-scoped embedding cache |
+| Embeddings | `intfloat/multilingual-e5-small`, 384 dimensions | Shared authenticated model service; immutable revision in `configs/models.json` |
+| Reranker | `BAAI/bge-reranker-v2-m3` | Shared CPU model service, called after RRF; immutable revision in `configs/models.json` |
+| Lexical retrieval | BM25 + RRF | Combined with pgvector semantic candidates |
+| PDF extraction | PyMuPDF | Page-aware and structure-aware chunking |
+| OCR | Tesseract + pytesseract + Pillow | Optional English/Hindi OCR for pages without embedded text |
+| LLM client | Ollama / Gemini adapters and capped-call utilities | Configured client/orchestration components exist; the chat API is not yet wired into FastAPI |
+| Evaluation | pytest, offline gates and evaluation scripts | Contract/unit tests and synthetic gates; production-quality gold-set and measured cost results remain pending |
 
-The implemented F2 retrieval pipeline is **BM25 + multilingual pgvector search + Reciprocal Rank Fusion (RRF) + BGE cross-encoder reranking**. It returns ranked evidence chunks and provenance; it does not decide scholarship eligibility. Eligibility must be decided by a separate deterministic Python rule engine, never by the LLM.
+The implemented retrieval pipeline is **BM25 + multilingual pgvector + Reciprocal Rank Fusion (RRF) + BGE cross-encoder reranking**. It returns ranked evidence chunks with source/page provenance. Retrieval does not decide scholarship eligibility. The separate Python rule engine evaluates only the scheme rules loaded from `data/gold/`; it must never delegate eligibility decisions to an LLM.
+
+### Current API surface and integration boundaries
+
+The FastAPI application registers these route groups under `/api/v1`:
+
+| Route | Purpose |
+|---|---|
+| `GET /health` | Basic process/configuration response; **not** a database or model readiness probe |
+| `/auth/*` | Google OAuth login, callback, session and sign-out |
+| `/pdf-sessions/*` | Authenticated, temporary uploaded-PDF draft and citation-verification workflow |
+| `GET /documents`, `GET /documents/{source_id}`, `GET /documents/{source_id}/pdf` | Source-document catalogue and local PDF serving when the file is present |
+| `GET /citations/{chunk_id}` | Resolve a stored evidence chunk into citation metadata |
+| `POST /retrieval/search` | BM25 + pgvector + RRF + cross-encoder evidence retrieval |
+| `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /eligibility/evaluate` | Scheme catalogue and deterministic rule evaluation |
+
+**Not yet connected end to end:** the frontend chat hook calls `POST /api/v1/chat/stream`, but no chat router is registered in `backend/app/main.py`. The trace dashboard expects `GET /api/v1/traces/report`, but no trace router is registered. The evaluation page explicitly displays a pending/no-endpoint state. The chat orchestrator, trace services and UI components in the repository should therefore be treated as implementation components, not as proof that these user journeys currently work through the running API.
+
+The backend `/health` response currently reports `db: "not_checked"` and `models_loaded: false`; a successful health response alone does not prove database connectivity, a populated index, or loaded real models. Check the shared model service's own `/health` endpoint and run a real retrieval request when validating the integrated stack.
+
+### Eligibility source-review warning
+
+The current `data/gold/csss.json` file sets `verified: true`, while its matching entry in `data/sources.json` is still marked `review_required`. The source manifest explicitly says no document is automatically approved for definitive decisions and requires current-year/amendment review. Treat this mismatch as a release blocker: reconcile the rule's verification state with a human-reviewed, current official source and academic-year applicability before using the CSSS endpoint for real eligibility decisions. Only one scheme rule file (`csss.json`) is currently present under `data/gold/`; the other listed schemes do not yet have active deterministic rule files.
 
 ## 1. Prerequisites
 
@@ -323,8 +345,8 @@ no extractable text, draft generation fails explicitly. Citation verification
 confirms exact text and page only; it does not establish that the source itself
 is authoritative, current, or legally conclusive.
 
-## 10. Run checks
-### 8.5 F1: structure-aware PDF chunking
+## Retrieval implementation details
+### F1: structure-aware PDF chunking
 
 F1 extends page-aware extraction with structure-aware chunking. Chunks retain source and scheme metadata, 1-based page numbers, extraction method, document hash, and section hierarchy (`section_index`, `section_title`, and `section_path`) so retrieval results can be traced back to the source document. The default chunking parameters are 1,200 characters with 180 characters of overlap; adjust them only when validating a new source set.
 
@@ -336,7 +358,7 @@ python scripts/extract_scheme_pdfs.py --ocr
 
 Inspect `data/processed/chunks.jsonl` and `data/processed/ingestion_report.json`. Manually verify OCR-derived names, dates, amounts, thresholds, tables and Hindi text against the source PDFs before building an index.
 
-### 8.6 F2: hybrid retrieval implementation and API
+### F2: hybrid retrieval implementation and API
 
 F2 is implemented on `main`. The retrieval flow is:
 
@@ -376,7 +398,7 @@ Invoke-RestMethod -Method Post `
     -Body $body
 ```
 
-**Integrated verification completed on 28 November 2026:** English and Hindi queries both returned HTTP 200 using the real shared embedding/reranker service and populated PostgreSQL index. The tested index contained 662 chunks and no fake embeddings. F2 retrieval tests passed. F3 is separately verified by authenticated, pinned-model client checks, readiness/fail-closed tests, candidate coverage checks, and model-service score-order/tie tests. Current CI passes 69 backend tests and 8 model-service contract tests. Offline contract tests are not a semantic quality benchmark; a reviewed gold-set evaluation and second-machine clean-clone acceptance test remain pending.
+**Integrated verification completed on 28 November 2026:** English and Hindi queries both returned HTTP 200 using the real shared embedding/reranker service and populated PostgreSQL index. The tested index contained 662 chunks and no fake embeddings. F2 retrieval tests passed. F3 is separately verified by authenticated, pinned-model client checks, readiness/fail-closed tests, candidate coverage checks, and model-service score-order/tie tests. The 2 December 2026 merged feature-branch verification reported 191 backend tests and 8 model-service contract tests passing. Offline contract tests are not a semantic quality benchmark; a reviewed gold-set evaluation and second-machine clean-clone acceptance test remain pending.
 
 ### F3: cross-encoder reranking verification
 
@@ -384,7 +406,7 @@ F3 verifies the cross-encoder stage that runs after RRF in the F2 retrieval pipe
 
 The model-service contract rejects blank queries/text and duplicate candidate IDs. Tests cover score-based ordering, deterministic tie-breaking, authenticated requests, pinned model metadata, readiness failures, and complete result coverage. The real deployment must run with `FAKE_MODELS=0`; fake-mode CI tests validate contracts only and must not be reported as real-model ranking-quality results. F3 does not require rebuilding the 662-chunk embedding index.
 
-### 8.7 Run the integrated Docker backend and database
+### Run the integrated Docker backend and database
 
 For the integrated F2 stack, copy `.env.example` to `.env`, then set `EMBEDDER_URL` to the team's reachable shared model-service URL and `MODEL_SERVICE_API_KEY` to the secret supplied by the service owner. Do not commit `.env`. Set `MODEL_SERVICE_TIMEOUT=300` for cold-start/model-service requests. Start services from the repository root:
 
@@ -400,34 +422,60 @@ Invoke-RestMethod http://localhost:8000/health
 
 The teammate Compose stack starts PostgreSQL and the backend. The shared model service is deployed separately by its owner; do not start a local model-service container on every teammate laptop. The backend container reaches the shared service using the configured `EMBEDDER_URL` and authenticated API key. For the backend's direct Python development server, configure the database and model-service environment variables in that terminal before starting Uvicorn.
 
-## 9. Run checks
+## 10. Run checks
 
-Backend tests (from the backend directory with the virtual environment active):
+Run the core checks from the repository root. Activate/install the backend environment first as described above.
+
+**Backend tests:**
 
 ```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-pytest -v
+Push-Location backend
+python -m pytest -q
+Pop-Location
 ```
 
-Frontend production build (from the frontend directory):
+**Model-service contract tests (fake mode; no model downloads):**
 
 ```powershell
-cd frontend
+$env:PYTHONPATH = (Join-Path $PWD "model-service")
+$env:FAKE_MODELS = "1"
+python -m pytest model-service/tests -q
+Remove-Item Env:PYTHONPATH
+Remove-Item Env:FAKE_MODELS
+```
+
+**Offline evaluation gates:**
+
+```powershell
+python eval/gate.py
+Push-Location backend
+python ../eval/roman_hindi_eval.py
+Pop-Location
+```
+
+**Frontend tests, typecheck and production build:**
+
+```powershell
+Push-Location frontend
+npm ci
+npm test -- --passWithNoTests
+npm run typecheck
 npm run build
+Pop-Location
 ```
+
+**Important:** fake-mode model-service tests validate the API contract only. They do not validate embedding quality, reranking quality, or a real model deployment. The F17 cost tool also needs real run JSONL files and caller-supplied prices before it can produce a meaningful empirical comparison.
 
 ## 11. Daily startup and shutdown
 
 After initial installation, dependencies normally do not need to be reinstalled every day.
 
 1. Start Docker Desktop.
-2. Start the Ollama application.
-3. Open the project in VS Code.
-4. From the project root, start the database: `docker compose --env-file .env -f infra/docker-compose.yml up -d`.
+2. Open the project in VS Code.
+3. From the project root, start the database: `docker compose --env-file .env -f infra/docker-compose.yml up -d`.
 5. In a backend terminal: `cd backend`, activate `.venv`, and run `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`.
 6. In another terminal: `cd frontend`, then run `npm run dev`.
-7. Open http://localhost:5173.
+6. Open http://localhost:5173.
 
 To stop the database container while preserving its named volume:
 
@@ -452,7 +500,7 @@ docker compose -f infra/docker-compose.yml down -v
 - **Port 8000 or 5173 is already in use:** Stop the other process using that port or configure the development server to use another port.
 - **Docker commands fail:** Start Docker Desktop and wait for the engine to finish starting; then retry `docker ps`.
 - **Database connection fails:** Check `docker ps` and `docker compose -f infra/docker-compose.yml logs`; confirm the container is healthy and port 5432 is free.
-- **Ollama/model connection fails:** Start Ollama, confirm the model appears in `ollama list`, and check `OLLAMA_MODEL` in `.env`.
+- **Ollama/model connection fails:** The current registered API does not expose the chat-stream route. If developing the not-yet-wired LLM orchestration locally, start Ollama, confirm the model appears in `ollama list`, and check `OLLAMA_MODEL` in `.env`.
 - **Frontend cannot reach the API:** Confirm the backend is running at `http://127.0.0.1:8000` and inspect the backend terminal for errors.
 
 ## Product safety and correctness constraints
@@ -466,30 +514,50 @@ docker compose -f infra/docker-compose.yml down -v
 
 ## Current implementation status
 
-**Implemented**
-- Initial repository scaffold, frontend shell and FastAPI health/configuration foundation.
-- PostgreSQL + pgvector Docker Compose configuration.
-- Source manifest for eight scholarship-related documents.
-- Page-aware PDF text extraction and chunk generation.
-- Optional English/Hindi OCR for pages without embedded text.
-- Ingestion report with missing-file and OCR diagnostics.
-- Session-only PDF upload, security scanning, draft evidence, follow-up, and independent citation verification workflow.
-- Google OAuth sign-in with user-bound PDF sessions.
-- Initial document-ingestion and OCR tests.
+Status below reflects the repository contents and verification completed for the 2 December 2026 merge. “Implemented” means the code and automated checks exist; it does not imply production deployment or complete user-journey acceptance.
 
-**Still to implement**
-- Manual OCR content verification and current-source/amendment review.
-- Complete deterministic scholarship eligibility rules and their source review.
-- Complete LLM orchestration and grounded answer-generation workflow.
-- Verified scheme-specific eligibility rules and deterministic rule engine.
-- Complete scholarship LLM orchestration and the verified-rules scholarship chat workflow.
-- Full Hindi/English frontend experience, citations and page-level evidence display.
-- End-to-end evaluation: retrieval recall/MRR, extraction accuracy, verdict accuracy, refusal/injection handling, latency and cost.
+### Implemented and merged
 
-**F1, F2 and F3 implementation status:** Structure-aware chunking, the pgvector schema/repository, BM25 retrieval, multilingual query embeddings, RRF fusion, pinned cross-encoder reranking, the retrieval API, reranker contract validation, and index snapshot tooling are implemented and merged into `main`. The local integration path was verified with the real model service and a populated 662-row index; English and Hindi retrieval requests both succeeded. CI passes 69 backend tests and 8 model-service contract tests. The remaining acceptance work is a second-machine clean-clone/restore run and a reviewed gold-set evaluation (Recall@k/MRR).
+- **F1 — Structure-aware PDF ingestion:** page-aware extraction, optional English/Hindi OCR, section hierarchy metadata, document hashes and ingestion diagnostics.
+- **F2 — Hybrid retrieval:** Unicode-aware BM25, multilingual E5 query embeddings, PostgreSQL/pgvector semantic retrieval and Reciprocal Rank Fusion.
+- **F3 — Cross-encoder reranking:** pinned BGE reranker through the authenticated shared model service, with model/revision/readiness validation and fail-closed behavior.
+- **F8 — Confidence/refusal gate:** conservative reranker score and score-margin checks; thresholds are provisional and require calibration on reviewed real queries.
+- **F15 — Offline evaluation gate:** retrieval baseline and synthetic verified-rule checks. The merged fixture run reported Recall@5 = 1.00 and gold-rule accuracy = 1.00 across four synthetic rule cases. These are fixture results, not measured production accuracy.
+- **F17 — Cost-ablation tooling:** accepts two JSONL model-run datasets and caller-supplied input/output prices, then reports accuracy and estimated cost. Automated tests and a synthetic smoke test passed. No genuine comparative run records/pricing are committed, so a real small-vs-large cost benchmark is still pending.
+- **F18 — Embedding cache/index builder:** checks the real shared model service against pinned model IDs/revisions, builds the pgvector index, and caches embeddings by text SHA-256 + model ID + revision + dimension. Live integration rebuilt 662 chunks; a second run reused 656 cached embeddings without re-embedding.
+- **F23 — Roman-script Hindi evaluation:** separate evaluation runner and eight synthetic cases; the merged run passed 8/8.
+- **PDF review security workflow:** Google OAuth, user-bound temporary sessions, PDF active-content/injection scanning, bounded extraction, draft claims/follow-up answers and exact quote/page verification. Session state is process-local and is not durable or shared across replicas.
+- **Document and eligibility APIs:** source catalogue, citation lookup, deterministic rule engine, scheme listing/detail and evaluation endpoints.
+- **Frontend:** React/TypeScript application shell, scheme/document browser, detail pages, PDF review UI, chat UI, trace dashboard UI and evaluation placeholder.
 
-**The complete scholarship assistant is not yet operational.** Retrieval returns evidence chunks; it does not produce a final eligibility verdict. Scheme-specific verified rules, the complete deterministic eligibility workflow, grounded answer generation, citations in the user-facing answer, and full product-level evaluation remain separate work.
+### Verification recorded for the merged feature branch
 
+| Check | Result |
+|---|---:|
+| Backend consolidated pytest run | 191 passed |
+| Model-service contract tests | 8 passed |
+| Focused F17/F18 tests | 16 passed |
+| Ruff | Passed |
+| GitHub Actions backend job | Passed |
+| GitHub Actions frontend test, typecheck and build job | Passed |
+| GitHub Actions offline repository checks | Passed |
+| F15 synthetic/offline gate | Recall@5 1.00; gold-rule accuracy 1.00 |
+| F23 Roman-script Hindi cases | 8/8 passed |
+| F18 real PostgreSQL/model-service integration | 662 chunks built; 656 cache entries reused on second run |
+
+The GitHub Actions results above are the PR checks for the feature-branch head before merge. They are not a post-merge deployment test. The live F18 integration was performed in the development environment and does not prove a teammate's clean-clone restore or hosted service availability.
+
+### Remaining work and known limitations
+
+1. **Resolve the CSSS rule/source mismatch.** `data/gold/csss.json` is marked verified, but the corresponding source-manifest entry is `review_required`. Review the complete current official guideline, amendments, academic-year validity and exact cited pages; align the manifest and rule metadata before definitive eligibility use.
+2. **Expand and review scheme rules.** Only the CSSS rule JSON currently exists. Other schemes in `data/sources.json` are document metadata, not implemented eligibility rule sets. Several sources are historical or reference-only.
+3. **Wire the chat API.** The frontend calls `/api/v1/chat/stream`, but FastAPI does not register this endpoint. The `ChatOrchestrator` currently defaults to fake retrieval, fake slot questions, a fake rule engine and fake citations unless real dependencies are injected. Do not treat the chat UI/orchestrator as a functioning grounded assistant yet.
+4. **Wire trace reporting.** The frontend expects `/api/v1/traces/report`; no trace router is included in the FastAPI application.
+5. **Complete evaluation UX and empirical evaluation.** The frontend evaluation page is a placeholder. A reviewed retrieval gold set, measured extraction/verdict/refusal metrics, latency distributions and genuine cost-ablation runs are not yet available. `docs/RESULTS.md` correctly records that no baseline has been measured.
+6. **Improve readiness and deployment operations.** The backend health route does not check the database or model service. Add real readiness checks, migrations/startup validation, secrets management, shared session storage for multi-worker deployment, and deployment smoke tests before production.
+7. **Complete team acceptance.** A second-machine clean clone must receive the real hosted model-service URL/key and matching PostgreSQL dump/manifest, restore the index, and pass the documented acceptance steps. Those external team artifacts are not stored in this repository.
+
+**Project status:** retrieval and index infrastructure are implemented and tested; several API and PDF-review components are implemented; the complete bilingual scholarship chat product is **not yet end-to-end operational or production-ready**.
 
 ---
 
