@@ -1,6 +1,6 @@
 # SchemeGuide
 
-A bilingual (English/Hindi) scholarship eligibility assistant for students, parents and community helpers. SchemeGuide is designed to retrieve evidence from official scheme documents, evaluate eligibility using **verified deterministic rules**, and use an LLM only to extract or explain information. Factual claims should be traceable to a source document and page.
+A bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
 
 > **Development status (2 December 2026):** F1–F3 retrieval infrastructure and Track A features F8, F15, F17, F18 and F23 are merged into `main`. The merged PR passed GitHub Actions backend, frontend and offline-check workflows. Consolidated local verification reported 191 backend tests, 8 model-service tests, and 16 focused F17/F18 tests passing; Ruff passed. A real-model-service/PostgreSQL index build processed 662 chunks and the repeat build reused all 656 cached embeddings. These results validate the tested components, not a complete deployed assistant. The chat-stream and trace-report APIs are not registered yet, the evaluation page is a placeholder, and the source/rule review mismatch described below must be resolved before definitive eligibility use. See [Current implementation status](#current-implementation-status).
 
@@ -55,14 +55,14 @@ Install the following before setting up the project:
 | Python | 3.11.x | https://www.python.org/downloads/ |
 | Node.js | 22 LTS or newer | https://nodejs.org/en/download/ |
 | Docker Desktop | Latest, with WSL 2 on Windows | https://docs.docker.com/desktop/setup/install/windows-install/ |
-| Ollama | Latest | https://ollama.com/download |
+| Ollama | Optional for local LLM-orchestration development | https://ollama.com/download |
 | Tesseract OCR | 5.x (5.5.3 tested) | https://github.com/UB-Mannheim/tesseract/wiki |
 | Visual Studio Code | Latest | https://code.visualstudio.com/ |
 
 **Windows notes**
 - During Python installation, enable **Add Python to PATH** and install the Python launcher.
 - Start Docker Desktop and wait until the Docker engine is running.
-- Install and start Ollama.
+- Install Ollama only if you are developing the not-yet-wired local LLM orchestration. It is not required for the currently registered document, retrieval, citation or eligibility endpoints.
 - Install Tesseract using the Windows installer linked above. In the installer, include the **English** and **Hindi** language data files (`eng` and `hin`). The default installation path used in our development environment is `C:\Program Files\Tesseract-OCR\tesseract.exe`.
 - If Tesseract is installed in a non-standard location, either add its installation folder to PATH or set `TESSERACT_CMD` as shown in the OCR section.
 
@@ -110,9 +110,9 @@ Copy-Item .env.example .env
 
 The `.env` file contains local configuration such as the database URL and Ollama model. Keep local environment values and secrets out of Git; do not commit `.env`.
 
-## 4. Download the local LLM
+## 4. Optional local LLM setup (Ollama)
 
-In PowerShell:
+This section is optional. The current FastAPI application does not register the chat-stream endpoint, so downloading Ollama does not make the frontend chat journey operational. If you are developing the local LLM orchestration components, run in PowerShell:
 
 ```powershell
 ollama pull qwen2.5:7b
