@@ -139,17 +139,13 @@ class ChatOrchestrator:
             ),
             daily_budget=DailyTokenBudget(settings.daily_token_budget),
         )
-        self.router = router or RouterService(
-            self.capped_llm
-        )
+        self.router = router or RouterService(self.capped_llm)
         self.retrieval = retrieval or FakeRetrievalService()
         self.confidence_gate = confidence_gate or ConfidenceGate()
         self.slot_agent = slot_agent or FakeSlotAgent()
         self.rule_engine = rule_engine or FakeRuleEngine()
         self.citation_service = citation_service or FakeCitationService()
-        self.explainer = explainer or ExplainerService(
-            self.capped_llm
-        )
+        self.explainer = explainer or ExplainerService(self.capped_llm)
         self.verifier = verifier or VerifierService()
 
     def run(self, req: ChatRequest) -> Generator[ChatEvent, None, None]:
@@ -211,9 +207,7 @@ class ChatOrchestrator:
                         "Please confirm on the official site."
                     )
                 ),
-                refusal_reason=(
-                    None if decision.fallback_used else "OUT_OF_SCOPE"
-                ),
+                refusal_reason=(None if decision.fallback_used else "OUT_OF_SCOPE"),
                 disclaimer=DISCLAIMER[decision.lang],
             )
             yield ChatEvent("final", final.model_dump(mode="json"))
@@ -264,9 +258,7 @@ class ChatOrchestrator:
 
         with self.trace.span("engine", trace_id=trace_id, metadata={"mode": decision.mode}):
             verdicts = self.rule_engine.evaluate(profile, hits, decision.lang)
-        citations = self.citation_service.build(
-            [str(hit["chunk_id"]) for hit in hits]
-        )
+        citations = self.citation_service.build([str(hit["chunk_id"]) for hit in hits])
         verdicts = _map_verdict_citations(verdicts, citations)
         yield ChatEvent("verdicts", {"verdicts": verdicts})
 
@@ -335,8 +327,7 @@ def _map_verdict_citations(
     citation_ids = {
         str(citation["source_chunk_id"]): str(citation["citation_id"])
         for citation in citations
-        if citation.get("source_chunk_id") is not None
-        and citation.get("citation_id") is not None
+        if citation.get("source_chunk_id") is not None and citation.get("citation_id") is not None
     }
     mapped_verdicts = []
     for verdict in verdicts:

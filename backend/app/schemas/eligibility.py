@@ -29,4 +29,12 @@ class SchemeVerdict(BaseModel):
     near_miss: str | None = None
     rules_verified: bool
     rules_effective_from: date | None = None
+    may_be_outdated: bool = False
     official_url: str = ""
+
+
+class SlotQuestion(BaseModel):
+    slot: str
+    question: str
+    input_type: Literal["number", "select", "boolean", "text"]
+    options: list[str] | None = None

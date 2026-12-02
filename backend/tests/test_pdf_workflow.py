@@ -244,9 +244,7 @@ def test_pdf_api_requires_each_stage_and_accepts_real_pdf_bytes(tmp_path):
         assert uploaded.status_code == 201
         session_id = uploaded.json()["session_id"]
 
-        other_token = auth_store.create_session(
-            AuthUser("user-2", "other@example.test")
-        )
+        other_token = auth_store.create_session(AuthUser("user-2", "other@example.test"))
         client.cookies.clear()
         client.cookies.set("schemeguide_session", other_token, path="/api/v1")
         inaccessible = client.post(

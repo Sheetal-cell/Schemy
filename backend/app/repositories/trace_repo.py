@@ -25,11 +25,7 @@ class InMemoryTraceRepository:
 
 class SQLTraceRepository:
     def __init__(self, database_url: str | None = None, engine: Engine | None = None) -> None:
-        self.engine = engine or (
-            create_engine(database_url)
-            if database_url is not None
-            else None
-        )
+        self.engine = engine or (create_engine(database_url) if database_url is not None else None)
         if self.engine is None:
             raise ValueError("A database URL or SQLAlchemy engine is required")
 
@@ -55,10 +51,7 @@ class SQLTraceRepository:
                     "trace_id": record.trace_id,
                     "redacted_query": record.redacted_query,
                     "slots_filled": record.slots_filled,
-                    "spans": [
-                        span.model_dump(mode="json")
-                        for span in record.spans
-                    ],
+                    "spans": [span.model_dump(mode="json") for span in record.spans],
                     "prompt_tokens": record.prompt_tokens,
                     "completion_tokens": record.completion_tokens,
                     "est_cost_usd": record.est_cost_usd,

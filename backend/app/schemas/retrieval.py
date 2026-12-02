@@ -1,4 +1,5 @@
 """Request and response contracts for hybrid retrieval."""
+
 from pydantic import BaseModel, Field
 
 

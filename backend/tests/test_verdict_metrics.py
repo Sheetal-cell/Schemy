@@ -15,7 +15,9 @@ def _gold_rules() -> SchemeRules:
 
 def _cases() -> list[dict[str, Any]]:
     path = ROOT / "data" / "eval" / "cases" / "verdict.jsonl"
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
 
 
 def test_gold_rules_get_every_pretend_family_right() -> None:
@@ -28,6 +30,8 @@ def test_gold_rules_get_every_pretend_family_right() -> None:
 def test_a_missing_rule_is_caught() -> None:
     rules = _gold_rules()
     kept = [c for c in rules.rules.items if c.id != "degree_course_not_diploma"]
-    without_level = rules.model_copy(update={"rules": rules.rules.model_copy(update={"items": kept})})
+    without_level = rules.model_copy(
+        update={"rules": rules.rules.model_copy(update={"items": kept})}
+    )
     score = verdict_accuracy(without_level, _cases())
     assert score["wrong"] == ["V10"]

@@ -47,10 +47,7 @@ class CappedLLMClient:
             raise LLMCallLimitExceeded("Request exceeded 6 LLM call cap")
 
         estimated_tokens = len(prompt.split()) + len((system or "").split())
-        if (
-            self.daily_budget is not None
-            and not self.daily_budget.reserve(estimated_tokens)
-        ):
+        if self.daily_budget is not None and not self.daily_budget.reserve(estimated_tokens):
             raise LLMCallLimitExceeded("Daily token budget exhausted")
 
         self.llm_calls += 1

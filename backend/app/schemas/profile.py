@@ -1,5 +1,7 @@
 from typing import Literal
+
 from pydantic import BaseModel, Field
+
 
 class UserProfile(BaseModel):
     annual_family_income_inr: int | None = Field(default=None, ge=0, le=100_000_000)
@@ -16,5 +18,3 @@ class UserProfile(BaseModel):
     study_mode: Literal["regular", "distance", "correspondence"] | None = None
     institution_recognized: bool | None = None
     availing_other_scholarship: bool | None = None
-
-

@@ -1,4 +1,5 @@
-﻿"""Manifest-backed document catalogue and safe PDF resolution."""
+"""Manifest-backed document catalogue and safe PDF resolution."""
+
 from __future__ import annotations
 
 import json

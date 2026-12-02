@@ -3,6 +3,7 @@
 The default threshold is a conservative provisional setting. Calibrate it with
 measured pinned-reranker scores using eval/calibrate_confidence.py before release.
 """
+
 from __future__ import annotations
 
 import math

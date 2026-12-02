@@ -1,4 +1,5 @@
-﻿"""Document and citation response contracts."""
+"""Document and citation response contracts."""
+
 from pydantic import BaseModel
 
 
