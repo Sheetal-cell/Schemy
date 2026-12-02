@@ -16,6 +16,11 @@ export const API_ENDPOINTS = {
   pdfSessionVerify: (sessionId: string) => `/pdf-sessions/${encodeURIComponent(sessionId)}/verify`,
   pdfSessionById: (sessionId: string) => `/pdf-sessions/${encodeURIComponent(sessionId)}`,
 
+  // Deterministic Eligibility & Schemes (`backend/app/api/routers/eligibility.py`)
+  eligibilityEvaluate: '/eligibility/evaluate',
+  schemes: '/schemes',
+  schemeById: (schemeId: string) => `/schemes/${encodeURIComponent(schemeId)}`,
+
   // Documents, Citations & Retrieval (`backend/app/api/routers/{documents,citations,retrieval}.py`)
   documents: '/documents',
   documentById: (sourceId: string) => `/documents/${encodeURIComponent(sourceId)}`,
@@ -23,7 +28,7 @@ export const API_ENDPOINTS = {
   citationByChunkId: (chunkId: string) => `/citations/${encodeURIComponent(chunkId)}`,
   retrievalSearch: '/retrieval/search',
 
-  // Chat & Traces (`backend/app/routers/{chat,traces}.py`)
+  // Chat & Traces (`backend/app/routers/{chat,traces}.py` — not yet mounted in main.py)
   chat: '/chat',
   chatStream: '/chat/stream',
   tracesReport: '/traces/report',

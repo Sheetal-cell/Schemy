@@ -1,5 +1,17 @@
 import * as React from 'react'
 import { ExternalLink, FileCheck2, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { OFFICIAL_PORTAL_URL, REPOSITORY_URL } from '@/utils/constants'
+
+interface DeveloperProfile {
+  readonly id: string
+  readonly name: string
+  readonly username: string
+  readonly initials: string
+  readonly githubUrl: string
+  readonly avatarUrl: string
+}
 
 function GithubIcon({ className }: { className?: string }): React.ReactElement {
   return (
@@ -13,36 +25,75 @@ function GithubIcon({ className }: { className?: string }): React.ReactElement {
     </svg>
   )
 }
-import { Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
-import { OFFICIAL_PORTAL_URL, REPOSITORY_URL } from '@/utils/constants'
 
-const TEAM_GITHUB_PROFILES = [
+const TEAM_GITHUB_PROFILES: readonly DeveloperProfile[] = [
   {
-    id: 'member-1',
-    label: 'Contributor 1',
-    initials: 'C1',
-    githubUrl: REPOSITORY_URL,
+    id: 'shreyaushi-Das',
+    name: 'Shreyaushi Das',
+    username: 'shreyaushi-Das',
+    initials: 'SD',
+    githubUrl: 'https://github.com/shreyaushi-Das',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/185457484?v=4',
   },
   {
-    id: 'member-2',
-    label: 'Contributor 2',
-    initials: 'C2',
-    githubUrl: REPOSITORY_URL,
+    id: 'Prasanjit7485',
+    name: 'Prasanjit Mishra',
+    username: 'Prasanjit7485',
+    initials: 'PM',
+    githubUrl: 'https://github.com/Prasanjit7485',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/185937778?v=4',
   },
   {
-    id: 'member-3',
-    label: 'Contributor 3',
-    initials: 'C3',
-    githubUrl: REPOSITORY_URL,
+    id: 'Sheetal-cell',
+    name: 'Sheetal Bajaj',
+    username: 'Sheetal-cell',
+    initials: 'SB',
+    githubUrl: 'https://github.com/Sheetal-cell',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/183822317?v=4',
   },
   {
-    id: 'member-4',
-    label: 'Contributor 4',
-    initials: 'C4',
-    githubUrl: REPOSITORY_URL,
+    id: 'roychowdhury-arghya',
+    name: 'Arghya Roy Chowdhury',
+    username: 'roychowdhury-arghya',
+    initials: 'AR',
+    githubUrl: 'https://github.com/roychowdhury-arghya',
+    avatarUrl: 'https://avatars.githubusercontent.com/u/183939897?v=4',
   },
-] as const
+]
+
+function DeveloperProfileLink({ person }: { person: DeveloperProfile }): React.ReactElement {
+  const [imgFailed, setImgFailed] = React.useState(false)
+
+  return (
+    <a
+      href={person.githubUrl}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${person.name} (@${person.username}) GitHub profile`}
+      title={`${person.name} (@${person.username}) · GitHub`}
+      className="group relative inline-flex max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-canvas p-1 pr-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-primary/40 hover:shadow-xs"
+    >
+      {!imgFailed ? (
+        <img
+          src={person.avatarUrl}
+          alt={person.name}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="h-8 w-8 shrink-0 rounded-full border border-border-subtle object-cover"
+        />
+      ) : (
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full sg-pinky-purple text-xs font-semibold text-white">
+          {person.initials}
+        </span>
+      )}
+      <span className="truncate text-xs font-medium text-ink-primary transition-colors group-hover:text-accent-primary">
+        {person.name}
+      </span>
+      <GithubIcon className="h-3.5 w-3.5 shrink-0 text-ink-secondary transition-colors group-hover:text-accent-primary" />
+    </a>
+  )
+}
 
 export function Footer(): React.ReactElement {
   const { t } = useTranslation()
@@ -151,24 +202,9 @@ export function Footer(): React.ReactElement {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Meet the Developers
             </h3>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               {TEAM_GITHUB_PROFILES.map((person) => (
-                <a
-                  key={person.id}
-                  href={person.githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${person.label} GitHub profile`}
-                  title={`${person.label} · GitHub`}
-                  className="group relative inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-canvas p-1 pr-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-primary/40 hover:shadow-xs"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-purple-700 via-fuchsia-600 to-pink-500 text-xs font-semibold text-white">
-                    {person.initials}
-                  </span>
-                  <GithubIcon
-                    className="h-4 w-4 text-ink-secondary transition-colors group-hover:text-accent-primary"
-                  />
-                </a>
+                <DeveloperProfileLink key={person.id} person={person} />
               ))}
             </div>
           </div>

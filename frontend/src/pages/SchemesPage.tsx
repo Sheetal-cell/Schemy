@@ -16,7 +16,7 @@ import {
   Select,
   Skeleton,
 } from '@/components/ui'
-import { SchemeCard, useRetrievalSearch, useSchemesList } from '@/features/schemes'
+import { SchemeCard, useRetrievalSearch, useSchemesCatalog, useSchemesList } from '@/features/schemes'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useChatStore } from '@/store/chatStore'
 import { useUiStore } from '@/store/uiStore'
@@ -32,10 +32,20 @@ const STATUS_OPTIONS = [
 export default function SchemesPage(): React.ReactElement {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const language = useUiStore((s) => s.language)
   const { data: items, isLoading, isError, error, refetch } = useSchemesList()
+  const { data: catalogSchemes } = useSchemesCatalog(language)
   const retrievalMutation = useRetrievalSearch()
   const setActiveCitation = useChatStore((s) => s.setActiveCitation)
   const setEvidenceOpen = useUiStore((s) => s.setEvidenceOpen)
+
+  const catalogById = React.useMemo(() => {
+    const map = new Map<string, NonNullable<typeof catalogSchemes>[number]>()
+    for (const s of catalogSchemes ?? []) {
+      map.set(s.scheme_id, s)
+    }
+    return map
+  }, [catalogSchemes])
 
   const [searchTerm, setSearchTerm] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string>('')
@@ -60,7 +70,14 @@ export default function SchemesPage(): React.ReactElement {
   }, [items, debouncedSearch, statusFilter])
 
   const handleCheckEligibility = (scheme: DocumentSummary) => {
-    navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
+    const hasCatalogEntry = catalogById.has(scheme.source_id)
+    if (hasCatalogEntry) {
+      navigate(
+        `/assistant?evaluate=${encodeURIComponent(scheme.source_id)}&name=${encodeURIComponent(scheme.scheme_name)}`,
+      )
+    } else {
+      navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
+    }
   }
 
   const handlePassageSearch = (e: React.FormEvent) => {
@@ -249,7 +266,11 @@ export default function SchemesPage(): React.ReactElement {
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {filteredSchemes.map((scheme, idx) => (
             <Reveal key={scheme.source_id} delayMs={Math.min(idx * 65, 320)}>
-              <SchemeCard scheme={scheme} onCheckEligibility={handleCheckEligibility} />
+              <SchemeCard
+                scheme={scheme}
+                catalogMeta={catalogById.get(scheme.source_id)}
+                onCheckEligibility={handleCheckEligibility}
+              />
             </Reveal>
           ))}
         </div>

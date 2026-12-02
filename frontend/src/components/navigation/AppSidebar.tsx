@@ -13,7 +13,6 @@ import {
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BackendStatusPill } from '@/components/shared/BackendStatusPill'
 import { LanguageSelector } from '@/components/shared/LanguageSelector'
 import { SoundToggle } from '@/components/shared/SoundToggle'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
@@ -182,7 +181,6 @@ export function AppSidebar({
               <SoundToggle compact />
             </div>
           </div>
-          <BackendStatusPill />
         </div>
       )}
     </div>

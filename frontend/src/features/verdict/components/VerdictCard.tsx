@@ -131,6 +131,14 @@ export function VerdictCard({ verdict, citations = [] }: VerdictCardProps): Reac
         </div>
       )}
 
+      {/* Historical / Outdated source warning */}
+      {verdict.may_be_outdated && (
+        <div className="flex items-start gap-2 rounded-lg border border-status-needsInfoBorder bg-status-needsInfoBg/50 p-3 text-xs text-ink-primary">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-needsInfo" aria-hidden="true" />
+          <span>{t('verdict.outdatedWarning')}</span>
+        </div>
+      )}
+
       {/* Effective date */}
       {verdict.rules_effective_from && (
         <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
@@ -192,7 +200,7 @@ export function VerdictCard({ verdict, citations = [] }: VerdictCardProps): Reac
 
       {/* Near-miss explanation */}
       {verdict.near_miss && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950">
+        <div className="rounded-lg border border-status-needsInfoBorder bg-status-needsInfoBg/70 p-3 text-xs leading-relaxed text-ink-primary">
           <p className="font-semibold">{t('verdict.nearMiss')}</p>
           <p className="mt-1">{verdict.near_miss}</p>
         </div>

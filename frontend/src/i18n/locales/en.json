@@ -1,10 +1,7 @@
 {
   "app": {
     "name": "SchemeGuide",
-    "tagline": "Verified Eligibility & Official Evidence",
-    "backendOnline": "Backend Online",
-    "backendOffline": "Backend Offline",
-    "backendChecking": "Checking API"
+    "tagline": "Verified Eligibility & Official Evidence"
   },
   "nav": {
     "chat": "Eligibility Assistant",
@@ -93,6 +90,8 @@
     "samplePlaceholder": "Choose a sample family...",
     "sampleBadge": "Sample Input",
     "clear": "Clear",
+    "evaluateButton": "Evaluate Eligibility (Rule Engine)",
+    "evaluatingButton": "Evaluating...",
     "privacyNote": "No name, roll number, email, or account required.",
     "additionalCriteriaHeading": "CSSS & Additional Criteria",
     "samples": {
@@ -190,6 +189,8 @@
     "rulesVerified": "Rules Verified",
     "rulesUnverified": "Verification Pending",
     "uncertainWarning": "Rules for this scheme are unverified or incomplete. Confirm eligibility directly on the official portal.",
+    "outdatedWarning": "Source guideline is flagged for historical review and may be outdated for the current academic year.",
+    "ruleEngineSummary": "Evaluated directly by the deterministic backend Python RuleEngine (POST /api/v1/eligibility/evaluate).",
     "effectiveDate": "Effective / Period",
     "conditionsEvaluated": "Conditions evaluated",
     "requiredLabel": "Required",
@@ -287,6 +288,9 @@
     "emptyDescription": "Try clearing your filter or selecting a different review status.",
     "backToSchemes": "Back to Schemes",
     "rulesSection": "Eligibility Rules",
+    "rulesLoadedCount": "{{count}} deterministic rule conditions",
+    "outdatedBadge": "May Be Outdated",
+    "inspectCitation": "Inspect Source Quote",
     "rulesPending": "Verified deterministic rules for this scheme must be confirmed in the backend rule configuration before definitive eligibility decisions.",
     "referencesSection": "Official Document References",
     "statuses": {

@@ -16,7 +16,7 @@ export function RefusalNotice({ reason }: RefusalNoticeProps): React.ReactElemen
   return (
     <div
       role="status"
-      className="flex items-start gap-3 rounded-xl border border-status-ineligibleBorder bg-status-ineligibleBg/70 p-3.5 text-xs text-red-950"
+      className="flex items-start gap-3 rounded-xl border border-status-ineligibleBorder bg-status-ineligibleBg/70 p-3.5 text-xs text-ink-primary"
     >
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-status-ineligible" aria-hidden="true" />
       <div className="space-y-1">

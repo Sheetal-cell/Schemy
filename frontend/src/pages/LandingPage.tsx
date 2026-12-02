@@ -217,7 +217,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(scrollY * 0.12).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute -left-24 top-12 h-96 w-96 rounded-full blur-3xl sg-animate-aurora',
-              isDark ? 'bg-purple-500/20' : 'bg-purple-500/8',
+              isDark ? 'bg-indigo-500/14' : 'bg-purple-500/8',
             )}
           />
           <div
@@ -225,7 +225,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(-scrollY * 0.08).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute left-1/3 top-8 h-72 w-72 rounded-full blur-3xl sg-animate-float-alt',
-              isDark ? 'bg-pink-500/15' : 'bg-pink-500/6',
+              isDark ? 'bg-slate-400/10' : 'bg-pink-500/6',
             )}
           />
           <div
@@ -233,7 +233,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(scrollY * 0.16).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl sg-animate-float-slow',
-              isDark ? 'bg-blue-500/15' : 'bg-blue-500/6',
+              isDark ? 'bg-blue-500/12' : 'bg-blue-500/6',
             )}
           />
 

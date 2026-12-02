@@ -635,4 +635,138 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     fireEvent.click(soundBtn)
     expect(soundBtn).toHaveAttribute('aria-pressed', 'false')
   })
+
+  it('evaluates profile directly via POST /api/v1/eligibility/evaluate and renders RuleEngine verdicts + clickable source_chunk_id citations', async () => {
+    window.history.pushState({}, '', '/assistant')
+    useProfileStore.getState().loadSampleFamily(SAMPLE_FAMILIES[0].id)
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url.endsWith('/eligibility/evaluate')) {
+        return new Response(
+          JSON.stringify({
+            verdicts: [
+              {
+                scheme_id: 'csss_college_university_guidelines',
+                scheme_name: 'PM-USP Central Sector Scheme of Scholarship for College and University Students (CSSS)',
+                authority: 'Department of Higher Education, Ministry of Education, Government of India',
+                verdict: 'NOT_ELIGIBLE',
+                conditions: [
+                  {
+                    condition_id: 'family_income_up_to_4_5_lakh',
+                    label: 'family_income_up_to_4_5_lakh',
+                    status: 'FAIL',
+                    required: '<= 450000',
+                    user_value: 600000,
+                    margin: 150000,
+                    citation_id: null,
+                    source_chunk_id: 'csss_college_university_guidelines:p2:c1',
+                  },
+                ],
+                missing_slots: [],
+                required_documents: ['Income certificate (fresh applicants only)'],
+                near_miss: 'Only one rule fails (family_income_up_to_4_5_lakh): it must be <= 450000 but is 600000, off by 150000.',
+                rules_verified: true,
+                rules_effective_from: '2022-04-01',
+                may_be_outdated: true,
+                official_url: 'https://scholarships.gov.in/All-Scholarships',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(JSON.stringify({ status: 'ok', db: 'ok', models_loaded: false, corpus_version: null, mock_mode: false }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    const evalBtns = await screen.findAllByRole('button', { name: /Evaluate Eligibility \(Rule Engine\)/i })
+    fireEvent.click(evalBtns[0])
+
+    expect(await screen.findByText(/Annual Family Income Up to ₹4,50,000/i)).toBeInTheDocument()
+    expect(screen.getByText(/may be outdated/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open citation 1/i })).toBeInTheDocument()
+  })
+
+  it('renders live rules and clickable citations on /schemes/:schemeId from GET /api/v1/schemes/:id', async () => {
+    window.history.pushState({}, '', '/schemes/csss_college_university_guidelines')
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url.endsWith('/documents/csss_college_university_guidelines')) {
+        return new Response(
+          JSON.stringify({
+            source_id: 'csss_college_university_guidelines',
+            scheme_name: 'PM-USP CSSS',
+            authority: 'Ministry of Education',
+            filename: 'csss.pdf',
+            source_url: 'https://scholarships.gov.in/csss.pdf',
+            source_page_url: 'https://scholarships.gov.in/',
+            document_year_or_period: '2022-23 onwards',
+            review_status: 'review_required',
+            chunk_count: 16,
+            page_count: 4,
+            first_page: 1,
+            last_page: 4,
+            pdf_available: true,
+            download_url: 'https://scholarships.gov.in/csss.pdf',
+            notes: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      if (url.includes('/schemes/csss_college_university_guidelines')) {
+        return new Response(
+          JSON.stringify({
+            scheme_id: 'csss_college_university_guidelines',
+            name: 'PM-USP CSSS',
+            authority: 'Ministry of Education',
+            level: 'central',
+            benefit_summary: '',
+            rules_verified: false,
+            official_url: 'https://scholarships.gov.in/',
+            source_status: 'review_required',
+            may_be_outdated: false,
+            rules_effective_from: '2022-04-01',
+            rules: [
+              {
+                condition_id: 'regular_mode',
+                label: 'regular_mode',
+                field: 'study_mode',
+                op: 'eq',
+                value: 'regular',
+                source_chunk_id: 'csss_college_university_guidelines:p2:c1',
+              },
+            ],
+            required_documents: ['Income certificate (fresh applicants only)'],
+            source_doc_id: 'csss_college_university_guidelines',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(JSON.stringify({ authenticated: false, login_available: false, user: null }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    expect(await screen.findByText(/Regular Full-Time Study Mode/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 deterministic rule conditions/i)).toBeInTheDocument()
+    expect(screen.getByText(/Income certificate \(fresh applicants only\)/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Open citation 1/i })).toBeInTheDocument()
+  })
 })

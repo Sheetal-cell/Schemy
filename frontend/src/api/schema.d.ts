@@ -9,7 +9,7 @@
  * - `backend/app/api/routers/citations.py` & `app/schemas/documents.py`
  * - `backend/app/api/routers/retrieval.py` & `app/schemas/retrieval.py`
  * - `backend/app/schemas/profile.py` (14 fields)
- * - `backend/app/schemas/eligibility.py` & `app/services/rule_engine.py`
+ * - `backend/app/schemas/eligibility.py`, `backend/app/schemas/schemes.py` & `app/api/routers/eligibility.py`
  * - `backend/app/schemas/chat.py` & `app/routers/chat.py`
  * - `backend/app/schemas/trace.py` & `app/routers/traces.py`
  */
@@ -75,7 +75,46 @@ export interface BackendSchemeVerdict {
   near_miss?: string | null
   rules_verified: boolean
   rules_effective_from?: string | null
+  may_be_outdated?: boolean
   official_url: string
+}
+
+/** `backend/app/schemas/schemes.py` */
+export interface EvaluateRequest {
+  profile: UserProfile
+  scheme_ids?: string[] | null
+}
+
+export interface EvaluateResponse {
+  verdicts: BackendSchemeVerdict[]
+}
+
+export interface SchemeSummary {
+  scheme_id: string
+  name: string
+  authority: string
+  level: 'central' | 'state' | 'institution'
+  benefit_summary: string
+  rules_verified: boolean
+  official_url: string
+  source_status: string
+  may_be_outdated: boolean
+  rules_effective_from: string | null
+}
+
+export interface RuleView {
+  condition_id: string
+  label: string
+  field: string
+  op: string
+  value: string
+  source_chunk_id: string | null
+}
+
+export interface SchemeRuleDetail extends SchemeSummary {
+  rules: RuleView[]
+  required_documents: string[]
+  source_doc_id: string
 }
 
 /** `backend/app/schemas/chat.py` & `app/services/chat_orchestrator.py` */

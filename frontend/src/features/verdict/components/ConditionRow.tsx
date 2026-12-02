@@ -41,10 +41,23 @@ export function ConditionRow({ condition, citations = [] }: ConditionRowProps): 
       if (byCid) return byCid
     }
     if (condition.source_chunk_id) {
-      return citations.find((c) => c.source_chunk_id === condition.source_chunk_id)
+      const byChunk = citations.find((c) => c.source_chunk_id === condition.source_chunk_id)
+      if (byChunk) return byChunk
+
+      const [sourceIdPart, pagePart] = condition.source_chunk_id.split(':')
+      const parsedPage = pagePart?.startsWith('p') ? Number.parseInt(pagePart.slice(1), 10) : 1
+      return {
+        citation_id: condition.citation_id || condition.source_chunk_id,
+        index: 1,
+        source_chunk_id: condition.source_chunk_id,
+        source_id: sourceIdPart || undefined,
+        title: t('schemes.inspectCitation'),
+        scheme_name: translatedLabel,
+        page_number: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
+      } satisfies NormalizedCitation
     }
     return undefined
-  }, [citations, condition.citation_id, condition.source_chunk_id])
+  }, [citations, condition.citation_id, condition.source_chunk_id, t, translatedLabel])
 
   const formattedUserValue =
     condition.user_value === null || condition.user_value === undefined
