@@ -69,7 +69,7 @@ export function MessageBubble({
 
         {/* Answer text */}
         {message.content && (
-          <div className="text-sm leading-relaxed text-ink-primary whitespace-pre-wrap break-words">
+          <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-primary">
             {message.content}
             {message.isStreaming && (
               <span
@@ -83,30 +83,27 @@ export function MessageBubble({
         {/* Refusal notice */}
         {message.mode === 'REFUSAL' && (
           <div className="mt-3">
-            <RefusalNotice reason={message.refusalReason} />
+            <RefusalNotice reason={message.refusalReason ?? undefined} />
           </div>
         )}
 
-        {/* Interactive slot prompts */}
-        {message.slotRequests && message.slotRequests.length > 0 && onSlotApply && (
-          <div className="mt-3 space-y-2.5">
-            {message.slotRequests.map((slot) => (
-              <SlotPrompt
-                key={slot.field}
-                slot={slot}
-                onApplyAndRecheck={onSlotApply}
-                disabled={isBusy}
-              />
-            ))}
+        {/* Interactive slot prompt (one at a time from backend) */}
+        {message.slotQuestion && onSlotApply && (
+          <div className="mt-3">
+            <SlotPrompt
+              slot={message.slotQuestion}
+              onApplyAndRecheck={onSlotApply}
+              disabled={isBusy}
+            />
           </div>
         )}
 
         {/* Verdicts */}
         {message.verdicts && message.verdicts.length > 0 && (
           <div className="mt-4 space-y-3">
-            {message.verdicts.map((verdict) => (
+            {message.verdicts.map((verdict, idx) => (
               <VerdictCard
-                key={`${verdict.scheme_id}-${verdict.status}`}
+                key={`${verdict.scheme_id}-${verdict.verdict}-${idx}`}
                 verdict={verdict}
                 citations={message.citations}
               />
@@ -129,13 +126,18 @@ export function MessageBubble({
         {message.error && (
           <div
             role="alert"
-            className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-status-ineligibleBorder bg-status-ineligibleBg p-3 text-xs text-status-ineligible"
+            className="mt-3 flex flex-col gap-2 rounded-lg border border-status-ineligibleBorder bg-status-ineligibleBg p-3 text-xs text-status-ineligible sm:flex-row sm:items-start sm:justify-between"
           >
             <div className="flex items-start gap-2">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <div>
+              <div className="space-y-0.5">
                 <p className="font-semibold">{t('chat.errorTitle')}</p>
-                <p className="mt-0.5">{message.error}</p>
+                <p>{message.error}</p>
+                {message.retryAfterSeconds !== undefined && (
+                  <p className="font-medium">
+                    {t('chat.retryAfterNotice', { seconds: message.retryAfterSeconds })}
+                  </p>
+                )}
               </div>
             </div>
             {onRetry && (
@@ -144,6 +146,7 @@ export function MessageBubble({
                 size="sm"
                 onClick={() => onRetry(message.id)}
                 disabled={isBusy}
+                className="shrink-0"
               >
                 <RotateCw className="h-3.5 w-3.5" />
                 <span>{t('chat.retry')}</span>
@@ -156,9 +159,7 @@ export function MessageBubble({
         {!message.isStreaming && (message.content || message.error) && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
             <div className="flex flex-wrap items-center gap-2">
-              {message.usage && (
-                <UsageBadge usage={message.usage} traceId={message.traceId} />
-              )}
+              <UsageBadge usage={message.usage} traceId={message.traceId} />
               {message.disclaimer && (
                 <span className="text-[11px] text-ink-muted">
                   {t('chat.disclaimerPrefix')}: {message.disclaimer}

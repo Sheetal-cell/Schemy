@@ -32,7 +32,9 @@ export function Reveal({
       }}
       className={cn(
         'transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform',
-        isVisible ? 'opacity-100 translate-y-0 scale-100' : `opacity-0 scale-[0.985] ${OFFSET_CLASS[yOffset]}`,
+        isVisible
+          ? 'opacity-100 translate-y-0 scale-100 blur-0'
+          : `opacity-0 scale-[0.98] blur-[4px] ${OFFSET_CLASS[yOffset]}`,
         className,
       )}
       {...props}

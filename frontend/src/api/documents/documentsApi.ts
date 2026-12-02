@@ -1,27 +1,42 @@
 import { apiRequest, buildUrl } from '@/api/client'
 import { API_ENDPOINTS } from '@/api/endpoints'
-import { getMockDocumentPage } from '@/api/mock/fixtures'
-import type { DocumentPageResponse } from '@/api/schema'
-import { IS_MOCK_MODE } from '@/utils/constants'
+import type {
+  CitationResponse,
+  DocumentDetail,
+  DocumentSummary,
+  RetrievalRequest,
+  RetrievalResponse,
+} from '@/api/schema'
 
-export async function fetchDocumentPage(
-  documentId: string,
-  pageNumber: number,
-  signal?: AbortSignal,
-): Promise<DocumentPageResponse> {
-  if (IS_MOCK_MODE) {
-    return getMockDocumentPage(documentId, pageNumber)
-  }
-
-  return apiRequest<DocumentPageResponse>(
-    API_ENDPOINTS.documentPage(documentId, pageNumber),
-    { signal },
-  )
+export async function fetchDocuments(signal?: AbortSignal): Promise<DocumentSummary[]> {
+  return apiRequest<DocumentSummary[]>(API_ENDPOINTS.documents, { signal })
 }
 
-export function getDocumentPdfUrl(documentId: string): string | null {
-  if (IS_MOCK_MODE) {
-    return null
-  }
-  return buildUrl(API_ENDPOINTS.documentPdf(documentId))
+export async function fetchDocumentDetail(
+  sourceId: string,
+  signal?: AbortSignal,
+): Promise<DocumentDetail> {
+  return apiRequest<DocumentDetail>(API_ENDPOINTS.documentById(sourceId), { signal })
+}
+
+export function getDocumentPdfUrl(sourceId: string): string {
+  return buildUrl(API_ENDPOINTS.documentPdf(sourceId))
+}
+
+export async function fetchCitationByChunkId(
+  chunkId: string,
+  signal?: AbortSignal,
+): Promise<CitationResponse> {
+  return apiRequest<CitationResponse>(API_ENDPOINTS.citationByChunkId(chunkId), { signal })
+}
+
+export async function searchRetrieval(
+  request: RetrievalRequest,
+  signal?: AbortSignal,
+): Promise<RetrievalResponse> {
+  return apiRequest<RetrievalResponse>(API_ENDPOINTS.retrievalSearch, {
+    method: 'POST',
+    body: request,
+    signal,
+  })
 }

@@ -1,7 +1,6 @@
 import * as React from 'react'
 import { FileCheck2, Lock, Scale } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge } from '@/components/ui'
 import type { ChatMessage } from '@/store/chatStore'
 import { MessageBubble } from './MessageBubble'
 import { SuggestedPrompt } from './SuggestedPrompt'
@@ -52,9 +51,6 @@ export function MessageList({
     return (
       <div className="space-y-6 sg-animate-fade-up">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6">
-          <Badge tone="accent" className="mb-3 w-fit">
-            {t('hero.eyebrow')}
-          </Badge>
           <h2 className="text-lg font-semibold text-ink-primary sm:text-xl">
             {t('chat.welcomeTitle')}
           </h2>

@@ -2,14 +2,13 @@
   "app": {
     "name": "SchemeGuide",
     "tagline": "सत्यापित पात्रता और आधिकारिक प्रमाण",
-    "mockBadge": "फ़िक्सचर मॉक मोड",
-    "liveBadge": "लाइव एपीआई",
     "backendOnline": "बैकएंड ऑनलाइन",
     "backendOffline": "बैकएंड ऑफ़लाइन",
     "backendChecking": "एपीआई जांच जारी"
   },
   "nav": {
     "chat": "पात्रता सहायक",
+    "pdfReview": "PDF समीक्षा",
     "schemes": "योजना ब्राउज़र",
     "traces": "ट्रेस डैशबोर्ड",
     "eval": "मूल्यांकन",
@@ -30,10 +29,7 @@
     "browseSchemesCta": "सभी योजनाएं देखें",
     "trustDeterministic": "आधिकारिक नियमों से सटीक जांच",
     "trustCitations": "असली PDF पृष्ठ का प्रमाण",
-    "trustPrivacy": "पूरी गोपनीयता — कुछ भी सेव नहीं होता",
-    "previewTitle": "उदाहरण परिणाम",
-    "previewQuery": "कॉलेज छात्र · ₹3.2 लाख आय · OBC · झारखंड",
-    "previewVerdict": "पात्र · आधिकारिक प्रमाण संलग्न"
+    "trustPrivacy": "पूरी गोपनीयता — कुछ भी सेव नहीं होता"
   },
   "landing": {
     "navTools": "उपयोग कैसे करें",
@@ -70,6 +66,9 @@
     "copy": "कॉपी करें",
     "copied": "कॉपी हो गया",
     "retry": "पुनः प्रयास करें",
+    "newCase": "नया मामला",
+    "applyAndCheck": "लागू करें और जांचें",
+    "retryAfterNotice": "अनुरोध सीमा पूरी हो गई है। कृपया {{seconds}} सेकंड बाद पुनः प्रयास करें।",
     "disclaimerPrefix": "आधिकारिक सूचना",
     "languageMismatch": "आपका संदेश {{detected}} में प्रतीत होता है। क्या इंटरफ़ेस भाषा {{detected}} में बदलें?",
     "switchTo": "{{language}} में बदलें",
@@ -78,8 +77,8 @@
     "prompts": {
       "eligibleTitle": "कॉलेज छात्रवृत्ति पात्रता जांचें",
       "eligibleText": "क्या मैं अपनी वर्तमान प्रोफ़ाइल के आधार पर PM-USP CSSS के लिए पात्र हूँ?",
-      "needsInfoTitle": "अतिरिक्त जानकारी प्रवाह (डेमो)",
-      "needsInfoText": "मेरे लिए कौन सी पोस्ट मैट्रिक छात्रवृत्ति उपयुक्त है (needs info demo)?",
+      "needsInfoTitle": "वर्तमान प्रोफ़ाइल से जांचें",
+      "needsInfoText": "मेरी वर्तमान प्रोफ़ाइल से कौन सी छात्रवृत्तियाँ मेल खाती हैं?",
       "qaTitle": "आवेदन प्रक्रिया और दस्तावेज़",
       "qaText": "NSP पर आवेदन कैसे करें और कौन से दस्तावेज़ आवश्यक हैं?",
       "hindiTitle": "हिन्दी में पूछें",
@@ -89,10 +88,23 @@
   "profile": {
     "title": "पात्रता प्रोफ़ाइल",
     "subtitle": "केवल सत्र की मेमोरी में रहती है। कुकीज़ या लोकल स्टोरेज में कभी सहेजी नहीं जाती।",
-    "filledCount": "{{count}}/10 विवरण भरे गए",
-    "loadDemo": "डेमो प्रोफ़ाइल भरें",
+    "filledCount": "{{count}}/{{total}} विवरण भरे गए",
+    "sampleSelectorTitle": "नमूना परिवार (त्वरित परीक्षण)",
+    "samplePlaceholder": "नमूना परिवार चुनें...",
+    "sampleBadge": "नमूना इनपुट",
     "clear": "साफ़ करें",
     "privacyNote": "नाम, रोल नंबर, ईमेल या खाते की आवश्यकता नहीं है।",
+    "additionalCriteriaHeading": "CSSS और अतिरिक्त मानदंड",
+    "samples": {
+      "csssEligibleLabel": "नमूना 1: पात्र कॉलेज छात्र (₹4.0 लाख)",
+      "csssEligibleDesc": "नमूना विवरण भरता है (UG नियमित, >80वां पर्सेंटाइल, ₹4.0 लाख आय)। बैकएंड से जांचने के लिए सबमिट करें।",
+      "csssHighIncomeLabel": "नमूना 2: आय सीमा से अधिक (₹6.0 लाख)",
+      "csssHighIncomeDesc": "आय नियम की जांच के लिए ₹6.0 लाख वार्षिक आय वाला नमूना भरता है।",
+      "csssDistanceLabel": "नमूना 3: दूरस्थ शिक्षा (Distance Mode)",
+      "csssDistanceDesc": "अध्ययन मोड नियम जांचने के लिए दूरस्थ शिक्षा वाला नमूना भरता है।",
+      "incompleteLabel": "नमूना 4: अधूरी जानकारी (आय अनुपलब्ध)",
+      "incompleteDesc": "अतिरिक्त जानकारी वाले प्रश्न प्रवाह को जांचने के लिए आंशिक विवरण भरता है।"
+    },
     "fields": {
       "annual_family_income_inr": "वार्षिक पारिवारिक आय (INR)",
       "category": "श्रेणी (Category)",
@@ -103,10 +115,20 @@
       "marks_percent": "अंक प्रतिशत (%)",
       "institution_type": "संस्थान का प्रकार",
       "disability": "दिव्यांगजन (PwD)",
-      "age": "आयु (वर्ष)"
+      "age": "आयु (वर्ष)",
+      "class_12_above_80th_percentile": "कक्षा 12 में 80वें पर्सेंटाइल से ऊपर",
+      "study_mode": "अध्ययन का माध्यम (Study Mode)",
+      "institution_recognized": "मान्यता प्राप्त संस्थान",
+      "availing_other_scholarship": "क्या कोई अन्य छात्रवृत्ति मिल रही है"
+    },
+    "hints": {
+      "class_12_above_80th_percentile": "PM-USP CSSS मेरिट मानदंड के लिए आवश्यक।",
+      "institution_recognized": "AICTE / UGC / वैधानिक निकाय द्वारा मान्यता प्राप्त।",
+      "availing_other_scholarship": "क्या आवेदक वर्तमान में किसी अन्य छात्रवृत्ति या शुल्क छूट का लाभ ले रहा है।"
     },
     "placeholders": {
       "select": "चुनें...",
+      "enterValue": "मान दर्ज करें...",
       "income": "जैसे 250000",
       "marks": "जैसे 82.5",
       "age": "जैसे 19"
@@ -123,9 +145,38 @@
       "government": "सरकारी",
       "private": "निजी",
       "aided": "सरकारी सहायता प्राप्त",
+      "regular": "नियमित (Regular / Full-time)",
+      "distance": "दूरस्थ शिक्षा (Distance)",
+      "correspondence": "पत्राचार (Correspondence)",
       "yes": "हाँ",
       "no": "नहीं",
       "unknown": "निर्दिष्ट नहीं"
+    }
+  },
+  "csssRules": {
+    "class12_above_80th_percentile": {
+      "label": "कक्षा 12 में 80वें पर्सेंटाइल से ऊपर अंक",
+      "description": "संबंधित कक्षा 12 संकाय में सफल छात्रों के 80वें पर्सेंटाइल से ऊपर होना आवश्यक है।"
+    },
+    "degree_course_not_diploma": {
+      "label": "नियमित डिग्री पाठ्यक्रम (UG / PG)",
+      "description": "डिप्लोमा नहीं, बल्कि स्नातक (UG) या स्नातकोत्तर (PG) डिग्री पाठ्यक्रम में अध्ययनरत होना चाहिए।"
+    },
+    "regular_mode": {
+      "label": "नियमित पूर्णकालिक अध्ययन माध्यम",
+      "description": "पाठ्यक्रम नियमित माध्यम से होना चाहिए, पत्राचार या दूरस्थ शिक्षा द्वारा नहीं।"
+    },
+    "recognised_institution": {
+      "label": "मान्यता प्राप्त कॉलेज या संस्थान",
+      "description": "संस्थान उपयुक्त नियामक निकाय (AICTE, UGC आदि) द्वारा मान्यता प्राप्त होना चाहिए।"
+    },
+    "no_other_scholarship": {
+      "label": "किसी अन्य छात्रवृत्ति का लाभ न लेना",
+      "description": "आवेदक को कोई अन्य छात्रवृत्ति, शुल्क प्रतिपूर्ति या वजीफा नहीं मिल रहा होना चाहिए।"
+    },
+    "family_income_up_to_4_5_lakh": {
+      "label": "वार्षिक पारिवारिक आय ₹4,50,000 तक",
+      "description": "सभी स्रोतों से माता-पिता/परिवार की कुल वार्षिक आय ₹4.5 लाख से अधिक नहीं होनी चाहिए।"
     }
   },
   "verdict": {
@@ -138,7 +189,13 @@
     "UNKNOWN": "अज्ञात",
     "rulesVerified": "नियम सत्यापित",
     "rulesUnverified": "सत्यापन लंबित",
+    "uncertainWarning": "इस योजना के नियम असत्यापित या अपूर्ण हैं। कृपया आधिकारिक पोर्टल पर पात्रता की पुष्टि करें।",
     "effectiveDate": "प्रभावी तिथि / अवधि",
+    "conditionsEvaluated": "जांची गई शर्तें",
+    "requiredLabel": "आवश्यक",
+    "yourValueLabel": "आपका मान",
+    "differenceLabel": "अंतर",
+    "missingInfoHeading": "अनुपलब्ध जानकारी",
     "nearMiss": "शर्त और निकट-चूक स्पष्टीकरण",
     "requiredDocs": "आवश्यक दस्तावेज़",
     "officialSite": "आधिकारिक पोर्टल",
@@ -147,37 +204,90 @@
     "refusalReasons": {
       "LOW_CONFIDENCE": "पर्याप्त सत्यापित प्रमाण उपलब्ध नहीं हैं या पुनर्प्राप्ति विश्वास कम है।",
       "INJECTION_SUSPECTED": "प्रॉम्प्ट-इंजेक्शन सुरक्षा जांच द्वारा इनपुट अस्वीकार किया गया।",
-      "OUT_OF_SCOPE": "यह अनुरोध आधिकारिक छात्रवृत्ति दस्तावेज़ों के दायरे से बाहर है।",
-      "UNVERIFIED_RULES": "इस योजना के आधिकारिक नियम अभी सत्यापित नहीं हैं।"
+      "OUT_OF_SCOPE": "यह अनुरोध आधिकारिक छात्रवृत्ति दस्तावेज़ों के दायरे से बाहर है।"
     }
   },
   "evidence": {
     "title": "आधिकारिक प्रमाण",
     "emptyTitle": "कोई उद्धरण चयनित नहीं है",
-    "emptyDescription": "स्रोत दस्तावेज़, पृष्ठ संख्या और मूल उद्धरण देखने के लिए सहायक उत्तर में किसी भी उद्धरण चिप [1] पर क्लिक करें।",
+    "emptyDescription": "स्रोत दस्तावेज़, पृष्ठ संख्या और उद्धरण देखने के लिए किसी भी उद्धरण चिप पर क्लिक करें।",
     "sourceDocument": "स्रोत दस्तावेज़",
     "pageLabel": "पृष्ठ {{page}}",
-    "verbatimQuote": "मूल उद्धरण",
+    "verbatimQuote": "सहायक उद्धरण",
+    "noExcerptAvailable": "इस उद्धरण के लिए कोई पाठ अंश उपलब्ध नहीं है।",
+    "citationLookupUnavailable": "/api/v1/citations से पूर्ण उद्धरण विवरण लोड नहीं हो सका।",
     "openOfficial": "आधिकारिक दस्तावेज़ खोलें",
     "pdfViewerTitle": "दस्तावेज़ पृष्ठ दर्शक",
-    "pdfFallbackNotice": "निकाला गया पृष्ठ पाठ दिखाया जा रहा है (मॉक/वर्तमान मोड में लाइव PDF अनुपलब्ध)।",
-    "loadingPage": "पृष्ठ पाठ लोड हो रहा है..."
+    "checkingPdf": "बैकएंड पर स्रोत PDF की उपलब्धता जांची जा रही है...",
+    "pdfUnavailableNotice": "इस परिनियोजन में इनलाइन PDF फ़ाइल उपलब्ध नहीं है। नीचे दिया गया अंश देखें या ऊपर आधिकारिक लिंक खोलें।"
+  },
+  "auth": {
+    "signInTitle": "अस्थायी PDF समीक्षा के लिए Google से साइन इन करें",
+    "signInDescription": "सार्वजनिक योजना ब्राउज़िंग और सामान्य पात्रता जांच के लिए लॉगिन आवश्यक नहीं है। Google लॉगिन केवल मेमोरी में अस्थायी PDF सत्र सुरक्षित करने के लिए है।",
+    "oauthNotConfigured": "बैकएंड सर्वर पर Google OAuth कॉन्फ़िगर नहीं है।",
+    "signInWithGoogle": "Google से साइन इन करें",
+    "signOut": "साइन आउट",
+    "statusUnavailableTitle": "साइन-इन स्थिति की पुष्टि नहीं हो सकी",
+    "statusUnavailableDesc": "/api/v1/auth/me तक नहीं पहुंचा जा सका। सुनिश्चित करें कि बैकएंड सर्वर चल रहा है।",
+    "welcomeBadge": "सत्यापित Google सत्र",
+    "welcomeHeading": "SchemeGuide में आपका स्वागत है",
+    "enteringWorkspace": "आप सफलतापूर्वक साइन इन हो चुके हैं। मुख्य पृष्ठ पर जाने के लिए आगे बढ़ें।",
+    "skipSplash": "आगे बढ़ें"
+  },
+  "pdf": {
+    "pageTitle": "अस्थायी PDF समीक्षा",
+    "pageSubtitle": "सुरक्षा स्कैनिंग और सटीक उद्धरण सत्यापन के साथ केवल-सत्र PDF कार्यस्थान में दस्तावेज़ अपलोड करें।",
+    "uploadTitle": "1. PDF दस्तावेज़ अपलोड करें",
+    "uploadSubtitle": "PDF पाठ केवल सक्रिय सत्र के लिए बैकएंड मेमोरी में रहता है और डेटाबेस में नहीं जुड़ता।",
+    "dropzoneText": "यहाँ PDF फ़ाइल खींचें और छोड़ें, या अपने डिवाइस से फ़ाइल चुनें",
+    "limitsNote": "केवल PDF फ़ाइलें · अधिकतम 15 MB और 100 पृष्ठ",
+    "chooseFile": "PDF फ़ाइल चुनें",
+    "startSession": "अपलोड करें और सत्र शुरू करें",
+    "sessionActive": "सत्र सक्रिय",
+    "pageCountLabel": "{{count}} पृष्ठ",
+    "expiresLabel": "लगभग {{minutes}} मिनट में समाप्त",
+    "endSession": "सत्र समाप्त करें",
+    "stepDraftTitle": "2. प्रश्न पूछें और प्रमाण निकालें",
+    "questionPlaceholder": "आप इस PDF में क्या जांचना या समझना चाहते हैं?",
+    "generateDraft": "ड्राफ्ट निकालें",
+    "extractedClaims": "निकाले गए कथन ({{count}})",
+    "stepQuestionsTitle": "3. अनुवर्ती प्रश्नों के उत्तर दें",
+    "stepQuestionsSubtitle": "ड्राफ्ट सारांश बनाने के लिए नीचे दिए गए प्रश्नों के उत्तर दें (या अज्ञात चिह्नित करें)।",
+    "markUnknown": "अज्ञात लिखें",
+    "answerPlaceholder": "अपना उत्तर लिखें...",
+    "createDraftVerdict": "ड्राफ्ट सारांश बनाएं",
+    "stepVerifyTitle": "4. PDF के विरुद्ध उद्धरण सत्यापित करें",
+    "stepVerifySubtitle": "अपलोड किए गए PDF के सटीक पृष्ठ से प्रत्येक उद्धरण की स्वतंत्र रूप से जांच करता है।",
+    "verifyCitations": "उद्धरण और पृष्ठ सत्यापित करें",
+    "errors": {
+      "invalidType": "कृपया एक मान्य PDF (.pdf) फ़ाइल चुनें।",
+      "fileTooLarge": "चयनित फ़ाइल {{maxMb}} MB अपलोड सीमा से अधिक है।"
+    }
   },
   "schemes": {
     "title": "छात्रवृत्ति योजनाएं और आधिकारिक स्रोत",
-    "subtitle": "SchemeGuide स्रोत मेनिफ़ेस्ट में ट्रैक किए गए आधिकारिक दिशानिर्देश और अक्सर पूछे जाने वाले प्रश्न देखें।",
-    "searchPlaceholder": "योजना के नाम, मंत्रालय या नोट्स से खोजें...",
-    "allCategories": "सभी श्रेणियाँ",
+    "subtitle": "बैकएंड से सीधे आधिकारिक छात्रवृत्ति दस्तावेज़ देखें और अनुक्रमित दिशानिर्देश खोजें।",
+    "searchPlaceholder": "योजना के नाम, मंत्रालय या अवधि से फ़िल्टर करें...",
     "allStatuses": "सभी स्थितियाँ",
+    "passageSearchTitle": "आधिकारिक दिशानिर्देश खोजें (Hybrid Retrieval)",
+    "passageSearchPlaceholder": "अंग्रेजी या हिंदी में खोजें (जैसे CSSS आय सीमा)...",
+    "passageSearchButton": "अंश खोजें",
+    "passageNoResults": "कोई मेल खाने वाला अंश नहीं मिला।",
+    "verificationNotice": "वर्तमान वर्ष के संशोधनों और राज्य नियमों की पुष्टि होने तक कोई भी दस्तावेज़ अंतिम पात्रता निर्णय के लिए स्वतः स्वीकृत नहीं है।",
+    "loadErrorTitle": "आधिकारिक दस्तावेज़ लोड नहीं हो सके",
+    "loadErrorDesc": "बैकएंड पर /api/v1/documents तक नहीं पहुंचा जा सका।",
+    "detailErrorTitle": "दस्तावेज़ उपलब्ध नहीं है",
+    "detailNotFoundDesc": "यह दस्तावेज़ बैकएंड सूची में नहीं मिला।",
+    "resetFilters": "फ़िल्टर रीसेट करें",
     "checkEligibility": "पात्रता जांचें",
     "viewDetails": "विवरण देखें",
-    "emptyTitle": "कोई मेल खाने वाली योजना नहीं मिली",
-    "emptyDescription": "अपनी खोज साफ़ करें या कोई अन्य श्रेणी या स्थिति चुनें।",
+    "openBackendPdf": "अनुक्रमित PDF खोलें",
+    "openOfficialPdf": "आधिकारिक PDF डाउनलोड करें",
+    "emptyTitle": "कोई मेल खाने वाला दस्तावेज़ नहीं मिला",
+    "emptyDescription": "अपना फ़िल्टर साफ़ करें या कोई अन्य समीक्षा स्थिति चुनें।",
     "backToSchemes": "योजनाओं पर वापस जाएं",
     "rulesSection": "पात्रता नियम",
-    "rulesPending": "2026-27 संशोधनों के विरुद्ध इस योजना के नियतात्मक नियमों का मैनुअल सत्यापन लंबित है।",
-    "benefitsSection": "लाभ और दायरा सारांश",
-    "documentsSection": "आवश्यक दस्तावेज़",
+    "rulesPending": "अंतिम पात्रता निर्णय से पहले बैकएंड नियम कॉन्फ़िगरेशन में सत्यापित नियमों की पुष्टि आवश्यक है।",
     "referencesSection": "आधिकारिक दस्तावेज़ संदर्भ",
     "statuses": {
       "verified": "सत्यापित नियम",
@@ -189,46 +299,30 @@
   },
   "traces": {
     "title": "ट्रेस ऑब्जर्वेबिलिटी डैशबोर्ड",
-    "subtitle": "लेटेंसी, टाइम-टू-फ़र्स्ट-टोकन, टोकन उपयोग, अस्वीकृति दर और कैश व्यवहार का निरीक्षण करें।",
-    "fixtureNotice": "फ़िक्सचर डेमो ट्रेस दिखाए जा रहे हैं। लाइव `/api/v1/traces` एंडपॉइंट अभी लंबित है।",
-    "unavailableTitle": "ट्रेस सेवा उपलब्ध नहीं है",
-    "unavailableDescription": "बैकएंड `/api/v1/traces` एंडपॉइंट अभी सक्रिय नहीं है।",
-    "totalRequests": "कुल अनुरोध",
+    "subtitle": "बैकएंड द्वारा रिपोर्ट किए गए पाइपलाइन चरण लेटेंसी और टोकन उपयोग का निरीक्षण करें।",
+    "refresh": "रीफ़्रेश करें",
+    "routerNotMountedDesc": "/api/v1/traces/report एंडपॉइंट backend/app/routers/traces.py में मौजूद है, लेकिन अभी backend/app/main.py में पंजीकृत नहीं है।",
+    "unavailableTitle": "ट्रेस रिपोर्ट उपलब्ध नहीं है",
+    "unavailableDescription": "बैकएंड पर /api/v1/traces/report तक नहीं पहुंचा जा सका।",
+    "emptyTitle": "अभी कोई ट्रेस रिकॉर्ड नहीं है",
+    "emptyDescription": "चैट और ट्रेस राउटर सक्रिय होने के बाद मेट्रिक्स देखने के लिए एक प्रश्न भेजें।",
     "p50Latency": "p50 लेटेंसी",
     "p95Latency": "p95 लेटेंसी",
-    "avgTtft": "औसत TTFT",
+    "promptTokens": "प्रॉम्प्ट टोकन",
+    "completionTokens": "कम्प्लीशन टोकन",
     "totalTokens": "कुल टोकन",
-    "estCost": "अनुमानित लागत (USD)",
-    "refusalRate": "अस्वीकृति दर",
-    "cacheHitRate": "कैश हिट दर",
-    "filterMode": "सभी मोड",
-    "searchPlaceholder": "ट्रेस ID या क्वेरी खोजें...",
-    "backToTraces": "ट्रेस सूची पर वापस जाएं",
-    "stageTimings": "पाइपलाइन चरण समय (ms)",
-    "retrievedChunks": "पुनर्प्राप्त चंक्स"
+    "estCost": "अनुमानित लागत (USD)"
   },
   "eval": {
     "title": "मूल्यांकन और सुरक्षा बेंचमार्क",
-    "subtitle": "रिट्रीवल MRR, निर्णय सटीकता, निष्कर्षण सटीकता और प्रॉम्प्ट-इंजेक्शन सुरक्षा ट्रैक करें।",
-    "pendingNotice": "docs/RESULTS.md के अनुसार अभी कोई बेसलाइन मापा नहीं गया है। `eval/run_eval.py` चलने तक लंबित मान '—' दिखेंगे।",
-    "runSelector": "मूल्यांकन रन",
-    "recallAt5": "Recall@5",
-    "mrr": "MRR",
-    "verdictAccuracy": "निर्णय सटीकता",
-    "extractionAccuracy": "निष्कर्षण सटीकता",
-    "refusalRecall": "अस्वीकृति रिकॉल",
-    "falseRefusalRate": "गलत अस्वीकृति दर",
-    "injectionBlockRate": "इंजेक्शन ब्लॉक दर",
-    "injectionTests": "इंजेक्शन सुरक्षा परीक्षण",
-    "ablationResults": "रिट्रीवल एब्लेशन तुलना",
-    "failedCases": "असफल मामले"
+    "subtitle": "मूल्यांकन मेट्रिक्स और बेंचमार्क परिणाम।",
+    "pendingNotice": "docs/RESULTS.md और eval/run_eval.py के अनुसार अभी कोई बैकएंड मूल्यांकन API या बेसलाइन परिणाम उपलब्ध नहीं है।",
+    "noEndpointTitle": "बैकएंड मूल्यांकन API उपलब्ध नहीं है",
+    "noEndpointDesc": "मूल्यांकन रन वर्तमान में eval/run_eval.py के माध्यम से ऑफ़लाइन चलाए जाते हैं।"
   },
   "about": {
     "title": "SchemeGuide कैसे काम करता है",
-    "subtitle": "हाइब्रिड रिट्रीवल, नियतात्मक पायथन नियम और द्विभाषी स्पष्टीकरण का सुरक्षा-प्रथम आर्किटेक्चर।",
-    "architectureTitle": "पाइपलाइन आर्किटेक्चर",
-    "safetyTitle": "सुरक्षा और गोपनीयता प्रतिबद्धताएं",
-    "teamTitle": "योगदानकर्ता और श्रेय"
+    "safetyTitle": "सुरक्षा और गोपनीयता प्रतिबद्धताएं"
   },
   "footer": {
     "description": "आधिकारिक सरकारी PDF और नियतात्मक नियमों पर आधारित द्विभाषी छात्रवृत्ति पात्रता सहायक।",
@@ -241,5 +335,16 @@
     "title": "पृष्ठ नहीं मिला",
     "description": "आपके द्वारा मांगा गया पृष्ठ SchemeGuide में मौजूद नहीं है।",
     "goHome": "सहायक पर लौटें"
+  },
+  "theme": {
+    "label": "रंग थीम",
+    "light": "लाइट",
+    "dark": "डार्क",
+    "system": "ऑटो"
+  },
+  "sound": {
+    "toggle": "UI ध्वनि प्रभाव",
+    "on": "ध्वनि चालू",
+    "off": "म्यूट"
   }
 }

@@ -48,7 +48,7 @@ export function Footer(): React.ReactElement {
   const { t } = useTranslation()
 
   return (
-    <footer className="mt-auto border-t border-border-subtle bg-bg-surface px-4 py-10 sm:px-6 lg:px-8">
+    <footer className="relative z-10 mt-auto border-t border-border-subtle bg-bg-surface px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
           {/* Identity & Disclaimer */}
@@ -85,6 +85,11 @@ export function Footer(): React.ReactElement {
               <li>
                 <Link to="/assistant" className="hover:text-accent-primary">
                   {t('nav.chat')}
+                </Link>
+              </li>
+              <li>
+                <Link to="/pdf" className="hover:text-accent-primary">
+                  {t('nav.pdfReview')}
                 </Link>
               </li>
               <li>

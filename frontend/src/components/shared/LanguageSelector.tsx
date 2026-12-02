@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useUiStore } from '@/store/uiStore'
 import { cn } from '@/utils/cn'
 import type { SupportedLanguage } from '@/utils/constants'
+import { playUiSound } from '@/utils/soundFx'
 
 export interface LanguageSelectorProps {
   compact?: boolean
@@ -16,6 +17,7 @@ export function LanguageSelector({ compact = false }: LanguageSelectorProps): Re
 
   const handleSelect = (lang: SupportedLanguage) => {
     if (lang !== language) {
+      playUiSound('lang')
       setLanguage(lang)
     }
   }

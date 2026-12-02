@@ -1,7 +1,9 @@
 import * as React from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, FileSearch, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button, EmptyState } from '@/components/ui'
+import { fetchCitationByChunkId } from '@/api/documents/documentsApi'
+import { Badge, Button, EmptyState, Skeleton } from '@/components/ui'
 import { useChatStore } from '@/store/chatStore'
 import { EvidenceQuote } from './EvidenceQuote'
 import { PdfPageViewer } from './PdfPageViewer'
@@ -17,6 +19,29 @@ export function EvidencePanel({
 }: EvidencePanelProps): React.ReactElement {
   const { t } = useTranslation()
   const activeCitation = useChatStore((s) => s.activeCitation)
+
+  const chunkId = activeCitation?.source_chunk_id
+  const { data: citationDetail, isLoading, isError } = useQuery({
+    queryKey: ['citation', chunkId],
+    queryFn: ({ signal }) => fetchCitationByChunkId(chunkId!, signal),
+    enabled: Boolean(chunkId),
+    retry: false,
+    staleTime: 60_000,
+  })
+
+  const displayTitle =
+    citationDetail?.scheme_name ||
+    activeCitation?.scheme_name ||
+    activeCitation?.title ||
+    ''
+  const displayAuthority = citationDetail?.authority || activeCitation?.authority
+  const displayPage = citationDetail?.page_number ?? activeCitation?.page_number ?? 1
+  const displayUrl =
+    citationDetail?.source_url ||
+    citationDetail?.source_page_url ||
+    activeCitation?.source_url ||
+    activeCitation?.url
+  const displayQuote = citationDetail?.text || activeCitation?.text
 
   return (
     <div className="flex h-full flex-col">
@@ -45,22 +70,37 @@ export function EvidencePanel({
         ) : (
           <div className="space-y-4 sg-animate-fade-up">
             <div className="space-y-2 rounded-xl border border-border-subtle bg-bg-surface p-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   {t('evidence.sourceDocument')}
                 </span>
-                <Badge tone="accent">[{activeCitation.index}]</Badge>
+                <div className="flex items-center gap-1.5">
+                  <Badge tone="accent">{activeCitation.citation_id}</Badge>
+                  {citationDetail?.review_status && (
+                    <Badge tone="neutral">{citationDetail.review_status}</Badge>
+                  )}
+                </div>
               </div>
+
               <h3 className="text-sm font-semibold leading-snug text-ink-primary">
-                {activeCitation.document_title}
+                {displayTitle}
               </h3>
+
+              {displayAuthority && (
+                <p className="text-xs text-ink-secondary">{displayAuthority}</p>
+              )}
+
+              {activeCitation.source_chunk_id && (
+                <p className="font-mono text-[11px] text-ink-muted">
+                  {activeCitation.source_chunk_id}
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Badge tone="blue">
-                  {t('evidence.pageLabel', { page: activeCitation.page_number })}
-                </Badge>
-                {activeCitation.source_url && (
+                <Badge tone="blue">{t('evidence.pageLabel', { page: displayPage })}</Badge>
+                {displayUrl && (
                   <a
-                    href={activeCitation.source_url}
+                    href={displayUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-medium text-accent-blue hover:underline"
@@ -72,12 +112,34 @@ export function EvidencePanel({
               </div>
             </div>
 
-            <EvidenceQuote citation={activeCitation} />
+            {isLoading ? (
+              <div className="space-y-2 rounded-xl border border-border-subtle p-4">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : (
+              <>
+                {isError && !displayQuote && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    {t('evidence.citationLookupUnavailable')}
+                  </p>
+                )}
+                <EvidenceQuote
+                  pageNumber={displayPage}
+                  sectionTitle={citationDetail?.section_title}
+                  sectionPath={citationDetail?.section_path}
+                  quoteText={displayQuote}
+                />
+              </>
+            )}
 
             <PdfPageViewer
-              documentId={activeCitation.document_id}
-              pageNumber={activeCitation.page_number}
-              sourceUrl={activeCitation.source_url}
+              sourceId={citationDetail?.source_id || activeCitation.source_id}
+              pdfUrl={citationDetail?.pdf_url || activeCitation.pdf_url}
+              pageNumber={displayPage}
+              sourceUrl={citationDetail?.source_url || activeCitation.source_url}
+              sourcePageUrl={citationDetail?.source_page_url}
+              excerptText={displayQuote}
             />
           </div>
         )}

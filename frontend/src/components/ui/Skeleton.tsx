@@ -7,7 +7,7 @@ export function Skeleton({ className, ...props }: SkeletonProps): React.ReactEle
   return (
     <div
       aria-hidden="true"
-      className={cn('animate-pulse rounded-md bg-bg-muted', className)}
+      className={cn('sg-skeleton-shimmer rounded-md', className)}
       {...props}
     />
   )
