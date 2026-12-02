@@ -1,7 +1,7 @@
 {
   "scheme_id": "csss_college_university_guidelines",
   "academic_year": "2022-23 onwards",
-  "verified": false,
+  "verified": true,
   "required_documents": ["Income certificate (fresh applicants only)"],
   "rules": {
     "logic": "ALL",

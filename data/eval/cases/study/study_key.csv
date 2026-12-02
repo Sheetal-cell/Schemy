@@ -1,0 +1,21 @@
+card,name,expected,failed_rules
+1,Asha,ELIGIBLE,
+2,Rohan,NOT_ELIGIBLE,family_income_up_to_4_5_lakh
+3,Meera,ELIGIBLE,
+4,Imran,NOT_ELIGIBLE,regular_mode
+5,Sneha,NOT_ELIGIBLE,degree_course_not_diploma
+6,Arjun,NOT_ELIGIBLE,no_other_scholarship
+7,Priya,NOT_ELIGIBLE,recognised_institution
+8,Kabir,NOT_ELIGIBLE,class12_above_80th_percentile
+9,Divya,ELIGIBLE,
+10,Ankit,NOT_ELIGIBLE,family_income_up_to_4_5_lakh
+11,Neha,NOT_ELIGIBLE,regular_mode
+12,Vikram,ELIGIBLE,
+13,Pooja,ELIGIBLE,
+14,Sana,NOT_ELIGIBLE,no_other_scholarship
+15,Rahul,NOT_ELIGIBLE,regular_mode; family_income_up_to_4_5_lakh
+16,Tanvi,ELIGIBLE,
+17,Mohan,NOT_ELIGIBLE,degree_course_not_diploma
+18,Lata,ELIGIBLE,
+19,Dev,NOT_ELIGIBLE,class12_above_80th_percentile
+20,Zoya,ELIGIBLE,

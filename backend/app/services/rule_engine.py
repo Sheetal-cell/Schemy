@@ -103,25 +103,46 @@ def check_conditions(rules: SchemeRules, profile: dict[str, Any]) -> list[Condit
     return results
 
 
-def build_verdict(rules: SchemeRules, profile: dict[str, Any]) -> SchemeVerdict:
-    verdict = evaluate_scheme(rules, profile)
-    if not rules.verified:
+def _near_miss_text(conditions: list[ConditionResult]) -> str | None:
+    failed = [c for c in conditions if c.status == "FAIL"]
+    if len(failed) != 1 or failed[0].margin is None:
+        return None
+    only = failed[0]
+    return (
+        f"Only one rule fails ({only.label}): it must be {only.required} "
+        f"but is {_pretty(only.user_value)}, off by {_pretty(only.margin)}."
+    )
+
+
+def build_verdict(
+    rules: SchemeRules, profile: dict[str, Any], allow_unverified: bool = False
+) -> SchemeVerdict:
+    working = rules.model_copy(update={"verified": True}) if allow_unverified else rules
+    verdict = evaluate_scheme(working, profile)
+    if not working.verified:
         return SchemeVerdict(scheme_id=rules.scheme_id, verdict=verdict, rules_verified=False)
+    conditions = check_conditions(working, profile)
     missing: list[str] = []
     if verdict == "NEEDS_INFO":
-        missing = sorted({c.field for c in _flatten(rules.rules) if profile.get(c.field) is None})
+        missing = sorted({c.field for c in _flatten(working.rules) if profile.get(c.field) is None})
+    near_miss = _near_miss_text(conditions) if verdict == "NOT_ELIGIBLE" else None
     return SchemeVerdict(
         scheme_id=rules.scheme_id,
         verdict=verdict,
-        conditions=check_conditions(rules, profile),
+        conditions=conditions,
         missing_slots=missing,
         required_documents=rules.required_documents,
-        rules_verified=True,
+        near_miss=near_miss,
+        rules_verified=rules.verified,
     )
 
 
 class RuleEngine:
     def evaluate(
-        self, profile: dict[str, Any], schemes: list[SchemeRules], lang: str = "en"
+        self,
+        profile: dict[str, Any],
+        schemes: list[SchemeRules],
+        lang: str = "en",
+        allow_unverified: bool = False,
     ) -> list[SchemeVerdict]:
-        return [build_verdict(scheme, profile) for scheme in schemes]
+        return [build_verdict(scheme, profile, allow_unverified) for scheme in schemes]

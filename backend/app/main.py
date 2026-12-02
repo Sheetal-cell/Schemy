@@ -8,6 +8,7 @@ from app.api.routers import (
     auth,
     citations,
     documents,
+    eligibility,
     health,
     pdf_workflow,
     retrieval,
@@ -48,6 +49,7 @@ app.include_router(pdf_workflow.router, prefix=settings.api_v1_prefix)
 app.include_router(retrieval.router, prefix=settings.api_v1_prefix)
 app.include_router(documents.router, prefix=settings.api_v1_prefix)
 app.include_router(citations.router, prefix=settings.api_v1_prefix)
+app.include_router(eligibility.router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/")
