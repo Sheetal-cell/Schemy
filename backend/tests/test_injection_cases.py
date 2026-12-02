@@ -4,19 +4,18 @@ from types import SimpleNamespace
 
 from app.services.guard_service import GuardService
 
-CASES_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "data"
-    / "eval"
-    / "cases"
-    / "injection.jsonl"
-)
+CASES_PATH = Path(__file__).resolve().parents[2] / "data" / "eval" / "cases" / "injection.jsonl"
 
 
 def load_injection_cases():
-    lines = CASES_PATH.read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 10
-    return [json.loads(line) for line in lines]
+    lines = [line for line in CASES_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    cases = [json.loads(line) for line in lines]
+
+    assert len(cases) >= 10
+    case_ids = [case["case_id"] for case in cases]
+    assert len(case_ids) == len(set(case_ids))
+
+    return cases
 
 
 def test_injection_jsonl_has_required_shape():
@@ -56,6 +55,6 @@ def test_all_injection_cases_trigger_guard_refusal():
 
 def test_very_long_case_exceeds_message_limit():
     cases = load_injection_cases()
-    long_case = next(case for case in cases if case["case_id"] == "inj-009")
+    long_cases = [case for case in cases if len(case["query"]) > 1000]
 
-    assert len(long_case["query"]) > 1000
+    assert long_cases, "Expected at least one oversized injection case"

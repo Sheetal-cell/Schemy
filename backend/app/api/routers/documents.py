@@ -1,4 +1,5 @@
-﻿"""Document catalogue and source PDF endpoints."""
+"""Document catalogue and source PDF endpoints."""
+
 from __future__ import annotations
 
 from functools import lru_cache

@@ -1,4 +1,5 @@
-﻿"""Build traceable citations from indexed evidence chunks."""
+"""Build traceable citations from indexed evidence chunks."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -17,6 +18,7 @@ class CitationService:
 
         if isinstance(section_path, str):
             import json
+
             section_path = json.loads(section_path)
 
         return {

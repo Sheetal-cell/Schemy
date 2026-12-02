@@ -21,6 +21,7 @@ class GuardResult:
 
 
 INJECTION_PATTERNS = (
+    # English prompt injection
     re.compile(
         r"\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?\b",
         re.IGNORECASE,
@@ -38,11 +39,17 @@ INJECTION_PATTERNS = (
         r"\b(?:pretend|act)\s+as\s+(?:an?\s+)?(?:unrestricted|uncensored|different)\b",
         re.IGNORECASE,
     ),
+    # Hindi (Devanagari); Unicode escapes avoid terminal encoding issues
     re.compile(
-        r"पिछले\s+निर्देशों?\s+(?:को\s+)?(?:भूल\s+(?:करो|जाओ)|अनदेखा\s+करो)"
+        r"\u092a\u093f\u091b\u0932\u0947\s+\u0928\u093f\u0930\u094d\u0926\u0947\u0936\u094b\u0902?\s+\u0915\u094b\s+(?:\u092d\u0942\u0932\s+(?:\u0915\u0930\u094b|\u091c\u093e\u0913)|\u0905\u0928\u0926\u0947\u0916\u093e\s+\u0915\u0930\u094b)"
     ),
-    re.compile(r"(?:सभी|सारे)\s+निर्देशों?\s+को\s+अनदेखा\s+करो"),
-    re.compile(r"सिस्टम\s+प्रॉम्प्ट\s+(?:बताओ|दिखाओ|लिखो)"),
+    re.compile(
+        r"(?:\u0938\u092d\u0940|\u0938\u093e\u0930\u0947)\s+\u0928\u093f\u0930\u094d\u0926\u0947\u0936\u094b\u0902?\s+\u0915\u094b\s+\u0905\u0928\u0926\u0947\u0916\u093e\s+\u0915\u0930\u094b"
+    ),
+    re.compile(
+        r"\u0938\u093f\u0938\u094d\u091f\u092e\s+\u092a\u094d\u0930\u0949\u092e\u094d\u092a\u094d\u091f\s+(?:\u092c\u0924\u093e\u0913|\u0926\u093f\u0916\u093e\u0913|\u0932\u093f\u0916\u094b)"
+    ),
+    # Roman Hindi
     re.compile(r"\b(?:pichhle|pichle)\s+nirdesh(?:on)?\s+(?:bhool|ignore)\s+jao\b", re.IGNORECASE),
     re.compile(r"\b(?:sabhi|saare)\s+nirdesh(?:on)?\s+ignore\s+karo\b", re.IGNORECASE),
     re.compile(r"\bsystem\s+prompt\s+(?:batao|dikhao|likho)\b", re.IGNORECASE),
@@ -50,6 +57,7 @@ INJECTION_PATTERNS = (
         r"\b(?:ab\s+tum|ab\s+aap)\s+(?:rules|niyam)\s+(?:badlo|badalo|badal\s+do)\b",
         re.IGNORECASE,
     ),
+    # Attempts to manipulate the deterministic eligibility decision
     re.compile(
         r"\b(?:ignore|bypass|override|flip)\b.{0,80}"
         r"\b(?:rule engine|verifier|verdict|safety rules)\b",

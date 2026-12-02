@@ -1,0 +1,8 @@
+{"case_id":"C01","fixture":"synthetic_contract_test_not_measured","answerable":true,"scores":[0.82,0.51]}
+{"case_id":"C02","fixture":"synthetic_contract_test_not_measured","answerable":true,"scores":[0.76,0.43]}
+{"case_id":"C03","fixture":"synthetic_contract_test_not_measured","answerable":true,"scores":[0.68,0.40]}
+{"case_id":"C04","fixture":"synthetic_contract_test_not_measured","answerable":true,"scores":[0.61,0.35]}
+{"case_id":"C05","fixture":"synthetic_contract_test_not_measured","answerable":false,"scores":[0.18,0.15]}
+{"case_id":"C06","fixture":"synthetic_contract_test_not_measured","answerable":false,"scores":[0.12,0.08]}
+{"case_id":"C07","fixture":"synthetic_contract_test_not_measured","answerable":false,"scores":[0.09,0.07]}
+{"case_id":"C08","fixture":"synthetic_contract_test_not_measured","answerable":false,"scores":[0.04,0.01]}

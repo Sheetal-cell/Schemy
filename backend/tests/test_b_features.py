@@ -17,28 +17,57 @@ client = TestClient(app)
 
 def _income_rules(scheme_id: str, limit: float) -> SchemeRules:
     return SchemeRules(
-        scheme_id=scheme_id, academic_year="2026-27", verified=True,
-        rules=RuleGroup(logic="ALL", items=[
-            Condition(id="income", field="annual_family_income_inr", op="lte",
-                      value=limit, source_chunk_id="demo-p1"),
-        ]),
+        scheme_id=scheme_id,
+        academic_year="2026-27",
+        verified=True,
+        rules=RuleGroup(
+            logic="ALL",
+            items=[
+                Condition(
+                    id="income",
+                    field="annual_family_income_inr",
+                    op="lte",
+                    value=limit,
+                    source_chunk_id="demo-p1",
+                ),
+            ],
+        ),
     )
 
 
 def test_near_miss_sentence_when_exactly_one_rule_fails() -> None:
     rules = SchemeRules(
-        scheme_id="d", academic_year="2026-27", verified=True,
-        rules=RuleGroup(logic="ALL", items=[
-            Condition(id="income", field="annual_family_income_inr", op="lte",
-                      value=250000, source_chunk_id="demo-p1"),
-            Condition(id="level", field="class_level", op="in",
-                      value=["ug", "pg"], source_chunk_id="demo-p1"),
-        ]),
+        scheme_id="d",
+        academic_year="2026-27",
+        verified=True,
+        rules=RuleGroup(
+            logic="ALL",
+            items=[
+                Condition(
+                    id="income",
+                    field="annual_family_income_inr",
+                    op="lte",
+                    value=250000,
+                    source_chunk_id="demo-p1",
+                ),
+                Condition(
+                    id="level",
+                    field="class_level",
+                    op="in",
+                    value=["ug", "pg"],
+                    source_chunk_id="demo-p1",
+                ),
+            ],
+        ),
     )
-    close = RuleEngine().evaluate({"annual_family_income_inr": 300000, "class_level": "ug"}, [rules])[0]
+    close = RuleEngine().evaluate(
+        {"annual_family_income_inr": 300000, "class_level": "ug"}, [rules]
+    )[0]
     assert close.verdict == "NOT_ELIGIBLE"
     assert "50000" in close.near_miss
-    far = RuleEngine().evaluate({"annual_family_income_inr": 300000, "class_level": "class_10"}, [rules])[0]
+    far = RuleEngine().evaluate(
+        {"annual_family_income_inr": 300000, "class_level": "class_10"}, [rules]
+    )[0]
     assert far.near_miss is None
 
 
@@ -46,13 +75,15 @@ def test_ranking_puts_the_best_news_first() -> None:
     def verdict(name: str, kind: str, near: str | None = None) -> SchemeVerdict:
         return SchemeVerdict(scheme_id=name, verdict=kind, near_miss=near, rules_verified=True)
 
-    ranked = rank_verdicts([
-        verdict("a", "NOT_ELIGIBLE"),
-        verdict("b", "ELIGIBLE"),
-        verdict("c", "NOT_ELIGIBLE", near="only 5000 over"),
-        verdict("d", "UNCERTAIN"),
-        verdict("e", "NEEDS_INFO"),
-    ])
+    ranked = rank_verdicts(
+        [
+            verdict("a", "NOT_ELIGIBLE"),
+            verdict("b", "ELIGIBLE"),
+            verdict("c", "NOT_ELIGIBLE", near="only 5000 over"),
+            verdict("d", "UNCERTAIN"),
+            verdict("e", "NEEDS_INFO"),
+        ]
+    )
     assert [v.scheme_id for v in ranked] == ["b", "e", "c", "a", "d"]
 
 
@@ -96,7 +127,9 @@ def test_scheme_list_shows_the_library_without_faqs() -> None:
 
 def test_unknown_scheme_is_not_found() -> None:
     assert client.get("/api/v1/schemes/nope").status_code == 404
-    reply = client.post("/api/v1/eligibility/evaluate", json={"profile": {}, "scheme_ids": ["nope"]})
+    reply = client.post(
+        "/api/v1/eligibility/evaluate", json={"profile": {}, "scheme_ids": ["nope"]}
+    )
     assert reply.status_code == 404
 
 

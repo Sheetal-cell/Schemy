@@ -23,9 +23,7 @@ def make_chunk(chunk_id: str, text: str) -> dict:
 
 
 def test_tokenize_handles_case_punctuation_and_hindi():
-    assert tokenize("Income LIMIT: पात्रता 2025") == [
-        "income", "limit", "पात्रता", "2025"
-    ]
+    assert tokenize("Income LIMIT: पात्रता 2025") == ["income", "limit", "पात्रता", "2025"]
 
 
 def test_hybrid_search_fuses_lexical_and_semantic_results():

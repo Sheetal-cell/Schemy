@@ -1,4 +1,5 @@
 """BM25 + pgvector retrieval combined with RRF and cross-encoder reranking."""
+
 from __future__ import annotations
 
 import unicodedata
@@ -50,9 +51,7 @@ class HybridRetriever:
         tokenized = [tokenize(str(chunk.get("text", ""))) for chunk in self.chunks]
         self._bm25 = BM25Okapi(tokenized) if tokenized and any(tokenized) else None
 
-    def search(
-        self, query: str, *, top_k: int = 10, candidate_k: int = 50
-    ) -> list[dict[str, Any]]:
+    def search(self, query: str, *, top_k: int = 10, candidate_k: int = 50) -> list[dict[str, Any]]:
         query = query.strip()
         if not query:
             return []
@@ -113,13 +112,11 @@ class HybridRetriever:
             return candidates[:top_k]
 
         rerank_input = [
-            {"id": str(item["chunk_id"]), "text": str(item.get("text", ""))}
-            for item in candidates
+            {"id": str(item["chunk_id"]), "text": str(item.get("text", ""))} for item in candidates
         ]
         reranked = self.rerank(query, rerank_input)
         scores_by_id = {
-            str(item["id"]): (int(item["rank"]), float(item["score"]))
-            for item in reranked
+            str(item["id"]): (int(item["rank"]), float(item["score"])) for item in reranked
         }
         for item in candidates:
             rerank_data = scores_by_id.get(str(item["chunk_id"]))

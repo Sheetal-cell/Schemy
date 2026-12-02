@@ -96,9 +96,7 @@ def verdict(
     user: Annotated[AuthUser, Depends(get_current_user)],
 ):
     try:
-        return create_verdict(
-            sessions.get(session_id, owner_id=user.user_id), body.answers
-        )
+        return create_verdict(sessions.get(session_id, owner_id=user.user_id), body.answers)
     except PDFWorkflowError as error:
         return _error_response(error)
 

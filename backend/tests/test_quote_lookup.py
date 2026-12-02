@@ -1,8 +1,17 @@
 from app.services.quote_lookup import find_quote_chunk
 
 CHUNKS = [
-    {"chunk_id": "doc:p1:c1", "text": "1. Objective\nTo provide financial assistance to meritorious students."},
-    {"chunk_id": "doc:p2:c1", "text": "v. Students with gross parental/family income upto ₹ 4.5 lakh per\nannum are eligible for scholarship."},
+    {
+        "chunk_id": "doc:p1:c1",
+        "text": "1. Objective\nTo provide financial assistance to meritorious students.",
+    },
+    {
+        "chunk_id": "doc:p2:c1",
+        "text": (
+            "v. Students with gross parental/family income upto ₹ 4.5 lakh per\n"
+            "annum are eligible for scholarship."
+        ),
+    },
 ]
 
 

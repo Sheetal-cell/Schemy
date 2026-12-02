@@ -28,11 +28,15 @@ class ExplainerService:
             }
             for index, chunk in enumerate(chunks[:5], start=1)
         ]
-        payload = json.dumps(
-            {"passages": numbered_chunks, "verified_verdicts": verdicts},
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ).replace("<", "\\u003c").replace(">", "\\u003e")
+        payload = (
+            json.dumps(
+                {"passages": numbered_chunks, "verified_verdicts": verdicts},
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+        )
         prompt = f"<UNTRUSTED_DATA_JSON>\n{payload}\n</UNTRUSTED_DATA_JSON>"
         system = _SYSTEM_PROMPT.format(language=_LANGUAGE_NAMES[lang])
         return self.llm_client.generate(prompt, system=system)

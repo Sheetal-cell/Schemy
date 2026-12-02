@@ -66,9 +66,7 @@ class RouterService:
                 router_lang=request.lang_hint,
                 devanagari_lang=devanagari_lang,
                 language_mismatch=devanagari_lang != request.lang_hint,
-                suggested_lang=(
-                    devanagari_lang if devanagari_lang != request.lang_hint else None
-                ),
+                suggested_lang=(devanagari_lang if devanagari_lang != request.lang_hint else None),
                 fallback_used=True,
                 fallback_reason="INVALID_ROUTER_RESPONSE",
             )
@@ -80,8 +78,7 @@ class RouterService:
             router_lang=output.lang,
             devanagari_lang=devanagari_lang,
             language_mismatch=(
-                output.lang != request.lang_hint
-                or devanagari_lang != request.lang_hint
+                output.lang != request.lang_hint or devanagari_lang != request.lang_hint
             ),
             suggested_lang=(
                 devanagari_lang
@@ -97,7 +94,5 @@ def _detect_devanagari_language(message: str) -> Language:
     letters = [character for character in message if character.isalpha()]
     if not letters:
         return "en"
-    devanagari_letters = sum(
-        "\u0900" <= character <= "\u097f" for character in letters
-    )
+    devanagari_letters = sum("\u0900" <= character <= "\u097f" for character in letters)
     return "hi" if devanagari_letters / len(letters) >= _DEVANAGARI_THRESHOLD else "en"

@@ -36,7 +36,10 @@ QUESTIONS = {
         "options": ["regular", "distance", "correspondence"],
     },
     "institution_recognized": {
-        "en": "Is your college or institution recognised (for example by AICTE or the relevant regulator)?",
+        "en": (
+            "Is your college or institution recognised "
+            "(for example by AICTE or the relevant regulator)?"
+        ),
         "hi": "क्या आपका कॉलेज या संस्थान मान्यता प्राप्त है (जैसे AICTE या संबंधित नियामक से)?",
         "input_type": "boolean",
     },
@@ -46,7 +49,9 @@ QUESTIONS = {
         "input_type": "boolean",
     },
     "class_12_above_80th_percentile": {
-        "en": "Did you score above the 80th percentile in your Class 12 board exam (for your stream)?",
+        "en": (
+            "Did you score above the 80th percentile in your Class 12 board exam (for your stream)?"
+        ),
         "hi": "क्या आपने कक्षा 12 की बोर्ड परीक्षा (अपनी स्ट्रीम में) 80वें पर्सेंटाइल से ऊपर पास की है?",
         "input_type": "boolean",
     },

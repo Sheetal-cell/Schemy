@@ -1,4 +1,5 @@
 """Authenticated client for the pinned shared cross-encoder reranker."""
+
 from __future__ import annotations
 
 import json
@@ -35,9 +36,7 @@ class RerankerClient:
                 or health.get("reranker_model") != expected["model_id"]
                 or health.get("reranker_revision") != expected["revision"]
             ):
-                raise RuntimeError(
-                    "Shared reranker is not ready with the pinned real model"
-                )
+                raise RuntimeError("Shared reranker is not ready with the pinned real model")
 
             response = client.post(
                 "/rerank",
@@ -61,9 +60,7 @@ class RerankerClient:
             or len(results) != len(documents)
             or returned_ids != expected_ids
         ):
-            raise RuntimeError(
-                "Reranker response does not contain every candidate exactly once"
-            )
+            raise RuntimeError("Reranker response does not contain every candidate exactly once")
         return results
 
 

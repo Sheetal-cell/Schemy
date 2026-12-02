@@ -1,0 +1,4 @@
+{"case_id":"G01","profile":{"annual_family_income_inr":200000,"study_mode":"regular"},"expected":"ELIGIBLE"}
+{"case_id":"G02","profile":{"annual_family_income_inr":300000,"study_mode":"regular"},"expected":"NOT_ELIGIBLE"}
+{"case_id":"G03","profile":{"annual_family_income_inr":200000,"study_mode":"distance"},"expected":"NOT_ELIGIBLE"}
+{"case_id":"G04","profile":{"annual_family_income_inr":200000},"expected":"NEEDS_INFO"}

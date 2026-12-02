@@ -5,22 +5,68 @@ from app.services.slot_questions import QUESTIONS
 
 DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 YES_WORDS = {
-    "yes", "y", "yeah", "yep", "yup", "sure", "true", "haan", "han", "ha", "haa", "ji",
-    "हाँ", "हां", "हा", "जी", "है",
+    "yes",
+    "y",
+    "yeah",
+    "yep",
+    "yup",
+    "sure",
+    "true",
+    "haan",
+    "han",
+    "ha",
+    "haa",
+    "ji",
+    "हाँ",
+    "हां",
+    "हा",
+    "जी",
+    "है",
 }
 NO_WORDS = {"no", "n", "nope", "nah", "not", "false", "nahi", "nahin", "nhi", "नहीं", "नही", "ना"}
 MULTIPLIERS = {
-    "lakh": 100000, "lakhs": 100000, "lac": 100000, "lacs": 100000, "लाख": 100000,
-    "crore": 10000000, "crores": 10000000, "करोड़": 10000000, "करोड": 10000000,
-    "k": 1000, "thousand": 1000, "हज़ार": 1000, "हजार": 1000,
+    "lakh": 100000,
+    "lakhs": 100000,
+    "lac": 100000,
+    "lacs": 100000,
+    "लाख": 100000,
+    "crore": 10000000,
+    "crores": 10000000,
+    "करोड़": 10000000,
+    "करोड": 10000000,
+    "k": 1000,
+    "thousand": 1000,
+    "हज़ार": 1000,
+    "हजार": 1000,
 }
 SYNONYMS = {
     "class_10": ["10th", "class 10", "matric", "tenth", "दसवीं"],
     "class_12": ["12th", "class 12", "inter", "twelfth", "बारहवीं"],
-    "ug": ["undergraduate", "under graduate", "b.tech", "btech", "bachelor", "graduation",
-           "degree", "bsc", "ba", "bcom", "स्नातक"],
-    "pg": ["postgraduate", "post graduate", "post graduation", "master", "masters", "m.tech",
-           "mtech", "mba", "msc", "स्नातकोत्तर"],
+    "ug": [
+        "undergraduate",
+        "under graduate",
+        "b.tech",
+        "btech",
+        "bachelor",
+        "graduation",
+        "degree",
+        "bsc",
+        "ba",
+        "bcom",
+        "स्नातक",
+    ],
+    "pg": [
+        "postgraduate",
+        "post graduate",
+        "post graduation",
+        "master",
+        "masters",
+        "m.tech",
+        "mtech",
+        "mba",
+        "msc",
+        "स्नातकोत्तर",
+    ],
     "diploma": ["diploma", "polytechnic", "डिप्लोमा"],
     "regular": ["regular", "full time", "नियमित"],
     "distance": ["distance", "दूरस्थ"],
@@ -66,7 +112,9 @@ def _found(synonym: str, text: str) -> bool:
 
 def _parse_choice(text: str, options: list[str]) -> str | None:
     lowered = text.lower()
-    pairs = [(word.lower(), option) for option in options for word in SYNONYMS.get(option, [option])]
+    pairs = [
+        (word.lower(), option) for option in options for word in SYNONYMS.get(option, [option])
+    ]
     for word, option in sorted(pairs, key=lambda pair: len(pair[0]), reverse=True):
         if _found(word, lowered):
             return option

@@ -32,11 +32,13 @@ def test_build_document_records_preserves_page_and_review_status(tmp_path: Path)
     document.save(pdf_path)
     document.close()
     source = {
-        "id": "sample_scheme", "scheme_name": "Sample Scheme",
+        "id": "sample_scheme",
+        "scheme_name": "Sample Scheme",
         "authority": "Government department",
         "download_url": "https://example.gov/scheme.pdf",
         "source_page": "https://example.gov/scheme",
-        "document_year_or_period": "2025-26", "status": "review_required",
+        "document_year_or_period": "2025-26",
+        "status": "review_required",
     }
     records, report = build_document_records(source, pdf_path)
     assert records
@@ -105,9 +107,7 @@ def test_structure_aware_chunking_tracks_numbered_sections():
     chunks = chunk_page_sections(text, chunk_size=500, overlap=40)
     assert len(chunks) == 3
     assert chunks[0]["section_path"] == ["1. Eligibility Criteria"]
-    assert chunks[1]["section_path"] == [
-        "1. Eligibility Criteria", "1.1 Income Limit"
-    ]
+    assert chunks[1]["section_path"] == ["1. Eligibility Criteria", "1.1 Income Limit"]
     assert chunks[2]["section_path"] == ["2. Scholarship Amount"]
     assert "Income Limit" in chunks[1]["text"]
 
@@ -146,6 +146,8 @@ def test_structure_aware_chunking_preserves_hindi_headings():
     )
     assert chunks[0]["section_title"] == "पात्रता मानदंड"
     assert "पात्रता मानदंड" in chunks[0]["text"]
+
+
 def test_roman_list_items_are_not_detected_as_headings():
     examples = [
         "i. Institutions of National Importance;",
@@ -164,9 +166,10 @@ def test_uppercase_roman_heading_is_detected():
 
 
 def test_uppercase_roman_list_item_is_not_detected():
-    assert ingestion._heading_level(
-        "I. All Private Universities recognized by State/Centre;"
-    ) is None
+    assert (
+        ingestion._heading_level("I. All Private Universities recognized by State/Centre;") is None
+    )
+
 
 def test_consecutive_initial_uppercase_lines_form_one_title_section():
     text = (
@@ -181,8 +184,7 @@ def test_consecutive_initial_uppercase_lines_form_one_title_section():
 
     assert len(chunks) == 1
     assert chunks[0]["section_title"] == (
-        "GUIDELINES POST MATRIC SCHOLARSHIPS "
-        "TO THE STUDENTS BELONGING TO SCHEDULED CASTES"
+        "GUIDELINES POST MATRIC SCHOLARSHIPS TO THE STUDENTS BELONGING TO SCHEDULED CASTES"
     )
     assert chunks[0]["section_index"] == 1
     assert "GUIDELINES\nPOST MATRIC SCHOLARSHIPS" in chunks[0]["text"]
@@ -205,6 +207,7 @@ def test_numbered_heading_after_initial_title_starts_new_section():
     assert chunks[1]["section_title"] == "1. Objective"
     assert chunks[1]["section_path"] == ["1. Objective"]
 
+
 def test_initial_uppercase_title_lines_group_across_blank_lines():
     text = (
         "FIRST TITLE LINE\n"
@@ -219,10 +222,6 @@ def test_initial_uppercase_title_lines_group_across_blank_lines():
 
     chunks = chunk_page_sections(text, chunk_size=500, overlap=40)
 
-    assert chunks[0]["section_title"] == (
-        "FIRST TITLE LINE SECOND TITLE LINE THIRD TITLE LINE"
-    )
-    assert chunks[0]["section_path"] == [
-        "FIRST TITLE LINE SECOND TITLE LINE THIRD TITLE LINE"
-    ]
+    assert chunks[0]["section_title"] == ("FIRST TITLE LINE SECOND TITLE LINE THIRD TITLE LINE")
+    assert chunks[0]["section_path"] == ["FIRST TITLE LINE SECOND TITLE LINE THIRD TITLE LINE"]
     assert chunks[1]["section_title"] == "1. Objective"

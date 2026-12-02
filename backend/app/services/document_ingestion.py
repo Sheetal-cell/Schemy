@@ -1,8 +1,9 @@
-﻿"""Page-aware PDF extraction, OCR, and structure-aware chunking.
+"""Page-aware PDF extraction, OCR, and structure-aware chunking.
 
 OCR is attempted only for pages without a usable text layer. Extracted text is
 retrieval evidence, never an automatically verified eligibility ruleset.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -14,18 +15,14 @@ from typing import Any
 
 import pymupdf
 
-_NUMBERED_HEADING = re.compile(
-    r"^\s*(\d+(?:\.\d+)*)[.)]?\s+\S"
-)
-_ROMAN_HEADING = re.compile(
-    r"^\s*([IVXLCDM]+)[.)]?\s+(.+)$"
-)
+_NUMBERED_HEADING = re.compile(r"^\s*(\d+(?:\.\d+)*)[.)]?\s+\S")
+_ROMAN_HEADING = re.compile(r"^\s*([IVXLCDM]+)[.)]?\s+(.+)$")
 _KEYWORD_HEADING = re.compile(
     r"^\s*(?:chapter|section|schedule|annex(?:ure)?|appendix|part|"
     r"\u0905\u0927\u094d\u092f\u093e\u092f|"
     r"\u0916\u0902\u0921|"
     r"\u0905\u0928\u0941\u0938\u0942\u091a\u0940|"
-   r"\u092a\u0930\u093f\u0936\u093f\u0937\u094d\u091f)(?=\s|$)",
+    r"\u092a\u0930\u093f\u0936\u093f\u0937\u094d\u091f)(?=\s|$)",
     re.I,
 )
 _KNOWN_HEADING = re.compile(
@@ -51,6 +48,7 @@ def normalize_text(value: str) -> str:
     value = re.sub(r"\n{3,}", "\n\n", value)
     return value.strip()
 
+
 def _is_uppercase_heading(candidate: str) -> bool:
     """Identify short, punctuation-light uppercase heading lines."""
     letters = [char for char in candidate if char.isalpha()]
@@ -60,6 +58,7 @@ def _is_uppercase_heading(candidate: str) -> bool:
     uppercase_ratio = sum(char.isupper() for char in letters) / len(letters)
     has_sentence_punctuation = bool(re.search(r"[.!?;]", candidate))
     return uppercase_ratio >= 0.85 and not has_sentence_punctuation
+
 
 def _heading_level(line: str) -> int | None:
     """Return a conservative heading depth; avoid classifying ordinary sentences."""
@@ -86,9 +85,7 @@ def _heading_level(line: str) -> int | None:
     return None
 
 
-def chunk_page_text(
-    text: str, *, chunk_size: int = 1200, overlap: int = 180
-) -> list[str]:
+def chunk_page_text(text: str, *, chunk_size: int = 1200, overlap: int = 180) -> list[str]:
     """Split one page into bounded chunks; chunks never cross page boundaries."""
     if chunk_size < 1 or overlap < 0 or overlap >= chunk_size:
         raise ValueError("Require chunk_size > overlap >= 0")
@@ -113,7 +110,7 @@ def chunk_page_text(
             if cut < chunk_size // 2:
                 cut = chunk_size
             emit(paragraph[:cut])
-            paragraph = paragraph[max(cut - overlap, 0):].lstrip()
+            paragraph = paragraph[max(cut - overlap, 0) :].lstrip()
         candidate = f"{current}\n\n{paragraph}" if current else paragraph
         if len(candidate) <= chunk_size:
             current = candidate
@@ -141,7 +138,7 @@ def chunk_page_sections(
     lines = [line.strip() for line in normalized.splitlines()]
 
     # Combine consecutive uppercase title lines at the beginning of a page.
-        # Combine consecutive uppercase title lines at the beginning of a page.
+    # Combine consecutive uppercase title lines at the beginning of a page.
     # PDF normalization may insert blank lines between separate text blocks.
     title_lines: list[str] = []
     title_end = 0
@@ -181,12 +178,14 @@ def chunk_page_sections(
         nonlocal body
         content = "\n".join(line for line in body if line).strip()
         if content:
-            segments.append({
-                "text": content,
-                "section_path": list(active_path),
-                "section_title": active_title,
-                "section_index": section_index,
-            })
+            segments.append(
+                {
+                    "text": content,
+                    "section_path": list(active_path),
+                    "section_title": active_title,
+                    "section_index": section_index,
+                }
+            )
         body = []
 
     for line in lines:
@@ -211,17 +210,17 @@ def chunk_page_sections(
         for part_index, chunk in enumerate(
             chunk_page_text(segment["text"], chunk_size=chunk_size, overlap=overlap), start=1
         ):
-            result.append({
-                **segment,
-                "text": chunk,
-                "part_index": part_index,
-            })
+            result.append(
+                {
+                    **segment,
+                    "text": chunk,
+                    "part_index": part_index,
+                }
+            )
     return result
 
 
-def _run_ocr(
-    page: pymupdf.Page, *, languages: str, dpi: int, tesseract_cmd: str | None
-) -> str:
+def _run_ocr(page: pymupdf.Page, *, languages: str, dpi: int, tesseract_cmd: str | None) -> str:
     """OCR one rendered PDF page. Requires Tesseract plus pytesseract and Pillow."""
     import pytesseract
     from PIL import Image
@@ -256,29 +255,37 @@ def extract_pdf_pages(
             if not text and ocr_enabled:
                 try:
                     text = _run_ocr(
-                        page, languages=ocr_languages, dpi=ocr_dpi,
+                        page,
+                        languages=ocr_languages,
+                        dpi=ocr_dpi,
                         tesseract_cmd=tesseract_cmd,
                     )
                     if text:
                         extraction_method = "ocr"
                         ocr_page_numbers.append(page_number)
                     else:
-                        ocr_errors.append({
-                            "page_number": page_number,
-                            "error": "OCR completed but returned no text",
-                        })
+                        ocr_errors.append(
+                            {
+                                "page_number": page_number,
+                                "error": "OCR completed but returned no text",
+                            }
+                        )
                 except Exception as exc:
-                    ocr_errors.append({
-                        "page_number": page_number,
-                        "error": f"{type(exc).__name__}: {exc}",
-                    })
-            pages.append({
-                "page_number": page_number,
-                "text": text,
-                "char_count": len(text),
-                "is_text_empty": not bool(text),
-                "extraction_method": extraction_method,
-            })
+                    ocr_errors.append(
+                        {
+                            "page_number": page_number,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        }
+                    )
+            pages.append(
+                {
+                    "page_number": page_number,
+                    "text": text,
+                    "char_count": len(text),
+                    "is_text_empty": not bool(text),
+                    "extraction_method": extraction_method,
+                }
+            )
         info = {
             "page_count": len(document),
             "title": metadata.get("title") or None,
@@ -305,8 +312,11 @@ def build_document_records(
     tesseract_cmd: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     pages, pdf_info = extract_pdf_pages(
-        pdf_path, ocr_enabled=ocr_enabled, ocr_languages=ocr_languages,
-        ocr_dpi=ocr_dpi, tesseract_cmd=tesseract_cmd,
+        pdf_path,
+        ocr_enabled=ocr_enabled,
+        ocr_languages=ocr_languages,
+        ocr_dpi=ocr_dpi,
+        tesseract_cmd=tesseract_cmd,
     )
     digest = hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     records: list[dict[str, Any]] = []
@@ -315,35 +325,33 @@ def build_document_records(
         if page["is_text_empty"]:
             empty_pages.append(page["page_number"])
             continue
-        page_chunks = chunk_page_sections(
-            page["text"], chunk_size=chunk_size, overlap=overlap
-        )
+        page_chunks = chunk_page_sections(page["text"], chunk_size=chunk_size, overlap=overlap)
         for chunk_index, chunk in enumerate(page_chunks, start=1):
-            records.append({
-                "chunk_id": f'{source["id"]}:p{page["page_number"]}:c{chunk_index}',
-                "source_id": source["id"],
-                "scheme_name": source["scheme_name"],
-                "authority": source["authority"],
-                "source_url": source.get("download_url"),
-                "source_page_url": source.get("source_page"),
-                "document_year_or_period": source.get("document_year_or_period"),
-                "review_status": source.get("status", "review_required"),
-                "filename": pdf_path.name,
-                "file_sha256": digest,
-                "page_number": page["page_number"],
-                "chunk_index": chunk_index,
-                "section_index": chunk["section_index"],
-                "section_title": chunk["section_title"],
-                "section_path": chunk["section_path"],
-                "extraction_method": page["extraction_method"],
-                "ocr_languages": (
-                    pdf_info["ocr_languages"]
-                    if page["extraction_method"] == "ocr"
-                    else None
-                ),
-                "text": chunk["text"],
-                "char_count": len(chunk["text"]),
-            })
+            records.append(
+                {
+                    "chunk_id": f"{source['id']}:p{page['page_number']}:c{chunk_index}",
+                    "source_id": source["id"],
+                    "scheme_name": source["scheme_name"],
+                    "authority": source["authority"],
+                    "source_url": source.get("download_url"),
+                    "source_page_url": source.get("source_page"),
+                    "document_year_or_period": source.get("document_year_or_period"),
+                    "review_status": source.get("status", "review_required"),
+                    "filename": pdf_path.name,
+                    "file_sha256": digest,
+                    "page_number": page["page_number"],
+                    "chunk_index": chunk_index,
+                    "section_index": chunk["section_index"],
+                    "section_title": chunk["section_title"],
+                    "section_path": chunk["section_path"],
+                    "extraction_method": page["extraction_method"],
+                    "ocr_languages": (
+                        pdf_info["ocr_languages"] if page["extraction_method"] == "ocr" else None
+                    ),
+                    "text": chunk["text"],
+                    "char_count": len(chunk["text"]),
+                }
+            )
     report = {
         "source_id": source["id"],
         "filename": pdf_path.name,
@@ -388,26 +396,37 @@ def ingest_manifest(
             missing.append(source["filename"])
             continue
         if pdf_path.read_bytes()[:5] != b"%PDF-":
-            reports.append({
-                "source_id": source["id"], "filename": pdf_path.name,
-                "error": "File is not a valid PDF signature",
-                "review_status": source.get("status", "review_required"),
-            })
+            reports.append(
+                {
+                    "source_id": source["id"],
+                    "filename": pdf_path.name,
+                    "error": "File is not a valid PDF signature",
+                    "review_status": source.get("status", "review_required"),
+                }
+            )
             continue
         try:
             records, report = build_document_records(
-                source, pdf_path, chunk_size=chunk_size, overlap=overlap,
-                ocr_enabled=ocr_enabled, ocr_languages=ocr_languages,
-                ocr_dpi=ocr_dpi, tesseract_cmd=tesseract_cmd,
+                source,
+                pdf_path,
+                chunk_size=chunk_size,
+                overlap=overlap,
+                ocr_enabled=ocr_enabled,
+                ocr_languages=ocr_languages,
+                ocr_dpi=ocr_dpi,
+                tesseract_cmd=tesseract_cmd,
             )
             all_records.extend(records)
             reports.append(report)
         except Exception as exc:
-            reports.append({
-                "source_id": source["id"], "filename": pdf_path.name,
-                "error": f"{type(exc).__name__}: {exc}",
-                "review_status": source.get("status", "review_required"),
-            })
+            reports.append(
+                {
+                    "source_id": source["id"],
+                    "filename": pdf_path.name,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "review_status": source.get("status", "review_required"),
+                }
+            )
     chunks_path = output_dir / "chunks.jsonl"
     with chunks_path.open("w", encoding="utf-8", newline="\n") as handle:
         for record in all_records:

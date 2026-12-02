@@ -12,6 +12,7 @@ from app.core.caps import (
 )
 from app.core.config import settings
 from app.schemas.chat import ChatFinal, ChatMode, ChatRequest, Language, UsageStats
+from app.services.confidence_gate import ConfidenceGate
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
@@ -36,6 +37,7 @@ class FakeRetrievalService:
             {
                 "chunk_id": "demo-p1",
                 "text": "The demo scholarship requires a completed application.",
+                "rerank_score": 0.82,
             }
         ][:k]
 
@@ -87,7 +89,7 @@ class FakeCitationService:
                 "source_chunk_id": chunk_id,
                 "title": "Demo scholarship guidelines",
                 "page": 1,
-                "url": "https://example.gov.in/scholarship",
+                "url": "https://scholarships.gov.in/All-Scholarships",
             }
             for index, chunk_id in enumerate(chunk_ids, start=1)
         ]
@@ -109,7 +111,7 @@ class ChatOrchestrator:
         guard: GuardService | None = None,
         router: RouterService | None = None,
         retrieval: FakeRetrievalService | None = None,
-        confidence_gate: FakeConfidenceGate | None = None,
+        confidence_gate: ConfidenceGate | FakeConfidenceGate | None = None,
         slot_agent: FakeSlotAgent | None = None,
         rule_engine: FakeRuleEngine | None = None,
         citation_service: FakeCitationService | None = None,
@@ -137,17 +139,13 @@ class ChatOrchestrator:
             ),
             daily_budget=DailyTokenBudget(settings.daily_token_budget),
         )
-        self.router = router or RouterService(
-            self.capped_llm
-        )
+        self.router = router or RouterService(self.capped_llm)
         self.retrieval = retrieval or FakeRetrievalService()
-        self.confidence_gate = confidence_gate or FakeConfidenceGate()
+        self.confidence_gate = confidence_gate or ConfidenceGate()
         self.slot_agent = slot_agent or FakeSlotAgent()
         self.rule_engine = rule_engine or FakeRuleEngine()
         self.citation_service = citation_service or FakeCitationService()
-        self.explainer = explainer or ExplainerService(
-            self.capped_llm
-        )
+        self.explainer = explainer or ExplainerService(self.capped_llm)
         self.verifier = verifier or VerifierService()
 
     def run(self, req: ChatRequest) -> Generator[ChatEvent, None, None]:
@@ -209,9 +207,7 @@ class ChatOrchestrator:
                         "Please confirm on the official site."
                     )
                 ),
-                refusal_reason=(
-                    None if decision.fallback_used else "OUT_OF_SCOPE"
-                ),
+                refusal_reason=(None if decision.fallback_used else "OUT_OF_SCOPE"),
                 disclaimer=DISCLAIMER[decision.lang],
             )
             yield ChatEvent("final", final.model_dump(mode="json"))
@@ -262,9 +258,7 @@ class ChatOrchestrator:
 
         with self.trace.span("engine", trace_id=trace_id, metadata={"mode": decision.mode}):
             verdicts = self.rule_engine.evaluate(profile, hits, decision.lang)
-        citations = self.citation_service.build(
-            [str(hit["chunk_id"]) for hit in hits]
-        )
+        citations = self.citation_service.build([str(hit["chunk_id"]) for hit in hits])
         verdicts = _map_verdict_citations(verdicts, citations)
         yield ChatEvent("verdicts", {"verdicts": verdicts})
 
@@ -333,8 +327,7 @@ def _map_verdict_citations(
     citation_ids = {
         str(citation["source_chunk_id"]): str(citation["citation_id"])
         for citation in citations
-        if citation.get("source_chunk_id") is not None
-        and citation.get("citation_id") is not None
+        if citation.get("source_chunk_id") is not None and citation.get("citation_id") is not None
     }
     mapped_verdicts = []
     for verdict in verdicts:
@@ -354,6 +347,11 @@ def _map_verdict_citations(
                         mapped_condition["citation_id"] = citation_id
                 mapped_conditions.append(mapped_condition)
             mapped_verdict["conditions"] = mapped_conditions
+        if not mapped_verdict.get("official_url"):
+            mapped_verdict["official_url"] = next(
+                (str(citation.get("url")) for citation in citations if citation.get("url")),
+                "https://scholarships.gov.in/All-Scholarships",
+            )
         mapped_verdicts.append(mapped_verdict)
     return mapped_verdicts
 

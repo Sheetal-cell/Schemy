@@ -1,5 +1,6 @@
 import time
-from typing import Any, Callable, Literal
+from collections.abc import Callable
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -33,13 +34,15 @@ NUMBER_OPS = {"lte", "lt", "gte", "gt"}
 SYSTEM = """You turn scholarship guideline text into a checklist of eligibility conditions.
 Use ONLY the text you are given. Never use your own memory.
 Include only conditions that decide whether a FIRST-TIME applicant is eligible.
-Ignore renewal rules, how to apply, reservation and allocation of slots. If one sentence contains several requirements, write a separate condition for each requirement.
+Ignore renewal rules, how to apply, reservation and allocation of slots.
+If one sentence contains several requirements, write a separate condition for each requirement.
 Each condition needs: a field, an operator, a value written as text,
 and a short quote copied exactly from the text.
 
 Fields:
 - annual_family_income_inr: yearly family income in rupees, value is a number like 450000
-- class_level: one of class_10, class_12, ug, pg, diploma (degree courses means ug and pg, so use in with ug, pg)
+- class_level: one of class_10, class_12, ug, pg, diploma
+  (degree courses means ug and pg, so use in with ug, pg)
 - study_mode: one of regular, distance, correspondence
 - institution_recognized: true or false
 - availing_other_scholarship: true or false
@@ -94,7 +97,7 @@ def extract_rules(
         from ollama import chat as ollama_chat
 
         chat = ollama_chat
-    pieces = "\n\n".join(f'[{c["chunk_id"]}]\n{c["text"]}' for c in chunks)
+    pieces = "\n\n".join(f"[{c['chunk_id']}]\n{c['text']}" for c in chunks)
     start = time.time()
     response = chat(
         model=model,
@@ -123,7 +126,9 @@ def extract_rules(
         seen[found.field] = seen.get(found.field, 0) + 1
         rule_id = found.field if seen[found.field] == 1 else f"{found.field}_{seen[found.field]}"
         items.append(
-            Condition(id=rule_id, field=found.field, op=found.op, value=value, source_chunk_id=chunk_id)
+            Condition(
+                id=rule_id, field=found.field, op=found.op, value=value, source_chunk_id=chunk_id
+            )
         )
     rules = SchemeRules(
         scheme_id=scheme_id,

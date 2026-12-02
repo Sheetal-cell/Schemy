@@ -6,7 +6,6 @@ import pytest
 
 from app.clients.reranker import RerankerClient
 
-
 HEALTH = {
     "ready": True,
     "models_loaded": True,

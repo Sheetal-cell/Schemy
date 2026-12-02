@@ -1,4 +1,5 @@
 """Short-lived OAuth transactions and opaque, process-local login sessions."""
+
 from __future__ import annotations
 
 import base64
@@ -58,35 +59,33 @@ class GoogleOAuthStore:
             code_verifier=verifier,
             expires_at=time.monotonic() + _AUTH_ATTEMPT_TTL_SECONDS,
         )
-        challenge = base64.urlsafe_b64encode(
-            hashlib.sha256(verifier.encode("ascii")).digest()
-        ).rstrip(b"=").decode("ascii")
-        parameters = urlencode({
-            "client_id": client_id,
-            "redirect_uri": redirect_uri,
-            "response_type": "code",
-            "scope": "openid email profile",
-            "prompt": "select_account",
-            "state": state,
-            "nonce": attempt.nonce,
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-        })
+        challenge = (
+            base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest())
+            .rstrip(b"=")
+            .decode("ascii")
+        )
+        parameters = urlencode(
+            {
+                "client_id": client_id,
+                "redirect_uri": redirect_uri,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "prompt": "select_account",
+                "state": state,
+                "nonce": attempt.nonce,
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+            }
+        )
         with self._lock:
             self._purge_expired()
             if len(self._attempts) >= _MAX_PENDING_ATTEMPTS:
-                raise GoogleOAuthError(
-                    429, "OAUTH_BUSY", "Too many sign-in attempts are pending."
-                )
+                raise GoogleOAuthError(429, "OAUTH_BUSY", "Too many sign-in attempts are pending.")
             self._attempts[state] = attempt
         return f"{_GOOGLE_AUTHORIZATION_ENDPOINT}?{parameters}", state, attempt
 
     def consume_attempt(self, state: str | None, cookie_state: str | None) -> OAuthAttempt:
-        if (
-            not state
-            or not cookie_state
-            or not hmac.compare_digest(state, cookie_state)
-        ):
+        if not state or not cookie_state or not hmac.compare_digest(state, cookie_state):
             raise GoogleOAuthError(400, "OAUTH_STATE_INVALID", "The sign-in state is invalid.")
         with self._lock:
             self._purge_expired()
@@ -171,12 +170,8 @@ class GoogleOAuthStore:
     def _purge_expired(self) -> None:
         now = time.monotonic()
         self._attempts = {
-            state: attempt
-            for state, attempt in self._attempts.items()
-            if attempt.expires_at > now
+            state: attempt for state, attempt in self._attempts.items() if attempt.expires_at > now
         }
         self._sessions = {
-            token: session
-            for token, session in self._sessions.items()
-            if session[1] > now
+            token: session for token, session in self._sessions.items() if session[1] > now
         }

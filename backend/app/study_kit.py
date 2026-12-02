@@ -44,7 +44,11 @@ PERSONAS: list[tuple[str, dict[str, Any]]] = [
     ("Zoya", {"annual_family_income_inr": 150000}),
 ]
 
-LEVELS = {"ug": "an undergraduate degree", "pg": "a postgraduate degree", "diploma": "a diploma course"}
+LEVELS = {
+    "ug": "an undergraduate degree",
+    "pg": "a postgraduate degree",
+    "diploma": "a diploma course",
+}
 MODES = {
     "regular": "regular (full-time) mode",
     "distance": "distance mode",

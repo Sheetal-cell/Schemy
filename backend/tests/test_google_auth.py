@@ -40,9 +40,11 @@ def test_oauth_state_is_bound_once_and_pkce_is_s256():
         "https://app.example.test/api/v1/auth/google/callback",
     )
     query = parse_qs(urlparse(authorization_url).query)
-    expected_challenge = base64.urlsafe_b64encode(
-        hashlib.sha256(attempt.code_verifier.encode("ascii")).digest()
-    ).rstrip(b"=").decode("ascii")
+    expected_challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(attempt.code_verifier.encode("ascii")).digest())
+        .rstrip(b"=")
+        .decode("ascii")
+    )
 
     assert query["state"] == [state]
     assert query["nonce"] == [attempt.nonce]
@@ -85,13 +87,15 @@ def test_google_callback_verifies_nonce_sets_http_only_cookie_and_logout_clears_
         params = parse_qs(urlparse(login.headers["location"]).query)
         state = params["state"][0]
         attempt = auth_router.auth_store._attempts[state]
-        claims.update({
-            "sub": "google-user-123",
-            "email": "student@example.test",
-            "email_verified": True,
-            "name": "Student",
-            "nonce": attempt.nonce,
-        })
+        claims.update(
+            {
+                "sub": "google-user-123",
+                "email": "student@example.test",
+                "email_verified": True,
+                "name": "Student",
+                "nonce": attempt.nonce,
+            }
+        )
 
         callback = client.get(
             "/api/v1/auth/google/callback",

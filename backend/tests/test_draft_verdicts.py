@@ -3,11 +3,21 @@ from app.services.rule_engine import Condition, RuleEngine, RuleGroup, SchemeRul
 
 def _draft() -> SchemeRules:
     return SchemeRules(
-        scheme_id="uploaded", academic_year="2026-27", verified=False,
-        rules=RuleGroup(logic="ALL", items=[
-            Condition(id="income", field="annual_family_income_inr", op="lte",
-                      value=250000, source_chunk_id="up-p1"),
-        ]),
+        scheme_id="uploaded",
+        academic_year="2026-27",
+        verified=False,
+        rules=RuleGroup(
+            logic="ALL",
+            items=[
+                Condition(
+                    id="income",
+                    field="annual_family_income_inr",
+                    op="lte",
+                    value=250000,
+                    source_chunk_id="up-p1",
+                ),
+            ],
+        ),
     )
 
 

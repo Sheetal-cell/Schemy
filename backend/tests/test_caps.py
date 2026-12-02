@@ -41,6 +41,7 @@ def test_capped_llm_client_rejects_expired_wall_time():
     client.start_monotonic = 100
 
     import time
+
     if time.monotonic() - client.start_monotonic < 20:
         client.start_monotonic = time.monotonic() - 21
 

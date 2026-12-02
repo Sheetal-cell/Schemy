@@ -66,9 +66,7 @@ def test_router_falls_back_to_refusal_after_two_invalid_responses():
 
 
 def test_router_does_not_switch_language_silently():
-    client = SequenceLLMClient(
-        ['{"lang":"en","mode":"QA","scheme_hints":[]}']
-    )
+    client = SequenceLLMClient(['{"lang":"en","mode":"QA","scheme_hints":[]}'])
 
     decision = RouterService(client).route(
         make_request("A scholarship application asks for documents.", lang_hint="hi")

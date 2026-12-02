@@ -24,10 +24,12 @@ def test_effective_date_comes_from_the_academic_year() -> None:
 
 
 def test_old_documents_are_flagged(tmp_path: Path) -> None:
-    sources = {"documents": [
-        {"id": "old_scheme", "status": "historical_review_required"},
-        {"id": "newer_scheme", "status": "review_required"},
-    ]}
+    sources = {
+        "documents": [
+            {"id": "old_scheme", "status": "historical_review_required"},
+            {"id": "newer_scheme", "status": "review_required"},
+        ]
+    }
     path = tmp_path / "sources.json"
     path.write_text(json.dumps(sources), encoding="utf-8")
     old = freshness(_empty("old_scheme", "2019-20"), path)
@@ -40,7 +42,12 @@ def test_old_documents_are_flagged(tmp_path: Path) -> None:
 
 def test_real_library_marks_the_historical_documents() -> None:
     assert freshness(_empty("pms_sc", "2021-22"))["may_be_outdated"] is True
-    assert freshness(_empty("csss_college_university_guidelines", "2022-23 onwards"))["may_be_outdated"] is False
+    assert (
+        freshness(_empty("csss_college_university_guidelines", "2022-23 onwards"))[
+            "may_be_outdated"
+        ]
+        is False
+    )
 
 
 def test_scheme_list_carries_the_flag() -> None:
@@ -51,15 +58,29 @@ def test_scheme_list_carries_the_flag() -> None:
 
 def test_evaluate_shows_the_outdated_flag(tmp_path: Path, monkeypatch) -> None:
     rules = SchemeRules(
-        scheme_id="pms_sc", academic_year="2021-22", verified=True,
-        rules=RuleGroup(logic="ALL", items=[
-            Condition(id="income", field="annual_family_income_inr", op="lte",
-                      value=250000, source_chunk_id="x"),
-        ]),
+        scheme_id="pms_sc",
+        academic_year="2021-22",
+        verified=True,
+        rules=RuleGroup(
+            logic="ALL",
+            items=[
+                Condition(
+                    id="income",
+                    field="annual_family_income_inr",
+                    op="lte",
+                    value=250000,
+                    source_chunk_id="x",
+                ),
+            ],
+        ),
     )
-    (tmp_path / "pms_sc.json").write_text(json.dumps(rules.model_dump(mode="json")), encoding="utf-8")
+    (tmp_path / "pms_sc.json").write_text(
+        json.dumps(rules.model_dump(mode="json")), encoding="utf-8"
+    )
     monkeypatch.setattr(eligibility, "RULES_DIR", tmp_path)
-    reply = client.post("/api/v1/eligibility/evaluate", json={"profile": {"annual_family_income_inr": 100000}})
+    reply = client.post(
+        "/api/v1/eligibility/evaluate", json={"profile": {"annual_family_income_inr": 100000}}
+    )
     verdict = reply.json()["verdicts"][0]
     assert verdict["may_be_outdated"] is True
     assert verdict["rules_effective_from"] == "2021-04-01"

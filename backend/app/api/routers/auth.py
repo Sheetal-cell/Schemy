@@ -140,10 +140,7 @@ async def google_callback(
         ) from exc
 
     token_nonce = claims.get("nonce")
-    if (
-        not isinstance(token_nonce, str)
-        or not hmac.compare_digest(token_nonce, attempt.nonce)
-    ):
+    if not isinstance(token_nonce, str) or not hmac.compare_digest(token_nonce, attempt.nonce):
         raise HTTPException(status_code=401, detail="Google identity nonce validation failed.")
     subject = claims.get("sub")
     email = claims.get("email")

@@ -1,4 +1,5 @@
 """Fail closed unless inference uses the pinned, real shared model service."""
+
 from __future__ import annotations
 
 import json

@@ -1,4 +1,5 @@
-﻿"""PostgreSQL access for the shared pgvector chunk index."""
+"""PostgreSQL access for the shared pgvector chunk index."""
+
 from __future__ import annotations
 
 import json
@@ -55,9 +56,7 @@ class PostgresChunkRepository:
         _validate_rows(result)
         return result
 
-    def vector_search(
-        self, vector: list[float], limit: int
-    ) -> list[dict[str, Any]]:
+    def vector_search(self, vector: list[float], limit: int) -> list[dict[str, Any]]:
         vector_literal = "[" + ",".join(str(float(value)) for value in vector) + "]"
         with psycopg.connect(self.dsn, row_factory=dict_row) as connection:
             rows = connection.execute(

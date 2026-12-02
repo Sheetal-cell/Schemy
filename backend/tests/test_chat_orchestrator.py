@@ -60,8 +60,10 @@ def test_eligibility_turn_yields_events_in_order():
     assert event_names.index("token") < event_names.index("citations")
     assert events[-1].data["mode"] == "ELIGIBILITY"
     assert (
-        events[-1].data["verdicts"][0]["conditions"][0]["citation_id"] == "c1"
+        events[-1].data["verdicts"][0]["official_url"]
+        == "https://scholarships.gov.in/All-Scholarships"
     )
+    assert events[-1].data["verdicts"][0]["conditions"][0]["citation_id"] == "c1"
 
 
 def test_missing_income_yields_slot_request_then_final():

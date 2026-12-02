@@ -1,4 +1,5 @@
 """Session-scoped PDF inspection, draft preparation, and citation verification."""
+
 from __future__ import annotations
 
 import re
@@ -228,12 +229,9 @@ def inspect_pdf(
             raise PDFWorkflowError(422, "ENCRYPTED_PDF", "Encrypted PDFs are not supported.")
         suspicious_actions = bool(_SUSPICIOUS_ACTIONS.search(content))
         for xref in range(1, document.xref_length()):
-            object_bytes = document.xref_object(xref, compressed=False).encode(
-                "latin-1", "ignore"
-            )
+            object_bytes = document.xref_object(xref, compressed=False).encode("latin-1", "ignore")
             active_matches.extend(
-                match.decode("ascii")
-                for match in _ACTIVE_PDF_CONTENT.findall(object_bytes)
+                match.decode("ascii") for match in _ACTIVE_PDF_CONTENT.findall(object_bytes)
             )
             suspicious_actions = suspicious_actions or bool(
                 _SUSPICIOUS_ACTIONS.search(object_bytes)
@@ -280,32 +278,40 @@ def inspect_pdf(
 
     warnings: list[dict[str, Any]] = []
     if injection_pages:
-        warnings.append({
-            "code": "INSTRUCTION_LIKE_TEXT",
-            "message": (
-                "Instruction-like text was found and will be treated only as untrusted "
-                "document content."
-            ),
-            "pages": injection_pages,
-        })
+        warnings.append(
+            {
+                "code": "INSTRUCTION_LIKE_TEXT",
+                "message": (
+                    "Instruction-like text was found and will be treated only as untrusted "
+                    "document content."
+                ),
+                "pages": injection_pages,
+            }
+        )
     if hidden_text_pages:
-        warnings.append({
-            "code": "HIDDEN_TEXT",
-            "message": "Invisible PDF text was detected and will not be used as evidence.",
-            "pages": hidden_text_pages,
-        })
+        warnings.append(
+            {
+                "code": "HIDDEN_TEXT",
+                "message": "Invisible PDF text was detected and will not be used as evidence.",
+                "pages": hidden_text_pages,
+            }
+        )
     if suspicious_actions:
-        warnings.append({
-            "code": "PDF_ACTION_MARKER",
-            "message": "PDF action markers were detected; the document remains untrusted.",
-            "pages": [],
-        })
+        warnings.append(
+            {
+                "code": "PDF_ACTION_MARKER",
+                "message": "PDF action markers were detected; the document remains untrusted.",
+                "pages": [],
+            }
+        )
     if not any(page["text"].strip() for page in pages):
-        warnings.append({
-            "code": "NO_EXTRACTABLE_TEXT",
-            "message": "No text layer was found; this workflow does not run OCR.",
-            "pages": [],
-        })
+        warnings.append(
+            {
+                "code": "NO_EXTRACTABLE_TEXT",
+                "message": "No text layer was found; this workflow does not run OCR.",
+                "pages": [],
+            }
+        )
 
     return pages, {
         "warnings": warnings,
@@ -344,29 +350,27 @@ def prepare_draft(session: PDFSession, question: str) -> dict[str, Any]:
 
     relevant = [candidate for candidate in candidates if candidate[0] > 0]
     if relevant:
-        selected = sorted(relevant, key=lambda item: (-item[0], item[1], item[2]))[
-            :_MAX_CLAIMS
-        ]
+        selected = sorted(relevant, key=lambda item: (-item[0], item[1], item[2]))[:_MAX_CLAIMS]
         selected.sort(key=lambda item: (item[1], item[2]))
     else:
         selected = candidates[:_MAX_CLAIMS]
     claims = []
     for _, page_number, _, quote in selected:
-        claims.append({
+        claims.append(
+            {
                 "claim_id": f"claim-{len(claims) + 1}",
                 "text": quote,
                 "citation": {"page": page_number, "quote": quote},
-            })
-    if len(relevant) > _MAX_CLAIMS or (
-        not relevant and len(candidates) > _MAX_CLAIMS
-    ):
-        warnings.append({
-            "code": "CLAIM_LIMIT",
-            "message": (
-                f"Draft evidence was limited to {_MAX_CLAIMS} relevant statements."
-            ),
-            "pages": [],
-        })
+            }
+        )
+    if len(relevant) > _MAX_CLAIMS or (not relevant and len(candidates) > _MAX_CLAIMS):
+        warnings.append(
+            {
+                "code": "CLAIM_LIMIT",
+                "message": (f"Draft evidence was limited to {_MAX_CLAIMS} relevant statements."),
+                "pages": [],
+            }
+        )
     if not claims:
         raise PDFWorkflowError(
             422, "NO_SAFE_EVIDENCE", "No extractable, non-hidden evidence is available to draft."
@@ -397,10 +401,7 @@ def prepare_draft(session: PDFSession, question: str) -> dict[str, Any]:
 def create_verdict(session: PDFSession, answers: dict[str, str]) -> dict[str, Any]:
     if session.claims is None:
         raise PDFWorkflowError(409, "DRAFT_REQUIRED", "Generate a draft before creating a verdict.")
-    missing = [
-        item for item in session.questions
-        if not answers.get(item["id"], "").strip()
-    ]
+    missing = [item for item in session.questions if not answers.get(item["id"], "").strip()]
     if missing:
         raise PDFWorkflowError(
             409,
@@ -462,14 +463,16 @@ def verify_verdict(session: PDFSession) -> dict[str, Any]:
                 reason = "The quoted text was not found on the cited PDF page."
             else:
                 reason = "The claim text does not exactly match its cited quotation."
-        results.append({
-            "claim_id": claim["claim_id"],
-            "claim": claim["text"],
-            "citation_page": cited_page,
-            "quoted_text": citation.get("quote"),
-            "status": status,
-            "reason": reason,
-        })
+        results.append(
+            {
+                "claim_id": claim["claim_id"],
+                "claim": claim["text"],
+                "citation_page": cited_page,
+                "quoted_text": citation.get("quote"),
+                "status": status,
+                "reason": reason,
+            }
+        )
 
     verified_count = sum(result["status"] == "Verified" for result in results)
     if verified_count == len(results) and results:
@@ -506,26 +509,24 @@ def _missing_questions(question: str, document_context: str) -> list[dict[str, s
         ("residency", ("resident", "reside", "state", "राज्य", "निवासी")),
     )
     eligibility_requested = any(
-        term in normalized
-        for term in ("eligib", "qualif", "applicant", "पात्र", "योग्य")
+        term in normalized for term in ("eligib", "qualif", "applicant", "पात्र", "योग्य")
     )
     document_context = _normalize(document_context).casefold()
     matched = [
         (identifier, terms)
         for identifier, terms in fields
         if any(term in normalized for term in terms)
-        or (
-            eligibility_requested
-            and any(term in document_context for term in terms)
-        )
+        or (eligibility_requested and any(term in document_context for term in terms))
     ]
     if not matched:
-        return [{
-            "id": "context",
-            "question": (
-                "What personal or case-specific facts should be considered alongside this PDF?"
-            ),
-        }]
+        return [
+            {
+                "id": "context",
+                "question": (
+                    "What personal or case-specific facts should be considered alongside this PDF?"
+                ),
+            }
+        ]
     labels = {
         "annual_income": "What is the applicant’s annual family income?",
         "age": "What is the applicant’s age?",
@@ -543,10 +544,36 @@ def _normalize(value: str) -> str:
 
 def _query_terms(value: str) -> set[str]:
     ignored = {
-        "the", "and", "for", "from", "with", "what", "which", "who", "when",
-        "where", "how", "does", "can", "could", "would", "should", "this",
-        "that", "these", "those", "document", "pdf", "summarize", "summary",
-        "explain", "tell", "about", "into", "please", "application",
+        "the",
+        "and",
+        "for",
+        "from",
+        "with",
+        "what",
+        "which",
+        "who",
+        "when",
+        "where",
+        "how",
+        "does",
+        "can",
+        "could",
+        "would",
+        "should",
+        "this",
+        "that",
+        "these",
+        "those",
+        "document",
+        "pdf",
+        "summarize",
+        "summary",
+        "explain",
+        "tell",
+        "about",
+        "into",
+        "please",
+        "application",
     }
     return {
         token
