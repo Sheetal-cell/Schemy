@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 940" role="img" aria-labelledby="title desc">
+  <title id="title">Schemeey logo symbol</title>
+  <desc id="desc">A golden and saffron student figure wearing a graduation cap, with a warm gold star and a saffron orbit-like swoosh. Transparent background, no wordmark.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="0.52" stop-color="#F4A62A"/>
+      <stop offset="1" stop-color="#C96A16"/>
+    </linearGradient>
+    <linearGradient id="saffron" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF0B3"/>
+      <stop offset="0.55" stop-color="#F6B73C"/>
+      <stop offset="1" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Star -->
+  <path fill="url(#saffron)" d="M174 62 L203 146 L292 146 L220 198 L248 286 L174 232 L100 286 L128 198 L56 146 L145 146 Z"/>
+  <!-- Graduation cap -->
+  <path fill="url(#gold)" d="M520 24 L758 128 L520 230 L282 128 Z"/>
+  <path fill="url(#gold)" d="M365 162 L365 250 Q520 145 675 250 L675 162 L650 173 L650 271 L634 271 L634 184 Q520 104 406 184 L406 271 L390 271 L390 173 Z"/>
+  <!-- Head -->
+  <path fill="url(#gold)" d="M520 214 C603 214 666 277 666 360 C666 444 603 507 520 507 C437 507 374 444 374 360 C374 277 437 214 520 214 Z"/>
+  <!-- Arms, torso and legs: unified human silhouette -->
+  <path fill="url(#gold)" d="M377 426
+    C405 442 445 469 479 484
+    C505 496 535 496 561 485
+    C615 463 681 441 739 427
+    C774 418 806 426 814 448
+    C821 470 801 488 772 502
+    L650 560
+    C620 574 596 598 585 630
+    C573 665 583 701 607 727
+    L733 827
+    C754 844 760 867 744 884
+    C728 900 704 893 681 878
+    L555 790
+    L548 863
+    C546 890 532 910 510 910
+    C488 910 475 891 477 864
+    L486 748
+    C492 700 477 659 448 625
+    C422 594 387 567 353 541
+    L187 424
+    C162 407 149 385 161 367
+    C174 348 199 354 226 368
+    L377 426 Z"/>
+  <!-- Green orbital swoosh; kept as a clean, smooth foreground stroke -->
+  <path d="M145 694
+    C248 829 470 793 676 678
+    C828 593 928 449 882 343
+    C854 279 774 256 678 275
+    C790 237 907 257 947 333
+    C1005 443 902 616 728 734
+    C507 883 246 916 126 796
+    C62 732 98 625 224 511
+    C172 574 125 652 145 694 Z" fill="url(#saffron)"/>
+</svg>

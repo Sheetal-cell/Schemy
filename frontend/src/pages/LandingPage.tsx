@@ -15,6 +15,7 @@ import {
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Footer } from '@/components/layout/Footer'
+import { BrandLogo } from '@/components/shared/BrandLogo'
 import { LanguageSelector } from '@/components/shared/LanguageSelector'
 import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar'
 import { SoundToggle } from '@/components/shared/SoundToggle'
@@ -163,14 +164,9 @@ export default function LandingPage(): React.ReactElement {
 
       {/* Landing Header with Frosted Glass */}
       <header className="sticky top-0 z-30 border-b border-border-subtle sg-glass-surface">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3 focus-visible:outline-none">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-sm transition-transform duration-200 hover:scale-105">
-              <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-ink-primary sm:text-xl">
-              {t('app.name')}
-            </span>
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="group focus-visible:outline-none">
+            <BrandLogo size="lg" iconWrapClassName="group-hover:scale-105" />
           </Link>
 
           <nav
