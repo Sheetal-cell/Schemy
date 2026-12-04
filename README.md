@@ -84,102 +84,139 @@ tesseract --list-langs
 
 Confirm that Python reports 3.11.x, Node reports 22 or newer, and the Tesseract language list includes both `eng` and `hin`. If a command is not recognized, complete the installation, reopen PowerShell, and retry.
 
-## 2. Clone the repository and open it
+## 2. Clone the repository
 
-Run in PowerShell:
+**Linux / macOS (`bash` / `zsh`) & Windows (`PowerShell`):**
 
-```powershell
+```bash
 git clone https://github.com/Sheetal-cell/SchemeGuide.git
 cd SchemeGuide
-code .
-```
-
-If `code .` is not recognized, open VS Code manually and select **File → Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update it before starting work:
-
-```powershell
 git pull origin main
 ```
 
-## 3. Create the environment file
-
-Run from the project root (the folder containing `.env.example`):
-
-```powershell
-Copy-Item .env.example .env
-```
-
-The `.env` file contains local configuration such as the database URL and Ollama model. Keep local environment values and secrets out of Git; do not commit `.env`.
-
-## 4. Optional local LLM setup (Ollama)
-
-This section is optional. The current FastAPI application does not register the chat-stream endpoint, so downloading Ollama does not make the frontend chat journey operational. If you are developing the local LLM orchestration components, run in PowerShell:
-
-```powershell
-ollama pull qwen2.5:7b
-ollama list
-```
-
-The download may take time and requires an internet connection and sufficient disk space/RAM. If the computer has limited memory, use the smaller model:
-
-```powershell
-ollama pull qwen2.5:3b
-```
-
-If using the 3B model, update `OLLAMA_MODEL=qwen2.5:3b` in `.env`. Ollama normally serves its local API at `http://localhost:11434`. Keep it local; do not expose it publicly. Start the Ollama application before using any backend functionality that calls it.
-
-The embedding and reranker model weights are served by the separate shared model-service container. Teammate backend environments do not install PyTorch or download transformer weights.
-
-## 5. Start PostgreSQL + pgvector
+## 3. Create `.env` (Environment & Secrets)
 
 From the project root:
 
-```powershell
+- **Linux / macOS:**
+  ```bash
+  cp .env.example .env
+  cp model-service/.env.example model-service/.env   # only if running models locally (Step 4B)
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env
+  Copy-Item model-service\.env.example model-service\.env   # only if running models locally (Step 4B)
+  ```
+
+Edit root `.env` (keep secrets out of Git; never commit `.env`):
+
+```env
+MOCK_MODE=false
+DATABASE_URL=postgresql+psycopg://schemeguide:schemeguide_dev@localhost:5432/schemeguide
+
+# Shared hosted model service URL/key OR local container (http://127.0.0.1:8001)
+EMBEDDER_URL=http://127.0.0.1:8001
+MODEL_SERVICE_API_KEY=<generate-with-openssl-rand-hex-32>
+MODEL_SERVICE_TIMEOUT=300
+RERANKER_TIMEOUT=45
+
+# Google OAuth (required for Sign in with Google & PDF Review)
+GOOGLE_CLIENT_ID=<your-google-client-id>
+GOOGLE_CLIENT_SECRET=<your-google-client-secret>
+GOOGLE_OAUTH_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback
+FRONTEND_ORIGIN=http://localhost:5173
+```
+
+> **Tip:** Generate a local secret for `MODEL_SERVICE_API_KEY` with `openssl rand -hex 32` (Linux/macOS/Git Bash) or `[Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Maximum 256 }))` (PowerShell) and paste the same key into both `.env` and `model-service/.env`.
+
+## 4. Model Service & Optional Local LLM
+
+### 4A. Embedding & Reranker Model Service (Required for Hybrid Passage Search)
+
+Choose **one** option:
+- **Option 1 — Team Shared Model Service:** Set `EMBEDDER_URL` and `MODEL_SERVICE_API_KEY` in root `.env` to the hosted HTTPS service provided by your service owner (no local PyTorch/model download needed).
+- **Option 2 — Run Models Locally via Docker (All OS):** Ensure `model-service/.env` has `FAKE_MODELS=0` and the same `MODEL_SERVICE_API_KEY` as root `.env`, and set `EMBEDDER_URL=http://127.0.0.1:8001` in root `.env`. Then run from the repository root:
+  ```bash
+  docker compose -f model-service/compose.yml up -d --build
+  ```
+  Wait until `http://127.0.0.1:8001/health` reports `"ready": true` and `"models_loaded": true` (first build downloads CPU PyTorch and the pinned Hugging Face weights into `schemeguide_model_cache`).
+
+### 4B. Optional local LLM setup (Ollama)
+
+This section is optional. The current FastAPI application does not register `/api/v1/chat/stream`, so installing Ollama is not required for the currently mounted Eligibility, Schemes, Hybrid Search, or PDF Review flows. If you are developing the unmounted LLM orchestration locally:
+
+```bash
+ollama pull qwen2.5:7b
+# or for lower RAM: ollama pull qwen2.5:3b (and set OLLAMA_MODEL=qwen2.5:3b in .env)
+ollama list
+```
+
+Ollama serves locally at `http://localhost:11434`.
+
+## 5. Start PostgreSQL + pgvector & Restore Index
+
+> **Linux note:** If a host PostgreSQL service is already bound to port `5432`, stop/disable it first so Docker can bind `5432`:
+> ```bash
+> sudo systemctl disable --now postgresql
+> ```
+
+Start the database container from the project root (all OS):
+
+```bash
 docker compose --env-file .env -f infra/docker-compose.yml up -d db
 docker ps
 ```
 
-The compose file starts PostgreSQL 16 with pgvector. Local development connection details:
+Verify `schemeguide-db` shows port `5432->5432/tcp`. Local credentials: `host=localhost`, `port=5432`, `db=schemeguide`, `user=schemeguide`, `password=schemeguide_dev`.
 
-| Setting | Value |
-|---|---|
-| Host | `localhost` |
-| Port | `5432` |
-| Database | `schemeguide` |
-| Username | `schemeguide` |
-| Password | `schemeguide_dev` |
+If the database has not been seeded yet (`SELECT count(*) FROM schemeguide_chunks;` returns `0` or table missing), restore `data/index-export/schemeguide.dump` (662 pre-built chunks):
 
-These are local development credentials only; do not reuse them in production. View database logs with:
+- **Linux / macOS:**
+  ```bash
+  docker cp data/index-export/schemeguide.dump schemeguide-db:/tmp/schemeguide.dump
+  docker exec schemeguide-db pg_restore -U schemeguide -d schemeguide --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error /tmp/schemeguide.dump
+  docker exec schemeguide-db rm -f /tmp/schemeguide.dump
+  docker exec schemeguide-db psql -U schemeguide -d schemeguide -Atc "SELECT count(*) FROM schemeguide_chunks;"
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+  ```
 
-```powershell
-docker compose -f infra/docker-compose.yml logs -f
+View database logs anytime with:
+
+```bash
+docker compose -f infra/docker-compose.yml logs -f db
 ```
 
 ## 6. Set up and run the backend
 
-Open a new PowerShell terminal at the project root:
+Open Terminal 1 inside `backend/`:
 
-```powershell
-cd backend
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
+- **Linux / macOS:**
+  ```bash
+  cd backend
+  python3 -m venv .venv
+  source .venv/bin/activate
+  python -m pip install --upgrade pip
+  python -m pip install -r requirements.txt
 
-The requirements file includes the backend dependencies and the PDF/OCR packages, including PyMuPDF, pytesseract and Pillow. **Tesseract itself is a separate Windows application** and must be installed in Step 1; installing the Python package does not install the Tesseract executable or its language data.
+  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ../.env
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  cd backend
+  py -3.11 -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  # If blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass; .\.venv\Scripts\Activate.ps1
+  python -m pip install --upgrade pip
+  python -m pip install -r requirements.txt
 
-If PowerShell blocks virtual-environment activation, run this for the current terminal session, then activate again:
+  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ..\.env
+  ```
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-Start the FastAPI development server (keep this terminal open):
-
-```powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
+> **Important:** Always pass `--env-file ../.env` when starting Uvicorn directly so `os.getenv` clients (`embedder.py`, `reranker.py`, `shared_model_guard.py`) receive `EMBEDDER_URL` and `MODEL_SERVICE_API_KEY`. Note that **Tesseract** is a separate system binary and is only required if re-running `scripts/extract_scheme_pdfs.py --ocr`.
 
 Backend URLs:
 - API base: http://127.0.0.1:8000
@@ -189,15 +226,15 @@ Backend URLs:
 
 ## 7. Set up and run the frontend
 
-Open another terminal at the project root:
+Open Terminal 2 at the project root:
 
-```powershell
+```bash
 cd frontend
-npm install
+npm ci      # or `npm install`
 npm run dev
 ```
 
-Keep this terminal open. Vite normally serves the frontend at http://localhost:5173. Open the URL printed by Vite in your browser. The development server is configured to proxy API requests to the backend.
+Open **`http://localhost:5173`** in your browser (use `localhost`, not `127.0.0.1`, so Google OAuth origin/cookies match `FRONTEND_ORIGIN`; use **Chrome** or **Edge** if testing browser Web Speech voice search).
 
 ## 8. PDF ingestion and OCR
 
@@ -488,12 +525,15 @@ The following runs compare local Ollama extraction using the CSSS rule-evaluatio
 
 After initial installation, dependencies normally do not need to be reinstalled every day.
 
-1. Start Docker Desktop.
-2. Open the project in VS Code.
-3. From the project root, start the database: `docker compose --env-file .env -f infra/docker-compose.yml up -d`.
-5. In a backend terminal: `cd backend`, activate `.venv`, and run `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`.
-6. In another terminal: `cd frontend`, then run `npm run dev`.
-6. Open http://localhost:5173.
+1. Start Docker / Docker Desktop.
+2. *(Linux only, if host PostgreSQL is active)*: `sudo systemctl stop postgresql`
+3. From the project root, start the database (and local model-service if not using a shared URL):
+   - `docker compose --env-file .env -f infra/docker-compose.yml up -d db`
+   - *(Optional local models)*: `docker compose -f model-service/compose.yml up -d --build`
+4. Terminal 1 (Backend): `cd backend`, activate `.venv` (`source .venv/bin/activate` on Linux/macOS or `.\.venv\Scripts\Activate.ps1` on Windows), and run:
+   `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ../.env`
+5. Terminal 2 (Frontend): `cd frontend && npm run dev`
+6. Open **`http://localhost:5173`** in Chrome or Edge.
 
 To stop the database container while preserving its named volume:
 
@@ -667,7 +707,7 @@ Use this acceptance test on a second machine (or a fresh clone) after the servic
    ```powershell
    docker compose -f infra/docker-compose.yml up -d backend
    docker compose -f infra/docker-compose.yml ps
-   Invoke-RestMethod http://localhost:8000/health
+   Invoke-RestMethod http://localhost:8000/api/v1/health
    ```
    Confirm the backend container is running and the health endpoint responds. Open [http://localhost:8000/docs](http://localhost:8000/docs) to confirm the API documentation is reachable.
 5. **Confirm teammates are not running models locally.** `infra/docker-compose.yml` should start only `db` and `backend`; the central model service is deployed separately by its owner. Teammate machines should not need PyTorch, Hugging Face model downloads, or a local embedding/reranking container.
