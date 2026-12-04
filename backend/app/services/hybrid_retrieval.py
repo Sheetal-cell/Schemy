@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import unicodedata
 from collections.abc import Callable, Sequence
 from typing import Any
 
 from rank_bm25 import BM25Okapi
+
+logger = logging.getLogger(__name__)
 
 
 def tokenize(text: str) -> list[str]:
@@ -37,14 +40,18 @@ class HybridRetriever:
         vector_search: Callable[[list[float], int], list[dict[str, Any]]],
         rerank: Callable[[str, list[dict[str, str]]], list[dict[str, Any]]] | None = None,
         rrf_k: int = 60,
+        rerank_candidate_k: int = 12,
     ) -> None:
         if rrf_k < 1:
             raise ValueError("rrf_k must be at least 1")
+        if rerank_candidate_k < 1:
+            raise ValueError("rerank_candidate_k must be at least 1")
         self.chunks = [dict(chunk) for chunk in chunks]
         self.embed = embed
         self.vector_search = vector_search
         self.rerank = rerank
         self.rrf_k = rrf_k
+        self.rerank_candidate_k = rerank_candidate_k
         self._by_id = {str(chunk["chunk_id"]): chunk for chunk in self.chunks}
         if len(self._by_id) != len(self.chunks):
             raise ValueError("Chunk IDs must be unique")
@@ -81,10 +88,15 @@ class HybridRetriever:
                 for index in ranked_indices
             }
 
+        logger.warning("HYBRID 1: BM25 completed; lexical=%s", len(lexical))
+        logger.warning("HYBRID 2: embedding started")
         vectors = self.embed([query])
+        logger.warning("HYBRID 3: embedding completed")
         if len(vectors) != 1:
             raise RuntimeError("Embedder must return exactly one query vector")
+        logger.warning("HYBRID 4: vector search started")
         semantic = self.vector_search(vectors[0], candidate_k)
+        logger.warning("HYBRID 5: vector search completed; semantic=%s", len(semantic))
 
         fused: dict[str, dict[str, Any]] = {}
         for rank, chunk in enumerate(lexical, start=1):
@@ -111,10 +123,25 @@ class HybridRetriever:
         if self.rerank is None or not candidates:
             return candidates[:top_k]
 
-        rerank_input = [
-            {"id": str(item["chunk_id"]), "text": str(item.get("text", ""))} for item in candidates
+        # Rerank only the leading RRF candidates. Keep the complete fused
+        # list so a reranker timeout can fall back to the original ranking.
+        rerank_candidates = candidates[
+            : min(len(candidates), self.rerank_candidate_k)
         ]
-        reranked = self.rerank(query, rerank_input)
+        rerank_input = [
+            {"id": str(item["chunk_id"]), "text": str(item.get("text", ""))}
+            for item in rerank_candidates
+        ]
+        logger.warning("HYBRID 6: reranking started; candidates=%s", len(rerank_input))
+        try:
+            reranked = self.rerank(query, rerank_input)
+            logger.warning("HYBRID 7: reranking completed; results=%s", len(reranked))
+        except Exception:
+            logger.exception(
+                "Reranking failed; returning BM25 + vector RRF results without reranking"
+            )
+            return candidates[:top_k]
+
         scores_by_id = {
             str(item["id"]): (int(item["rank"]), float(item["score"])) for item in reranked
         }

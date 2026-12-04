@@ -27,6 +27,8 @@ def _chunk() -> dict:
         "semantic_rank": 2,
         "semantic_score": 0.82,
         "rrf_score": 0.032,
+        "rerank_rank": 1,
+        "rerank_score": 0.95,
     }
 
 

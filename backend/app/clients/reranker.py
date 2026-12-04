@@ -14,7 +14,7 @@ class RerankerClient:
     def __init__(self) -> None:
         self.base_url = os.getenv("EMBEDDER_URL", "http://localhost:8001").rstrip("/")
         self.api_key = os.getenv("MODEL_SERVICE_API_KEY", "")
-        self.timeout = float(os.getenv("MODEL_SERVICE_TIMEOUT", "60"))
+        self.timeout = float(os.getenv("RERANKER_TIMEOUT", "45"))
         self.config_path = Path(__file__).resolve().parents[3] / "configs" / "models.json"
 
     def rerank(

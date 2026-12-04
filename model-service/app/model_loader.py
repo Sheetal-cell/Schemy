@@ -1,5 +1,6 @@
 import hashlib
 import math
+import os
 from typing import Any
 
 from app.config import CONFIG
@@ -30,6 +31,16 @@ class ModelLoader:
             from sentence_transformers import CrossEncoder, SentenceTransformer
 
             self.torch = torch
+            cpu_threads = max(
+                1, int(os.getenv("MODEL_CPU_THREADS", str(os.cpu_count() or 4)))
+            )
+            interop_threads = max(1, int(os.getenv("MODEL_INTEROP_THREADS", "2")))
+            torch.set_num_threads(cpu_threads)
+            try:
+                torch.set_num_interop_threads(interop_threads)
+            except RuntimeError:
+                pass
+
             cache_dir = self.inference["model_cache_dir"]
 
             self.embedding_model = SentenceTransformer(

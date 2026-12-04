@@ -38,4 +38,4 @@ class RetrievedChunk(BaseModel):
 class RetrievalResponse(BaseModel):
     query: str
     results: list[RetrievedChunk]
-    retrieval_method: str = "bm25+pgvector+rrf+rerank"
+    retrieval_method: str = "bm25+pgvector+rrf"
