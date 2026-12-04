@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "SchemeGuide",
+    "name": "Schemy",
     "tagline": "Verified Eligibility & Official Evidence"
   },
   "nav": {
@@ -33,14 +33,14 @@
     "navSchemes": "Scholarships",
     "navHowItWorks": "How It Works",
     "enterApp": "Check Eligibility",
-    "scrollCue": "Scroll to see how to use SchemeGuide",
+    "scrollCue": "Scroll to see how to use Schemy",
     "toolsBadge": "What You Can Do",
     "toolsHeading": "Simple ways to find the right scholarship",
     "toolsSubheading": "Ask in everyday language, check which schemes match your details, and open the exact government page to confirm.",
     "openTool": "Open",
     "pipelineBadge": "How to Use & How It Works",
     "pipelineHeading": "Three simple steps from question to answer",
-    "pipelineSubheading": "Behind the scenes, SchemeGuide looks up real government documents and checks official conditions carefully so you get a clear, honest answer.",
+    "pipelineSubheading": "Behind the scenes, Schemy looks up real government documents and checks official conditions carefully so you get a clear, honest answer.",
     "ctaBannerTitle": "Ready to check which scholarships fit you?",
     "ctaBannerDesc": "Start a quick check with your basic details or browse official central schemes.",
     "cardChatTitle": "Ask the Scholarship Helper",
@@ -231,7 +231,7 @@
     "statusUnavailableTitle": "Unable to verify sign-in status",
     "statusUnavailableDesc": "Could not reach /api/v1/auth/me. Ensure the backend server is running.",
     "welcomeBadge": "Verified Google Session",
-    "welcomeHeading": "Welcome to SchemeGuide",
+    "welcomeHeading": "Welcome to Schemy",
     "enteringWorkspace": "You are signed in. Click Continue to enter the main page.",
     "skipSplash": "Continue"
   },
@@ -274,6 +274,9 @@
     "passageSearchPlaceholder": "Search in English or Hindi (e.g. CSSS income limit)...",
     "passageSearchButton": "Search Passages",
     "passageNoResults": "No matching passages found.",
+    "passageResultsCount": "{{count}} matching passages",
+    "passageMethodReranked": "Reranked · BGE Cross-Encoder",
+    "passageMethodFallback": "RRF Fallback · Reranker Skipped",
     "verificationNotice": "No guideline is automatically approved for definitive eligibility decisions until current-year amendments and state rules are verified.",
     "loadErrorTitle": "Unable to load official documents",
     "loadErrorDesc": "Could not reach /api/v1/documents on the backend.",
@@ -303,13 +306,13 @@
   },
   "traces": {
     "title": "Trace Observability Dashboard",
-    "subtitle": "Inspect live pipeline stage latency percentiles and token usage reported by the backend.",
+    "subtitle": "Inspect live pipeline stage latency percentiles and token usage when telemetry is enabled.",
     "refresh": "Refresh",
-    "routerNotMountedDesc": "The /api/v1/traces/report endpoint is implemented in backend/app/routers/traces.py but not yet mounted in backend/app/main.py.",
-    "unavailableTitle": "Trace report unavailable",
-    "unavailableDescription": "Could not reach /api/v1/traces/report on the backend server.",
+    "routerNotMountedDesc": "Live request tracing, token telemetry, and stage latency analytics are planned for a future update.",
+    "unavailableTitle": "Scheduled for Future Upgrade",
+    "unavailableDescription": "Live pipeline tracing and latency telemetry are scheduled for a future upgrade and are not active in this preview.",
     "emptyTitle": "No traces recorded yet",
-    "emptyDescription": "Send a chat query once the chat and trace routers are active to populate stage latency metrics.",
+    "emptyDescription": "Pipeline latency and token metrics will appear here once live tracing is active.",
     "p50Latency": "p50 Latency",
     "p95Latency": "p95 Latency",
     "promptTokens": "Prompt Tokens",
@@ -319,13 +322,13 @@
   },
   "eval": {
     "title": "Evaluation & Safety Benchmarks",
-    "subtitle": "Evaluation metrics and benchmark runs.",
-    "pendingNotice": "Per docs/RESULTS.md and eval/run_eval.py, no backend evaluation endpoint or measured baseline exists yet.",
-    "noEndpointTitle": "No Backend Evaluation API Available",
-    "noEndpointDesc": "Evaluation runs are currently executed offline via eval/run_eval.py once gold-set benchmarks are ready."
+    "subtitle": "Automated accuracy, citation fidelity, and safety benchmarks.",
+    "pendingNotice": "Planned for a future upgrade: interactive evaluation dashboards and live benchmark runs will appear here.",
+    "noEndpointTitle": "Scheduled for Future Upgrade",
+    "noEndpointDesc": "Live evaluation metrics, retrieval quality scores, and cost-ablation charts will be enabled in a future update."
   },
   "about": {
-    "title": "How SchemeGuide Works",
+    "title": "How Schemy Works",
     "safetyTitle": "Safety & Privacy Commitments"
   },
   "footer": {
@@ -337,7 +340,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "description": "The page you requested does not exist in SchemeGuide.",
+    "description": "The page you requested does not exist in Schemy.",
     "goHome": "Return to Assistant"
   },
   "theme": {
@@ -350,5 +353,13 @@
     "toggle": "UI sound effects",
     "on": "Sound On",
     "off": "Muted"
+  },
+  "voice": {
+    "start": "Voice search (speak to convert to text)",
+    "stop": "Stop voice input",
+    "unsupported": "Voice input requires Chrome or Edge",
+    "permissionDenied": "Microphone or browser speech service blocked (allow mic & use Chrome/Edge on localhost or HTTPS).",
+    "noSpeech": "No speech detected — try again",
+    "errorGeneric": "Voice input could not complete"
   }
 }

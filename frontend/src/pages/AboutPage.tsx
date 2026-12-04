@@ -15,7 +15,7 @@ const HOW_TO_USE_STEPS = [
     icon: Scale,
     title: '2. Automatic check against official rules',
     description:
-      'Behind the scenes, SchemeGuide compares your details with verified conditions from Ministry guidelines—never guessing when rules are missing or unconfirmed.',
+      'Behind the scenes, Schemy compares your details with verified conditions from Ministry guidelines—never guessing when rules are missing or unconfirmed.',
   },
   {
     icon: FileSearch,
@@ -34,7 +34,7 @@ const PRIVACY_PROMISES = [
   {
     icon: ShieldCheck,
     title: 'Honest When Rules Are Unclear',
-    text: 'If a scholarship guideline is outdated or not yet verified for the current year, SchemeGuide marks it Uncertain instead of giving a false Yes or No.',
+    text: 'If a scholarship guideline is outdated or not yet verified for the current year, Schemy marks it Uncertain instead of giving a false Yes or No.',
   },
   {
     icon: BookOpen,

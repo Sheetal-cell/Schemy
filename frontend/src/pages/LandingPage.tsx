@@ -15,6 +15,7 @@ import {
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Footer } from '@/components/layout/Footer'
+import { BrandLogo } from '@/components/shared/BrandLogo'
 import { LanguageSelector } from '@/components/shared/LanguageSelector'
 import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar'
 import { SoundToggle } from '@/components/shared/SoundToggle'
@@ -133,7 +134,7 @@ export default function LandingPage(): React.ReactElement {
       badgeTone: 'pink' as const,
       title: '2. Official documents are checked',
       description:
-        'In the background, SchemeGuide looks up real government scholarship PDFs and checks exact eligibility conditions—if a rule is not yet confirmed, it tells you honestly.',
+        'In the background, Schemy looks up real government scholarship PDFs and checks exact eligibility conditions—if a rule is not yet confirmed, it tells you honestly.',
     },
     {
       step: 'Step 03',
@@ -163,14 +164,9 @@ export default function LandingPage(): React.ReactElement {
 
       {/* Landing Header with Frosted Glass */}
       <header className="sticky top-0 z-30 border-b border-border-subtle sg-glass-surface">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3 focus-visible:outline-none">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-sm transition-transform duration-200 hover:scale-105">
-              <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-ink-primary sm:text-xl">
-              {t('app.name')}
-            </span>
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="group focus-visible:outline-none">
+            <BrandLogo size="lg" iconWrapClassName="group-hover:scale-105" />
           </Link>
 
           <nav
@@ -217,7 +213,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(scrollY * 0.12).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute -left-24 top-12 h-96 w-96 rounded-full blur-3xl sg-animate-aurora',
-              isDark ? 'bg-indigo-500/14' : 'bg-purple-500/8',
+              isDark ? 'bg-amber-600/12' : 'bg-purple-500/8',
             )}
           />
           <div
@@ -225,7 +221,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(-scrollY * 0.08).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute left-1/3 top-8 h-72 w-72 rounded-full blur-3xl sg-animate-float-alt',
-              isDark ? 'bg-slate-400/10' : 'bg-pink-500/6',
+              isDark ? 'bg-zinc-400/8' : 'bg-pink-500/6',
             )}
           />
           <div
@@ -233,7 +229,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(scrollY * 0.16).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl sg-animate-float-slow',
-              isDark ? 'bg-blue-500/12' : 'bg-blue-500/6',
+              isDark ? 'bg-orange-500/10' : 'bg-blue-500/6',
             )}
           />
 

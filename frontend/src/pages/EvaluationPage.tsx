@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { BarChart3, Info } from 'lucide-react'
+import { BarChart3, Clock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '@/components/ui'
 
@@ -15,13 +15,13 @@ export default function EvaluationPage(): React.ReactElement {
         <p className="text-sm text-ink-secondary sm:text-base">{t('eval.subtitle')}</p>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-status-needsInfoBorder bg-status-needsInfoBg/70 p-4 text-sm text-ink-primary">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-accent-primary/30 bg-accent-soft p-4 text-sm text-ink-primary">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent-primary" aria-hidden="true" />
         <span>{t('eval.pendingNotice')}</span>
       </div>
 
       <EmptyState
-        icon={<BarChart3 className="h-5 w-5" />}
+        icon={<BarChart3 className="h-5 w-5 text-accent-primary" />}
         title={t('eval.noEndpointTitle')}
         description={t('eval.noEndpointDesc')}
       />

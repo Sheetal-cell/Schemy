@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { consumeShouldShowWelcome } from '@/api/auth/authApi'
 import { Button, TypewriterText } from '@/components/ui'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
+import { resolveThemeMode, useUiStore } from '@/store/uiStore'
 import { cn } from '@/utils/cn'
 import { playUiSound } from '@/utils/soundFx'
 import { useAuthSession } from '../hooks/useAuth'
@@ -21,6 +22,8 @@ export function WelcomeSplash(): React.ReactElement | null {
   const { t } = useTranslation()
   const { data } = useAuthSession()
   const reducedMotion = useReducedMotion()
+  const themeMode = useUiStore((s) => s.themeMode)
+  const isDark = resolveThemeMode(themeMode) === 'dark'
 
   const [visible, setVisible] = React.useState(false)
   const [exiting, setExiting] = React.useState(false)
@@ -95,15 +98,24 @@ export function WelcomeSplash(): React.ReactElement | null {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 sg-dot-grid opacity-70" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-indigo-500/16 blur-3xl sg-animate-aurora"
+        className={cn(
+          'pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full blur-3xl sg-animate-aurora',
+          isDark ? 'bg-amber-600/14' : 'bg-purple-500/14',
+        )}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 bottom-1/4 h-96 w-96 rounded-full bg-slate-400/10 blur-3xl sg-animate-float-slow"
+        className={cn(
+          'pointer-events-none absolute -right-20 bottom-1/4 h-96 w-96 rounded-full blur-3xl sg-animate-float-slow',
+          isDark ? 'bg-zinc-400/10' : 'bg-pink-500/10',
+        )}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/12 blur-3xl"
+        className={cn(
+          'pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl',
+          isDark ? 'bg-orange-500/10' : 'bg-blue-500/10',
+        )}
       />
 
       {/* Centered frosted welcome card */}
@@ -121,7 +133,12 @@ export function WelcomeSplash(): React.ReactElement | null {
           />
           <div
             aria-hidden="true"
-            className="absolute -inset-2 rounded-full bg-gradient-to-tr from-indigo-500/20 via-slate-400/15 to-blue-500/20 blur-md"
+            className={cn(
+              'absolute -inset-2 rounded-full bg-gradient-to-tr blur-md',
+              isDark
+                ? 'from-amber-600/20 via-orange-500/15 to-zinc-400/15'
+                : 'from-purple-500/20 via-pink-500/15 to-blue-500/20',
+            )}
           />
           {data.user.picture && !avatarFailed ? (
             <img

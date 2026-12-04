@@ -276,10 +276,12 @@ export interface RetrievedChunk {
   rerank_score: number | null
 }
 
+export type RetrievalMethod = 'bm25+pgvector+rrf+rerank' | 'bm25+pgvector+rrf' | string
+
 export interface RetrievalResponse {
   query: string
   results: RetrievedChunk[]
-  retrieval_method: string
+  retrieval_method: RetrievalMethod
 }
 
 /** `backend/app/api/routers/auth.py` */
