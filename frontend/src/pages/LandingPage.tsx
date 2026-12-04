@@ -133,7 +133,7 @@ export default function LandingPage(): React.ReactElement {
       badgeTone: 'pink' as const,
       title: '2. Official documents are checked',
       description:
-        'In the background, SchemeGuide looks up real government scholarship PDFs and checks exact eligibility conditions—if a rule is not yet confirmed, it tells you honestly.',
+        'In the background, Schemy looks up real government scholarship PDFs and checks exact eligibility conditions—if a rule is not yet confirmed, it tells you honestly.',
     },
     {
       step: 'Step 03',
@@ -217,7 +217,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(scrollY * 0.12).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute -left-24 top-12 h-96 w-96 rounded-full blur-3xl sg-animate-aurora',
-              isDark ? 'bg-indigo-500/14' : 'bg-purple-500/8',
+              isDark ? 'bg-amber-600/12' : 'bg-purple-500/8',
             )}
           />
           <div
@@ -225,7 +225,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(-scrollY * 0.08).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute left-1/3 top-8 h-72 w-72 rounded-full blur-3xl sg-animate-float-alt',
-              isDark ? 'bg-slate-400/10' : 'bg-pink-500/6',
+              isDark ? 'bg-zinc-400/8' : 'bg-pink-500/6',
             )}
           />
           <div
@@ -233,7 +233,7 @@ export default function LandingPage(): React.ReactElement {
             style={{ transform: `translate3d(0, ${(scrollY * 0.16).toFixed(1)}px, 0)` }}
             className={cn(
               'pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full blur-3xl sg-animate-float-slow',
-              isDark ? 'bg-blue-500/12' : 'bg-blue-500/6',
+              isDark ? 'bg-orange-500/10' : 'bg-blue-500/6',
             )}
           />
 

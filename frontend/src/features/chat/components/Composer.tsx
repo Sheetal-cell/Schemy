@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Languages, Send, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { VoiceInputButton } from '@/components/shared/VoiceInputButton'
 import { Button } from '@/components/ui'
 import { useUiStore } from '@/store/uiStore'
 import { detectInputLanguage } from '@/utils/validators'
@@ -22,6 +23,7 @@ export function Composer({
   const { t } = useTranslation()
   const [draft, setDraft] = React.useState('')
   const [dismissedMismatchFor, setDismissedMismatchFor] = React.useState<'en' | 'hi' | null>(null)
+  const [voiceError, setVoiceError] = React.useState<string | null>(null)
   const language = useUiStore((s) => s.language)
   const setLanguage = useUiStore((s) => s.setLanguage)
 
@@ -94,18 +96,32 @@ export function Composer({
           className="max-h-40 min-h-[52px] w-full resize-y bg-transparent px-2 py-1 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none"
         />
 
-        <div className="mt-1.5 flex items-center justify-end gap-2 border-t border-border-subtle pt-2">
-          {isSending ? (
-            <Button variant="danger" size="sm" onClick={onStop}>
-              <Square className="h-3.5 w-3.5 fill-current" />
-              <span>{t('chat.stop')}</span>
-            </Button>
-          ) : (
-            <Button variant="primary" size="sm" onClick={submit} disabled={!draft.trim()}>
-              <Send className="h-3.5 w-3.5" />
-              <span>{t('chat.send')}</span>
-            </Button>
-          )}
+        <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border-subtle pt-2">
+          <div className="min-w-0 flex-1">
+            {voiceError && (
+              <p role="alert" className="truncate text-xs text-status-ineligible">
+                {voiceError}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <VoiceInputButton
+              disabled={isSending}
+              onTranscript={(spoken) => setDraft(spoken)}
+              onErrorChange={setVoiceError}
+            />
+            {isSending ? (
+              <Button variant="danger" size="sm" onClick={onStop}>
+                <Square className="h-3.5 w-3.5 fill-current" />
+                <span>{t('chat.stop')}</span>
+              </Button>
+            ) : (
+              <Button variant="primary" size="sm" onClick={submit} disabled={!draft.trim()}>
+                <Send className="h-3.5 w-3.5" />
+                <span>{t('chat.send')}</span>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
