@@ -2,7 +2,7 @@
 
 A bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
 
-> **Development status (2 December 2026):** F1–F3 retrieval infrastructure and Track A features F8, F15, F17, F18 and F23 are merged into `main`. The merged PR passed GitHub Actions backend, frontend and offline-check workflows. Consolidated local verification reported 191 backend tests, 8 model-service tests, and 16 focused F17/F18 tests passing; Ruff passed. A real-model-service/PostgreSQL index build processed 662 chunks and the repeat build reused all 656 cached embeddings. These results validate the tested components, not a complete deployed assistant. The chat-stream and trace-report APIs are not registered yet, the evaluation page is a placeholder, and the source/rule review mismatch described below must be resolved before definitive eligibility use. See [Current implementation status](#current-implementation-status).
+> **Development status (4 December 2026):** F1–F3 retrieval infrastructure and Track A features F8, F15, F17, F18 and F23 are merged into `main`. The merged PR passed GitHub Actions backend, frontend and offline-check workflows. The 4 December updates are on `main`: `ae7896e` (retrieval fallback and CPU inference resilience) and `44b58e3` (frontend API timeout). Consolidated local verification reported 191 backend tests, 8 model-service tests, and 16 focused F17/F18 tests passing; Ruff passed. A real-model-service/PostgreSQL index build processed 662 chunks and the repeat build reused all 656 cached embeddings. These results validate the tested components, not a complete deployed assistant. The chat-stream and trace-report APIs are not registered yet, the evaluation page is a placeholder, and the source/rule review mismatch described below must be resolved before definitive eligibility use. See [Current implementation status](#current-implementation-status).
 
 ## Architecture and technology
 
@@ -185,7 +185,7 @@ Backend URLs:
 - API base: http://127.0.0.1:8000
 - Swagger documentation: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
-- Health check: http://127.0.0.1:8000/health
+- Health check: http://127.0.0.1:8000/api/v1/health
 
 ## 7. Set up and run the frontend
 
@@ -417,7 +417,7 @@ Copy-Item .env.example .env
 docker compose --env-file .env -f infra/docker-compose.yml up -d db
 docker compose --env-file .env -f infra/docker-compose.yml up -d backend
 docker compose --env-file .env -f infra/docker-compose.yml ps
-Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/api/v1/health
 ```
 
 The teammate Compose stack starts PostgreSQL and the backend. The shared model service is deployed separately by its owner; do not start a local model-service container on every teammate laptop. The backend container reaches the shared service using the configured `EMBEDDER_URL` and authenticated API key. For the backend's direct Python development server, configure the database and model-service environment variables in that terminal before starting Uvicorn.
@@ -465,6 +465,24 @@ Pop-Location
 ```
 
 **Important:** fake-mode model-service tests validate the API contract only. They do not validate embedding quality, reranking quality, or a real model deployment. The F17 cost tool also needs real run JSONL files and caller-supplied prices before it can produce a meaningful empirical comparison.
+
+
+
+### CSSS extraction and verdict evaluation (12 synthetic family profiles)
+
+The following runs compare local Ollama extraction using the CSSS rule-evaluation fixture. The 3B results are three prompt variants from the same evaluation set; the 7B result is a separate run. These are **small synthetic-fixture results**, not a representative benchmark of real applicants or a guarantee of eligibility accuracy.
+
+| Run | Model | Prompt | Exact extraction | Recall | Precision | Verdict accuracy | Runtime | Runner |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 1 | `qwen2.5:3b` | v1 (long output) | 4/6 | 67% | 80% | 11/12 (91.7%) | 93–106 s | B |
+| 2 | `qwen2.5:3b` | v2 (short output) | 4/6 | 67% | 80% | 11/12 (91.7%) | 67 s | B |
+| 3 | `qwen2.5:3b` | v3 (additional hint) | 4/6 | 67% | 80% | 11/12 (91.7%) | 74 s | B |
+| 4 | `qwen2.5:7b` | v3 | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 380.9 s | A |
+
+**7B extraction details:** all six expected CSSS fields were found; five matched the gold values exactly. No fields were dropped. Extracted conditions included the 80th-percentile requirement, UG/PG study level, regular (not correspondence/distance) study mode, recognized institution, no other scholarship, and annual family income not exceeding ₹4,50,000. The reported evidence references were `csss_college_university_guidelines:p1:c5` and `csss_college_university_guidelines:p2:c1`.
+
+**Interpretation:** in these runs, the 7B model improved exact extraction and verdict accuracy over the tested 3B prompt variants, but took substantially longer (380.9 seconds versus 67–106 seconds). The 3B prompt changes did not improve the reported metrics. This is an observed result for this fixture only; it does not establish statistical significance or production performance. Deterministic rule evaluation remains separate from LLM extraction, and official-source review is still required before real eligibility decisions.
+
 
 ## 11. Daily startup and shutdown
 
@@ -529,6 +547,10 @@ Status below reflects the repository contents and verification completed for the
 - **PDF review security workflow:** Google OAuth, user-bound temporary sessions, PDF active-content/injection scanning, bounded extraction, draft claims/follow-up answers and exact quote/page verification. Session state is process-local and is not durable or shared across replicas.
 - **Document and eligibility APIs:** source catalogue, citation lookup, deterministic rule engine, scheme listing/detail and evaluation endpoints.
 - **Frontend:** React/TypeScript application shell, scheme/document browser, detail pages, PDF review UI, chat UI, trace dashboard UI and evaluation placeholder.
+
+- **F7 — Document and citation APIs:** document listing/detail/PDF endpoints and chunk citation lookup with source metadata and reference status.
+- **Retrieval resilience (4 December 2026):** reranker failures preserve the fused BM25 + pgvector + RRF results; the API reports whether reranking actually completed. CPU inference thread controls are configurable through environment variables.
+- **Frontend request timeout (4 December 2026):** shared API-client default timeout increased from 30 to 180 seconds to accommodate slower local/shared inference requests. This is a client wait limit, not a performance improvement or guarantee that an operation will finish.
 
 ### Verification recorded for the merged feature branch
 
