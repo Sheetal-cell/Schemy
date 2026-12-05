@@ -4,7 +4,7 @@
 
 Schemy is a bilingual (English/Hindi) scholarship-assistance platform that combines official-document retrieval with a deterministic rule engine, so students and families can explore scholarship requirements and review evidence-backed eligibility outcomes. Language models assist with extraction and explanation; they do not make the final eligibility decision.
 
-**Demo video:** [Add demo video link](#demo-video-link)
+**Demo video:** [Watch the Schemy demo](https://drive.google.com/file/d/1homexqrJwiR-6dGCRvePu7megP6O_WQ2/view?usp=sharing)
 
 ### Product screenshots
 
