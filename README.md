@@ -739,3 +739,11 @@ A Hugging Face Space is **not an always-on free endpoint** for this requirement.
 ## Offline CI
 
 GitHub Actions runs backend tests and model-service API-contract tests with `FAKE_MODELS=1`. These tests deliberately do not download transformer weights and do not validate semantic retrieval quality. Only the builder's real-model index build creates distributable vectors.
+
+---
+
+## Screenshots
+
+| Landing Page | Scheme Explorer | Eligibility Results |
+|---|---|---|
+| ![Schemy Landing Page](docs/screenshots/landing-page.png) | ![Schemy Scheme Explorer](docs/screenshots/scheme-explorer.png) | ![Schemy Eligibility Results](docs/screenshots/eligibility-results.png) |
