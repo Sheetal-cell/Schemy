@@ -742,6 +742,8 @@ A Hugging Face Space is **not an always-on free endpoint** for this requirement.
 GitHub Actions runs backend tests and model-service API-contract tests with `FAKE_MODELS=1`. These tests deliberately do not download transformer weights and do not validate semantic retrieval quality. Only the builder's real-model index build creates distributable vectors.
 
 
+In a preliminary evaluation using 12 synthetic family cases (one run each), Qwen 3B achieved 67% extraction recall, 80% precision and 11/12 (91.7%) verdict accuracy; Qwen 7B achieved 83% extraction recall, 83% precision and 12/12 (100%) verdict accuracy. These results are preliminary and do not represent citation accuracy or validation across eight scholarship rulebooks.
+
 ## Screenshots
 
 | Landing Page | Scheme Explorer | Eligibility Results |
