@@ -1,12 +1,10 @@
-# SchemeGuide
+# Schemy
 
-A bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
+**Schemy** is a bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
 
-> **Development status (4 December 2026):** F1–F3 retrieval infrastructure and Track A features F8, F15, F17, F18 and F23 are merged into `main`. The merged PR passed GitHub Actions backend, frontend and offline-check workflows. The 4 December updates are on `main`: `ae7896e` (retrieval fallback and CPU inference resilience) and `44b58e3` (frontend API timeout). Consolidated local verification reported 191 backend tests, 8 model-service tests, and 16 focused F17/F18 tests passing; Ruff passed. A real-model-service/PostgreSQL index build processed 662 chunks and the repeat build reused all 656 cached embeddings. These results validate the tested components, not a complete deployed assistant. The chat-stream and trace-report APIs are not registered yet, the evaluation page is a placeholder, and the source/rule review mismatch described below must be resolved before definitive eligibility use. See [Current implementation status](#current-implementation-status).
 
 ## Architecture and technology
 
-> **Team setup:** Use the Track A shared model-service and PostgreSQL snapshot workflow below. Teammates do not install PyTorch or download embedding/reranker weights locally.
 
 | Layer | Technology | Current implementation |
 |---|---|---|
@@ -89,9 +87,10 @@ Confirm that Python reports 3.11.x, Node reports 22 or newer, and the Tesseract 
 **Linux / macOS (`bash` / `zsh`) & Windows (`PowerShell`):**
 
 ```bash
-git clone https://github.com/Sheetal-cell/SchemeGuide.git
-cd SchemeGuide
-git pull origin main
+git clone https://github.com/Sheetal-cell/Schemy.git
+cd Schemy
+git switch main
+git pull --ff-only origin main
 ```
 
 ## 3. Create `.env` (Environment & Secrets)
@@ -113,7 +112,7 @@ Edit root `.env` (keep secrets out of Git; never commit `.env`):
 
 ```env
 MOCK_MODE=false
-DATABASE_URL=postgresql+psycopg://schemeguide:schemeguide_dev@localhost:5432/schemeguide
+DATABASE_URL=postgresql+psycopg://schemy:schemy_dev@localhost:5432/schemy
 
 # Shared hosted model service URL/key OR local container (http://127.0.0.1:8001)
 EMBEDDER_URL=http://127.0.0.1:8001
@@ -140,7 +139,7 @@ Choose **one** option:
   ```bash
   docker compose -f model-service/compose.yml up -d --build
   ```
-  Wait until `http://127.0.0.1:8001/health` reports `"ready": true` and `"models_loaded": true` (first build downloads CPU PyTorch and the pinned Hugging Face weights into `schemeguide_model_cache`).
+  Wait until `http://127.0.0.1:8001/health` reports `"ready": true` and `"models_loaded": true` (first build downloads CPU PyTorch and the pinned Hugging Face weights into `schemy_model_cache`).
 
 ### 4B. Optional local LLM setup (Ollama)
 
@@ -168,20 +167,20 @@ docker compose --env-file .env -f infra/docker-compose.yml up -d db
 docker ps
 ```
 
-Verify `schemeguide-db` shows port `5432->5432/tcp`. Local credentials: `host=localhost`, `port=5432`, `db=schemeguide`, `user=schemeguide`, `password=schemeguide_dev`.
+Verify `schemy-db` shows port `5432->5432/tcp`. Local credentials: `host=localhost`, `port=5432`, `db=schemy`, `user=schemy`, `password=schemy_dev`.
 
-If the database has not been seeded yet (`SELECT count(*) FROM schemeguide_chunks;` returns `0` or table missing), restore `data/index-export/schemeguide.dump` (662 pre-built chunks):
+If the database has not been seeded yet (`SELECT count(*) FROM schemy_chunks;` returns `0` or table missing), restore `data/index-export/schemy.dump` (662 pre-built chunks):
 
 - **Linux / macOS:**
   ```bash
-  docker cp data/index-export/schemeguide.dump schemeguide-db:/tmp/schemeguide.dump
-  docker exec schemeguide-db pg_restore -U schemeguide -d schemeguide --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error /tmp/schemeguide.dump
-  docker exec schemeguide-db rm -f /tmp/schemeguide.dump
-  docker exec schemeguide-db psql -U schemeguide -d schemeguide -Atc "SELECT count(*) FROM schemeguide_chunks;"
+  docker cp data/index-export/schemy.dump schemy-db:/tmp/schemy.dump
+  docker exec schemy-db pg_restore -U schemy -d schemy --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error /tmp/schemy.dump
+  docker exec schemy-db rm -f /tmp/schemy.dump
+  docker exec schemy-db psql -U schemy -d schemy -Atc "SELECT count(*) FROM schemy_chunks;"
   ```
 - **Windows (PowerShell):**
   ```powershell
-  .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+  .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemy.dump
   ```
 
 View database logs anytime with:
@@ -507,7 +506,7 @@ Pop-Location
 
 ### CSSS extraction and verdict evaluation (12 synthetic family profiles)
 
-The following runs compare local Ollama extraction using the CSSS rule-evaluation fixture. The 3B results are three prompt variants from the same evaluation set; the 7B result is a separate run. These are **small synthetic-fixture results**, not a representative benchmark of real applicants or a guarantee of eligibility accuracy.
+The following runs compare local Ollama extraction using the CSSS rule-evaluation fixture. The 3B results are three prompt variants from the same evaluation set; Runs 4 and 5 are separate `qwen2.5:7b` runs. These are **small synthetic-fixture results**, not a representative benchmark of real applicants or a guarantee of eligibility accuracy.
 
 | Run | Model | Prompt | Exact extraction | Recall | Precision | Verdict accuracy | Runtime | Runner |
 |---|---|---|---:|---:|---:|---:|---:|---|
@@ -515,10 +514,13 @@ The following runs compare local Ollama extraction using the CSSS rule-evaluatio
 | 2 | `qwen2.5:3b` | v2 (short output) | 4/6 | 67% | 80% | 11/12 (91.7%) | 67 s | B |
 | 3 | `qwen2.5:3b` | v3 (additional hint) | 4/6 | 67% | 80% | 11/12 (91.7%) | 74 s | B |
 | 4 | `qwen2.5:7b` | v3 | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 380.9 s | A |
+| 5 | `qwen2.5:7b` | v3 | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 63.2 s | A |
 
 **7B extraction details:** all six expected CSSS fields were found; five matched the gold values exactly. No fields were dropped. Extracted conditions included the 80th-percentile requirement, UG/PG study level, regular (not correspondence/distance) study mode, recognized institution, no other scholarship, and annual family income not exceeding ₹4,50,000. The reported evidence references were `csss_college_university_guidelines:p1:c5` and `csss_college_university_guidelines:p2:c1`.
 
-**Interpretation:** in these runs, the 7B model improved exact extraction and verdict accuracy over the tested 3B prompt variants, but took substantially longer (380.9 seconds versus 67–106 seconds). The 3B prompt changes did not improve the reported metrics. This is an observed result for this fixture only; it does not establish statistical significance or production performance. Deterministic rule evaluation remains separate from LLM extraction, and official-source review is still required before real eligibility decisions.
+**Interpretation:** in these runs, the 7B model improved exact extraction and verdict accuracy over the tested 3B prompt variants, while runtime depended on the host machine (380.9 seconds in Run 4 and 63.2 seconds in Run 5 versus 67–106 seconds for 3B). The 3B prompt changes did not improve the reported metrics. This is an observed result for this fixture only; it does not establish statistical significance or production performance. Deterministic rule evaluation remains separate from LLM extraction, and official-source review is still required before real eligibility decisions.
+
+**7B pipeline summary:** In the CSSS RAG + deterministic rule-engine benchmark with `qwen2.5:7b` against the Gold fixture (`data/gold/csss.json`), all 6 extracted rules matched exact guideline chunk citations (`0` dropped quotes) and achieved **100% deterministic verdict accuracy (`12/12` profiles)**; in the live app, uploaded PDFs also pass through security scanning, bounded text extraction, and exact quote/page verification.
 
 
 ## 11. Daily startup and shutdown
@@ -662,15 +664,14 @@ The model service is a **central service**, not a container each teammate starts
    python scripts/build_index.py
    .\scripts\export_index.ps1
    ```
-6. Distribute `data/index-export/schemeguide.dump` and `manifest.json` through an approved private team file channel. The dump contains source text; never commit it to Git.
+6. Distribute `data/index-export/schemy.dump` and `manifest.json` through an approved private team file channel. The dump contains source text; never commit it to Git.
 
 ### Every teammate: clone, configure, restore
 
-After the service owner shares the endpoint and secret through the approved channel:
 
 ```powershell
-git clone https://github.com/Sheetal-cell/SchemeGuide.git
-cd SchemeGuide
+git clone https://github.com/Sheetal-cell/Schemy.git
+cd Schemy
 git switch main
 git pull --ff-only origin main
 Copy-Item .env.example .env
@@ -684,8 +685,8 @@ Then restore the provided dump:
 
 ```powershell
 docker compose -f infra/docker-compose.yml up -d db
-# Copy schemeguide.dump and manifest.json into data/index-export/
-.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+# Copy schemy.dump and manifest.json into data/index-export/
+.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemy.dump
 docker compose --env-file .env -f infra/docker-compose.yml up -d backend
 ```
 
@@ -697,10 +698,10 @@ Use this acceptance test on a second machine (or a fresh clone) after the servic
 
 1. **Clone the exact team branch and configure secrets.** Follow the commands above. In `.env`, set `EMBEDDER_URL` to the reachable HTTPS service URL and `MODEL_SERVICE_API_KEY` to the key received through the team's secret channel. Do not commit `.env`.
 2. **Check the shared service before starting the backend.** Open `https://<your-model-service-host>/health` (replace the host; do not type the angle-bracket text literally). Continue only if the response reports `ready: true`, `models_loaded: true`, and `fake_models: false`, with the exact embedding and reranker IDs/revisions listed in `configs/models.json`. Also verify authenticated `POST /embed` and `POST /rerank` using the service's API contract.
-3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemeguide.dump` and its matching `manifest.json` in `data/index-export/`, then run:
+3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemy.dump` and its matching `manifest.json` in `data/index-export/`, then run:
    ```powershell
    docker compose -f infra/docker-compose.yml up -d db
-   .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
+   .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemy.dump
    ```
    Import must finish successfully. The script validates the manifest, SHA-256, non-zero row count, model ID/revision and real (non-fake) embedding metadata. Do not start from an empty database and call that a successful restore.
 4. **Start the backend and check its API.**
@@ -740,7 +741,6 @@ A Hugging Face Space is **not an always-on free endpoint** for this requirement.
 
 GitHub Actions runs backend tests and model-service API-contract tests with `FAKE_MODELS=1`. These tests deliberately do not download transformer weights and do not validate semantic retrieval quality. Only the builder's real-model index build creates distributable vectors.
 
----
 
 ## Screenshots
 
