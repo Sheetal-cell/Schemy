@@ -1,5 +1,48 @@
 # Schemy
 
+> **Judge overview**
+
+Schemy is a bilingual (English/Hindi) scholarship-assistance platform that combines official-document retrieval with a deterministic rule engine, so students and families can explore scholarship requirements and review evidence-backed eligibility outcomes. Language models assist with extraction and explanation; they do not make the final eligibility decision.
+
+**Demo video:** [Add demo video link](#demo-video-link)
+
+### Product screenshots
+
+| Landing Page | Scheme Explorer | Eligibility Results |
+|---|---|---|
+| ![Schemy Landing Page](landing-page.png) | ![Schemy Scheme Explorer](scheme-explorer.png) | ![Schemy Eligibility Results](eligibility-results.png) |
+
+### Evaluation snapshot
+
+The current CSSS evaluation uses 12 synthetic family profiles (one run per profile), not a representative applicant dataset. Results below are preliminary.
+
+| Model / run | Exact extraction | Recall | Precision | Verdict accuracy | Runtime |
+|---|---:|---:|---:|---:|---:|
+| Qwen 3B (Runs 1–3; Machine B) | 4/6 | 67% | 80% | 11/12 (91.7%) | 67–106 s |
+| Qwen 7B (Run 4; Machine A, cold start) | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 380.9 s |
+| Qwen 7B (Run 5; Machine A) | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 63.2 s |
+
+**Runtime note:** Runs 4 and 5 both ran on Machine A; Run 4 was a cold start. The 3B runs were performed on Machine B, while the 7B runs were performed on Machine A. Hardware and runtime conditions differ, so **3B and 7B speeds are not directly comparable**. These small-fixture results do not establish production accuracy or statistical significance. No p50/p95 latency distribution or measured real-world cost baseline is available yet.
+
+### What works today
+
+- Hybrid evidence retrieval combines BM25, multilingual pgvector search, reciprocal-rank fusion and cross-encoder reranking, with source/page provenance.
+- Citation lookup and uploaded-PDF quote/page verification are implemented.
+- A confidence/refusal gate is implemented to avoid presenting low-confidence retrieval as a grounded answer.
+- A deterministic eligibility API and CSSS rule fixture are implemented; the rule engine, not the LLM, determines verdicts.
+- Uploaded-PDF review includes authentication, bounded extraction and PDF security checks.
+
+### Scaffolded or still incomplete
+
+- The frontend chat experience is not end-to-end connected: the UI calls a chat-stream route that is not registered in FastAPI.
+- Trace dashboard UI exists, but the trace-report API is not registered.
+- The evaluation page is a placeholder. The test set is small and synthetic; a reviewed, representative gold set and a real baseline are still needed.
+- The cost-ablation tool exists, but no genuine run dataset and pricing inputs have been supplied for an empirical cost comparison.
+- No p50/p95 latency measurements are available. Runtime observations from different machines must not be compared as model-speed benchmarks.
+- Only the CSSS deterministic rule file is currently present; other listed schemes do not yet have active rule sets. Official-source review remains necessary before real eligibility decisions.
+
+---
+
 **Schemy** is a bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
 
 
@@ -746,6 +789,4 @@ In a preliminary evaluation using 12 synthetic family cases (one run each), Qwen
 
 ## Screenshots
 
-| Landing Page | Scheme Explorer | Eligibility Results |
-|---|---|---|
-| ![Schemy Landing Page](landing-page.png) | ![Schemy Scheme Explorer](scheme-explorer.png) | ![Schemy Eligibility Results](eligibility-results.png) |
+
