@@ -746,4 +746,4 @@ GitHub Actions runs backend tests and model-service API-contract tests with `FAK
 
 | Landing Page | Scheme Explorer | Eligibility Results |
 |---|---|---|
-| ![Schemy Landing Page](docs/screenshots/landing-page.png) | ![Schemy Scheme Explorer](docs/screenshots/scheme-explorer.png) | ![Schemy Eligibility Results](docs/screenshots/eligibility-results.png) |
+| ![Schemy Landing Page](landing-page.png) | ![Schemy Scheme Explorer](scheme-explorer.png) | ![Schemy Eligibility Results](eligibility-results.png) |
