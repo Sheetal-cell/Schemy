@@ -64,6 +64,46 @@ The CSSS fixture contains 12 synthetic family profiles. The table consolidates t
 
 **How to read these results:** Runs 4 and 5 were both executed on Machine A; Run 4 was a cold start. The 3B runs were executed on Machine B and the 7B runs on Machine A, so **their runtimes are not comparable**. These are preliminary results from a 12-profile synthetic fixture, one run per profile—not citation-accuracy scores, a representative applicant benchmark or proof of production accuracy. No p50/p95 latency or measured real-world cost result is available yet.
 
+## Prerequisites
+
+Install the following before setting up the project:
+
+| Tool | Recommended version | Download / documentation |
+|---|---|---|
+| Git | Latest | https://git-scm.com/downloads |
+| Python | 3.11.x | https://www.python.org/downloads/ |
+| Node.js | 22 LTS or newer | https://nodejs.org/en/download/ |
+| Docker Desktop | Latest, with WSL 2 on Windows | https://docs.docker.com/desktop/setup/install/windows-install/ |
+| Ollama | Optional for local LLM-orchestration development | https://ollama.com/download |
+| Tesseract OCR | 5.x (5.5.3 tested) | https://github.com/UB-Mannheim/tesseract/wiki |
+| Visual Studio Code | Latest | https://code.visualstudio.com/ |
+
+**Windows notes**
+- During Python installation, enable **Add Python to PATH** and install the Python launcher.
+- Start Docker Desktop and wait until the Docker engine is running.
+- Install Ollama only if you are developing the not-yet-wired local LLM orchestration. It is not required for the currently registered document, retrieval, citation or eligibility endpoints.
+- Install Tesseract using the Windows installer linked above. In the installer, include the **English** and **Hindi** language data files (`eng` and `hin`). The default installation path used in our development environment is `C:\Program Files\Tesseract-OCR\tesseract.exe`.
+- If Tesseract is installed in a non-standard location, either add its installation folder to PATH or set `TESSERACT_CMD` as shown in the OCR section.
+
+### Verify installations (Windows PowerShell)
+
+Open a new PowerShell window and run:
+
+```powershell
+git --version
+py -3.11 --version
+node --version
+npm --version
+docker --version
+docker compose version
+ollama --version
+tesseract --version
+tesseract --list-langs
+```
+
+Confirm that Python reports 3.11.x, Node reports 22 or newer, and the Tesseract language list includes both `eng` and `hin`. If a command is not recognized, complete the installation, reopen PowerShell, and retry.
+
+
 ## Quick start (local setup)
 
 The full setup and developer instructions are included below in this README.
@@ -108,44 +148,7 @@ The full setup and developer instructions are included below in this README.
 
 ## Detailed setup & developer guide
 
-## 1. Prerequisites
-
-Install the following before setting up the project:
-
-| Tool | Recommended version | Download / documentation |
-|---|---|---|
-| Git | Latest | https://git-scm.com/downloads |
-| Python | 3.11.x | https://www.python.org/downloads/ |
-| Node.js | 22 LTS or newer | https://nodejs.org/en/download/ |
-| Docker Desktop | Latest, with WSL 2 on Windows | https://docs.docker.com/desktop/setup/install/windows-install/ |
-| Ollama | Optional for local LLM-orchestration development | https://ollama.com/download |
-| Tesseract OCR | 5.x (5.5.3 tested) | https://github.com/UB-Mannheim/tesseract/wiki |
-| Visual Studio Code | Latest | https://code.visualstudio.com/ |
-
-**Windows notes**
-- During Python installation, enable **Add Python to PATH** and install the Python launcher.
-- Start Docker Desktop and wait until the Docker engine is running.
-- Install Ollama only if you are developing the not-yet-wired local LLM orchestration. It is not required for the currently registered document, retrieval, citation or eligibility endpoints.
-- Install Tesseract using the Windows installer linked above. In the installer, include the **English** and **Hindi** language data files (`eng` and `hin`). The default installation path used in our development environment is `C:\Program Files\Tesseract-OCR\tesseract.exe`.
-- If Tesseract is installed in a non-standard location, either add its installation folder to PATH or set `TESSERACT_CMD` as shown in the OCR section.
-
-### Verify installations (Windows PowerShell)
-
-Open a new PowerShell window and run:
-
-```powershell
-git --version
-py -3.11 --version
-node --version
-npm --version
-docker --version
-docker compose version
-ollama --version
-tesseract --version
-tesseract --list-langs
-```
-
-Confirm that Python reports 3.11.x, Node reports 22 or newer, and the Tesseract language list includes both `eng` and `hin`. If a command is not recognized, complete the installation, reopen PowerShell, and retry.
+Prerequisites and installation verification are covered above. Continue here with cloning and configuring the repository.
 
 ## 2. Clone the repository
 
