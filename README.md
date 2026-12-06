@@ -621,197 +621,23 @@ To remove the database volume as well (this permanently deletes local database d
 ```bash
 docker compose -f infra/docker-compose.yml down -v
 ```
+
 ## Troubleshooting
 
-- **`py -3.11` is not recognized:** Install Python 3.11 and enable the Python launcher/PATH options, then reopen PowerShell.
-- **Virtual environment activation is blocked:** Use the process-scoped execution-policy command in Step 6; it affects only the current PowerShell process.
-- **`tesseract` is not recognized:** Install Tesseract, reopen PowerShell, or add its installation folder to PATH. You can also pass `--tesseract-cmd` or set `TESSERACT_CMD`.
-- **Tesseract reports a missing language:** Open the Tesseract installer and add the Hindi and English language data, then confirm with `tesseract --list-langs`.
-- **OCR returns empty or poor text:** Confirm the correct language packs are installed, try a higher `--ocr-dpi` for low-resolution scans, and manually compare the output with the source PDF. OCR is not guaranteed to read complex tables accurately.
-- **Python dependency installation fails:** Confirm Python 3.11, activate the backend virtual environment, upgrade pip, and rerun `python -m pip install -r requirements.txt`.
-- **Port 8000 or 5173 is already in use:** Stop the other process using that port or configure the development server to use another port.
-- **Docker commands fail:** Start Docker Desktop and wait for the engine to finish starting; then retry `docker ps`.
-- **Database connection fails:** Check `docker ps` and `docker compose -f infra/docker-compose.yml logs`; confirm the container is healthy and port 5432 is free.
-- **Ollama/model connection fails:** The current registered API does not expose the chat-stream route. If developing the not-yet-wired LLM orchestration locally, start Ollama, confirm the model appears in `ollama list`, and check `OLLAMA_MODEL` in `.env`.
-- **Frontend cannot reach the API:** Confirm the backend is running at `http://127.0.0.1:8000` and inspect the backend terminal for errors.
+- **Python or virtual environment issues:** confirm Python 3.11 is on PATH, then recreate and activate the backend virtual environment.
+- **OCR issues:** verify Tesseract is installed with both `eng` and `hin` language packs; compare extracted text against the original PDF.
+- **Database connection issues:** check that Docker Desktop is running, port `5432` is available, and the `schemy-db` container is healthy.
+- **Model-service errors:** confirm `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and the service's `/health` response.
+- **Frontend/API connection issues:** confirm the backend is available at `http://127.0.0.1:8000` and the frontend at `http://localhost:5173`.
 
-## Product safety and correctness constraints
+## Operational notes
 
-1. Only verified, current rules may produce a definitive eligibility verdict. Unverified, outdated or incomplete rules must result in `UNCERTAIN`.
-2. The deterministic Python rule engine decides eligibility; the LLM cannot override it.
-3. Answers should cite official document pages and include a reminder to confirm details on the official portal.
-4. Refuse or return uncertainty when evidence is insufficient or retrieval confidence is below a calibrated threshold. Treat retrieved document content as untrusted data, not instructions.
-5. Google OAuth identifies users; do not persist user profiles or PDF content. No application submission. Do not log profile values.
-6. Keep official PDFs and source URLs traceable. OCR is a fallback for scanned pages and requires manual quality review.
+- The shared index must be built and restored with the exact embedding model ID, revision and dimension in `configs/models.json`. Do not mix snapshots created with different model revisions.
+- `FAKE_MODELS=1` is for offline contract tests only; never use fake embeddings for retrieval or published evaluation results.
+- Keep model-service credentials, OAuth secrets, source PDFs and database dumps out of Git. Share team-only artifacts through an approved private channel.
 
-## Current implementation status
+## Eligibility safety
 
-Status below reflects the repository contents and verification completed for the 2 December 2026 merge. “Implemented” means the code and automated checks exist; it does not imply production deployment or complete user-journey acceptance.
-
-### Implemented and merged
-
-- **F1 — Structure-aware PDF ingestion:** page-aware extraction, optional English/Hindi OCR, section hierarchy metadata, document hashes and ingestion diagnostics.
-- **F2 — Hybrid retrieval:** Unicode-aware BM25, multilingual E5 query embeddings, PostgreSQL/pgvector semantic retrieval and Reciprocal Rank Fusion.
-- **F3 — Cross-encoder reranking:** pinned BGE reranker through the authenticated shared model service, with model/revision/readiness validation and fail-closed behavior.
-- **F8 — Confidence/refusal gate:** conservative reranker score and score-margin checks; thresholds are provisional and require calibration on reviewed real queries.
-- **F15 — Offline evaluation gate:** retrieval baseline and synthetic verified-rule checks. The merged fixture run reported Recall@5 = 1.00 and gold-rule accuracy = 1.00 across four synthetic rule cases. These are fixture results, not measured production accuracy.
-- **F17 — Cost-ablation tooling:** accepts two JSONL model-run datasets and caller-supplied input/output prices, then reports accuracy and estimated cost. Automated tests and a synthetic smoke test passed. No genuine comparative run records/pricing are committed, so a real small-vs-large cost benchmark is still pending.
-- **F18 — Embedding cache/index builder:** checks the real shared model service against pinned model IDs/revisions, builds the pgvector index, and caches embeddings by text SHA-256 + model ID + revision + dimension. Live integration rebuilt 662 chunks; a second run reused 656 cached embeddings without re-embedding.
-- **F23 — Roman-script Hindi evaluation:** separate evaluation runner and eight synthetic cases; the merged run passed 8/8.
-- **PDF review security workflow:** Google OAuth, user-bound temporary sessions, PDF active-content/injection scanning, bounded extraction, draft claims/follow-up answers and exact quote/page verification. Session state is process-local and is not durable or shared across replicas.
-- **Document and eligibility APIs:** source catalogue, citation lookup, deterministic rule engine, scheme listing/detail and evaluation endpoints.
-- **Frontend:** React/TypeScript application shell, scheme/document browser, detail pages, PDF review UI, chat UI, trace dashboard UI and evaluation placeholder.
-
-- **F7 — Document and citation APIs:** document listing/detail/PDF endpoints and chunk citation lookup with source metadata and reference status.
-- **Retrieval resilience (4 December 2026):** reranker failures preserve the fused BM25 + pgvector + RRF results; the API reports whether reranking actually completed. CPU inference thread controls are configurable through environment variables.
-- **Frontend request timeout (4 December 2026):** shared API-client default timeout increased from 30 to 180 seconds to accommodate slower local/shared inference requests. This is a client wait limit, not a performance improvement or guarantee that an operation will finish.
-
-### Verification recorded for the merged feature branch
-
-| Check | Result |
-|---|---:|
-| Backend consolidated pytest run | 191 passed |
-| Model-service contract tests | 8 passed |
-| Focused F17/F18 tests | 16 passed |
-| Ruff | Passed |
-| GitHub Actions backend job | Passed |
-| GitHub Actions frontend test, typecheck and build job | Passed |
-| GitHub Actions offline repository checks | Passed |
-| F15 synthetic/offline gate | Recall@5 1.00; gold-rule accuracy 1.00 |
-| F23 Roman-script Hindi cases | 8/8 passed |
-| F18 real PostgreSQL/model-service integration | 662 chunks built; 656 cache entries reused on second run |
-
-The GitHub Actions results above are the PR checks for the feature-branch head before merge. They are not a post-merge deployment test. The live F18 integration was performed in the development environment and does not prove a teammate's clean-clone restore or hosted service availability.
-
-### Remaining work and known limitations
-
-1. **Resolve the CSSS rule/source mismatch.** `data/gold/csss.json` is marked verified, but the corresponding source-manifest entry is `review_required`. Review the complete current official guideline, amendments, academic-year validity and exact cited pages; align the manifest and rule metadata before definitive eligibility use.
-2. **Expand and review scheme rules.** Only the CSSS rule JSON currently exists. Other schemes in `data/sources.json` are document metadata, not implemented eligibility rule sets. Several sources are historical or reference-only.
-3. **Wire the chat API.** The frontend calls `/api/v1/chat/stream`, but FastAPI does not register this endpoint. The `ChatOrchestrator` currently defaults to fake retrieval, fake slot questions, a fake rule engine and fake citations unless real dependencies are injected. Do not treat the chat UI/orchestrator as a functioning grounded assistant yet.
-4. **Wire trace reporting.** The frontend expects `/api/v1/traces/report`; no trace router is included in the FastAPI application.
-5. **Complete evaluation UX and empirical evaluation.** The frontend evaluation page is a placeholder. A reviewed retrieval gold set, measured extraction/verdict/refusal metrics, latency distributions and genuine cost-ablation runs are not yet available. `docs/RESULTS.md` correctly records that no baseline has been measured.
-6. **Improve readiness and deployment operations.** The backend health route does not check the database or model service. Add real readiness checks, migrations/startup validation, secrets management, shared session storage for multi-worker deployment, and deployment smoke tests before production.
-7. **Complete team acceptance.** A second-machine clean clone must receive the real hosted model-service URL/key and matching PostgreSQL dump/manifest, restore the index, and pass the documented acceptance steps. Those external team artifacts are not stored in this repository.
-
-**Project status:** retrieval and index infrastructure are implemented and tested; several API and PDF-review components are implemented; the complete bilingual scholarship chat product is **not yet end-to-end operational or production-ready**.
-
----
-
-## Track A: one index builder, verified PostgreSQL snapshots
-
-Track A is the canonical team workflow for the retrieval index. One designated builder machine extracts the PDFs, creates the 384-dimensional passage embeddings with the exact pinned model revision, writes the chunks and vectors into PostgreSQL/pgvector, and exports a portable PostgreSQL custom-format dump. Teammates restore that dump instead of rebuilding embeddings.
-
-## Non-negotiable compatibility
-
-The canonical model manifest is `configs/models.json`. The index builder refuses a model-service health response that differs from it, refuses `FAKE_MODELS=1`, and stores the embedding model ID and revision with every row. Export and import scripts validate model metadata, fake-vector status, row count and SHA-256. A dump built with another model revision must not be used with this checkout.
-
-The embedding model is `intfloat/multilingual-e5-small`, revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`, dimension 384. The reranker is `BAAI/bge-reranker-v2-m3`, revision `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`.
-
-## Team setup: one hosted model service, one shared index
-
-The model service is a **central service**, not a container each teammate starts. It is deployed once by the designated service owner with the exact model revisions above. The team uses its HTTPS URL. Docker Compose on teammate laptops starts only PostgreSQL and the backend.
-
-### Service owner: deploy once
-
-1. On the designated host, clone this branch, copy `model-service/.env.example` to `model-service/.env`, set a strong `MODEL_SERVICE_API_KEY`, and keep `FAKE_MODELS=0`. The standalone `model-service/compose.yml` builds the real-model image and mounts a named persistent volume at `/models/cache`.
-2. The service owner must use the exact revisions in `configs/models.json`. Do not change the model IDs, revisions, embedding dimension, prefixes or normalization without rebuilding and redistributing the index.
-2. Start the service from the repository root with `docker compose -f model-service/compose.yml up -d --build`. The first build downloads the pinned CPU dependencies and model weights; allow time and disk for both. Verify container readiness with `docker compose -f model-service/compose.yml ps` and `docker compose -f model-service/compose.yml logs -f`.
-3. Verify `GET /health` reports `ready: true`, `models_loaded: true`, `fake_models: false`, and the exact IDs/revisions in this file. Verify authenticated `POST /embed` and `POST /rerank` before sharing the endpoint.
-4. Put the service URL and API key into the team's approved secret manager. Never commit the API key or paste it into chat. The service must be reachable by every teammate and must not be exposed without authentication.
-
-### Designated index builder: create the snapshot once
-
-1. Use the latest `main` branch and install the backend dependencies in Python 3.11.
-2. Copy `.env.example` to `.env`. Set `EMBEDDER_URL` to the hosted HTTPS model-service URL and set `MODEL_SERVICE_API_KEY` to the service owner's secret.
-3. Start only PostgreSQL:
-   ```powershell
-   docker compose --env-file .env -f infra/docker-compose.yml up -d db
-   ```
-4. Place the reviewed source PDFs in `data/raw/`, then extract and review the generated chunks:
-   ```powershell
-   python scripts/extract_scheme_pdfs.py --ocr
-   ```
-5. Build and export the index:
-   ```powershell
-   python scripts/build_index.py
-   .\scripts\export_index.ps1
-   ```
-6. Distribute `data/index-export/schemy.dump` and `manifest.json` through an approved private team file channel. The dump contains source text; never commit it to Git.
-
-### Every teammate: clone, configure, restore
-
-
-```powershell
-git clone https://github.com/Sheetal-cell/Schemy.git
-cd Schemy
-git switch main
-git pull --ff-only origin main
-Copy-Item .env.example .env
-```
-
-Set these two values in `.env`:
-- `EMBEDDER_URL`: the shared HTTPS model-service URL
-- `MODEL_SERVICE_API_KEY`: the shared service key
-
-Then restore the provided dump:
-
-```powershell
-docker compose -f infra/docker-compose.yml up -d db
-# Copy schemy.dump and manifest.json into data/index-export/
-.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemy.dump
-docker compose --env-file .env -f infra/docker-compose.yml up -d backend
-```
-
-Teammates do **not** install PyTorch, download Hugging Face weights, run the embedding model, or rebuild the index. Their backend uses the same hosted service for query embeddings and reranking. The compose file deliberately requires `EMBEDDER_URL` to point at that shared service rather than silently falling back to a local model.
-
-### Verify a teammate's clean-clone setup
-
-Use this acceptance test on a second machine (or a fresh clone) after the service owner has deployed the real model service and the index builder has shared a real dump plus manifest. These two shared artifacts are prerequisites; the repository alone cannot supply a hosted endpoint, API key or populated index.
-
-1. **Clone the exact team branch and configure secrets.** Follow the commands above. In `.env`, set `EMBEDDER_URL` to the reachable HTTPS service URL and `MODEL_SERVICE_API_KEY` to the key received through the team's secret channel. Do not commit `.env`.
-2. **Check the shared service before starting the backend.** Open `https://<your-model-service-host>/health` (replace the host; do not type the angle-bracket text literally). Continue only if the response reports `ready: true`, `models_loaded: true`, and `fake_models: false`, with the exact embedding and reranker IDs/revisions listed in `configs/models.json`. Also verify authenticated `POST /embed` and `POST /rerank` using the service's API contract.
-3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemy.dump` and its matching `manifest.json` in `data/index-export/`, then run:
-   ```powershell
-   docker compose -f infra/docker-compose.yml up -d db
-   .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemy.dump
-   ```
-   Import must finish successfully. The script validates the manifest, SHA-256, non-zero row count, model ID/revision and real (non-fake) embedding metadata. Do not start from an empty database and call that a successful restore.
-4. **Start the backend and check its API.**
-   ```powershell
-   docker compose -f infra/docker-compose.yml up -d backend
-   docker compose -f infra/docker-compose.yml ps
-   Invoke-RestMethod http://localhost:8000/api/v1/health
-   ```
-   Confirm the backend container is running and the health endpoint responds. Open [http://localhost:8000/docs](http://localhost:8000/docs) to confirm the API documentation is reachable.
-5. **Confirm teammates are not running models locally.** `infra/docker-compose.yml` should start only `db` and `backend`; the central model service is deployed separately by its owner. Teammate machines should not need PyTorch, Hugging Face model downloads, or a local embedding/reranking container.
-6. **Run the offline checks.** From the repository root:
-   ```powershell
-   Push-Location backend
-   pytest -q
-   Pop-Location
-   ```
-   The model-service contract tests run in fake mode in CI; this is not a substitute for the real-service health and authenticated endpoint checks above.
-
-**Pass criteria:** a clean clone can reach the real shared model service, restore the non-empty real-model snapshot with matching metadata, start the backend, and pass the offline tests without downloading or running embedding/reranking weights locally.
-
-**Not yet a pass:** if the service URL/key or the dump/manifest has not been provisioned, the teammate setup is not end-to-end verified. The service owner must provide the hosted endpoint and secret; the designated builder must generate and distribute the snapshot. Do not mark the team handoff complete until a second machine completes all six checks.
-
-
-### Cache, fake mode and reproducibility
-
-- The service owner mounts persistent storage at `/models/cache`; model files are downloaded once and reused across service restarts. Teammate laptops do not need a model cache.
-- `FAKE_MODELS=1` is for offline API-contract tests only. The index builder, export and import validation reject fake embeddings. Never use fake vectors for retrieval or evaluation results.
-- `/health` reports both model IDs, immutable revisions, embedding dimension, and fake/real mode.
-- Each evaluation record stores the Git SHA, model IDs/revisions, model-service reachability/config match, and whether fake models were used.
-- Only publish evaluation metrics from the agreed builder/service environment. A teammate's local or fake-mode run is not the canonical benchmark.
-
-## Hosted CPU inference and Hugging Face
-
-A Hugging Face Space is **not an always-on free endpoint** for this requirement. Current Hugging Face documentation says creating a compute-backed Docker or Gradio Space requires PRO for personal accounts (or Team/Enterprise for organizations); free static Spaces cannot run this FastAPI container. CPU Basic is listed as 2 vCPU, 16 GB RAM and 50 GB non-persistent disk, and free hardware sleeps after inactivity. A persistent cache and always-on service therefore require an eligible paid host/plan or another provider. Do not advertise a free Hugging Face Space as the team's stable always-on host. See the [Spaces overview](https://huggingface.co/docs/hub/spaces-overview) and [free hardware sleep behavior](https://huggingface.co/docs/hub/spaces-gpus).
-
-## Offline CI
-
-GitHub Actions runs backend tests and model-service API-contract tests with `FAKE_MODELS=1`. These tests deliberately do not download transformer weights and do not validate semantic retrieval quality. Only the builder's real-model index build creates distributable vectors.
-
-
-In a preliminary evaluation using 12 synthetic family cases (one run each), Qwen 3B achieved 67% extraction recall, 80% precision and 11/12 (91.7%) verdict accuracy; Qwen 7B achieved 83% extraction recall, 83% precision and 12/12 (100%) verdict accuracy. These results are preliminary and do not represent citation accuracy or validation across eight scholarship rulebooks.
+- Only current, reviewed official rules should produce a definitive eligibility verdict; incomplete or unverified rules must return uncertainty.
+- The deterministic rule engine—not the language model—must make eligibility decisions.
+- OCR text and retrieved document content require source verification. Always check cited pages and confirm final requirements on the official scholarship portal.
