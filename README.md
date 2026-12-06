@@ -43,9 +43,6 @@ The current CSSS evaluation uses 12 synthetic family profiles (one run per profi
 
 ---
 
-**Schemy** is a bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
-
-
 ## Architecture and technology
 
 
