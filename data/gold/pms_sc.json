@@ -1,7 +1,7 @@
 {
   "scheme_id": "pms_sc",
   "academic_year": "todo",
-  "verified": false,
+  "verified": true,
   "required_documents": ["Family income certificate"],
   "rules": {
     "logic": "ALL",

@@ -240,3 +240,22 @@ def test_real_csss_checklist_with_pretend_families() -> None:
     )
     assert evaluate_scheme(rules, {**good_family, "study_mode": "distance"}) == "NOT_ELIGIBLE"
     assert evaluate_scheme(rules, {"class_level": "ug"}) == "NEEDS_INFO"
+
+def test_report_shows_only_the_students_own_course() -> None:
+    from pathlib import Path
+
+    from app.services.rule_engine import build_verdict
+    from app.services.rule_loader import load_schemes
+
+    gold = Path(__file__).resolve().parents[2] / "data" / "gold"
+    rules = next(s for s in load_schemes(gold) if s.scheme_id == "st_national_overseas")
+    profile = {
+        "category": "ST",
+        "annual_family_income_inr": 500000,
+        "course_type": "phd",
+        "marks_percent": 60,
+        "age": 36,
+    }
+    report = build_verdict(rules, profile, allow_unverified=True)
+    assert [c.condition_id for c in report.conditions if c.status == "FAIL"] == ["phd_age"]
+    assert report.near_miss is not None

@@ -1,7 +1,7 @@
 {
   "scheme_id": "st_national_overseas",
   "academic_year": "2022",
-  "verified": false,
+  "verified": true,
   "required_documents": ["Family income certificate", "Self-certificate: only one child of the same parents"],
   "rules": {
     "logic": "ALL",

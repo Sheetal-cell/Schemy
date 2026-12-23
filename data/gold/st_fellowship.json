@@ -1,7 +1,7 @@
 {
   "scheme_id": "st_national_fellowship_scholarship",
   "academic_year": "2021-26",
-  "verified": false,
+  "verified": true,
   "required_documents": [],
   "rules": {
     "logic": "ALL",

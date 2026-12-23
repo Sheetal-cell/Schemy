@@ -1,7 +1,7 @@
 {
   "scheme_id": "pms_st",
   "academic_year": "2023-24",
-  "verified": false,
+  "verified": true,
   "required_documents": [],
   "rules": {
     "logic": "ALL",
