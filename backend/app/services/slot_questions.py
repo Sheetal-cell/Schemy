@@ -75,7 +75,8 @@ QUESTIONS = {
     "course_type": {
         "en": "Which course are you studying?",
         "hi": "आप कौन सा कोर्स कर रहे हैं?",
-        "input_type": "text",
+                "input_type": "select",
+        "options": ["mphil", "phd", "mphil_phd", "other"],
     },
     "marks_percent": {
         "en": "What percentage did you score in your last exam?",

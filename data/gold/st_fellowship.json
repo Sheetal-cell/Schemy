@@ -1,0 +1,17 @@
+{
+  "scheme_id": "st_national_fellowship_scholarship",
+  "academic_year": "2021-26",
+  "verified": false,
+  "required_documents": [],
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id": "category_st", "field": "category", "op": "eq", "value": "ST", "source_chunk_id": "st_national_fellowship_scholarship:todo"},
+      {"id": "research_course", "field": "course_type", "op": "in", "value": ["mphil", "phd", "mphil_phd"], "source_chunk_id": "st_national_fellowship_scholarship:todo"},
+      {"id": "pg_marks", "field": "marks_percent", "op": "gte", "value": 55, "source_chunk_id": "st_national_fellowship_scholarship:todo"},
+      {"id": "age_limit", "field": "age", "op": "lte", "value": 36, "source_chunk_id": "st_national_fellowship_scholarship:todo"},
+      {"id": "regular_course", "field": "study_mode", "op": "eq", "value": "regular", "source_chunk_id": "st_national_fellowship_scholarship:todo"},
+      {"id": "recognised_institution", "field": "institution_recognized", "op": "eq", "value": true, "source_chunk_id": "st_national_fellowship_scholarship:todo"}
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "scheme_id": "pms_st",
+  "academic_year": "2023-24",
+  "verified": false,
+  "required_documents": [],
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id": "category_st", "field": "category", "op": "eq", "value": "ST", "source_chunk_id": "pms_st:p3:c5"},
+      {"id": "after_class_10", "field": "class_level", "op": "not_in", "value": ["class_10"], "source_chunk_id": "pms_st:p3:c5"},
+      {"id": "income_limit", "field": "annual_family_income_inr", "op": "lte", "value": 250000, "source_chunk_id": "pms_st:p3:c5"},
+      {"id": "no_other_scholarship", "field": "availing_other_scholarship", "op": "eq", "value": false, "source_chunk_id": "pms_st:p3:c5"},
+      {"id": "recognised_institution", "field": "institution_recognized", "op": "eq", "value": true, "source_chunk_id": "pms_st:p3:c5"}
+    ]
+  }
+}
