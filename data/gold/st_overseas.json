@@ -1,0 +1,30 @@
+{
+  "scheme_id": "st_national_overseas",
+  "academic_year": "2022",
+  "verified": false,
+  "required_documents": ["Family income certificate", "Self-certificate: only one child of the same parents"],
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id": "category_st", "field": "category", "op": "eq", "value": "ST", "source_chunk_id": "st_national_overseas:todo"},
+      {"id": "income_limit", "field": "annual_family_income_inr", "op": "lte", "value": 600000, "source_chunk_id": "st_national_overseas:todo"},
+      {"logic": "ANY", "items": [
+        {"logic": "ALL", "items": [
+          {"id": "postdoc_course", "field": "course_type", "op": "eq", "value": "postdoc", "source_chunk_id": "st_national_overseas:todo"},
+          {"id": "postdoc_marks", "field": "marks_percent", "op": "gte", "value": 55, "source_chunk_id": "st_national_overseas:todo"},
+          {"id": "postdoc_age", "field": "age", "op": "lte", "value": 38, "source_chunk_id": "st_national_overseas:todo"}
+        ]},
+        {"logic": "ALL", "items": [
+          {"id": "phd_course", "field": "course_type", "op": "eq", "value": "phd", "source_chunk_id": "st_national_overseas:todo"},
+          {"id": "phd_marks", "field": "marks_percent", "op": "gte", "value": 55, "source_chunk_id": "st_national_overseas:todo"},
+          {"id": "phd_age", "field": "age", "op": "lte", "value": 35, "source_chunk_id": "st_national_overseas:todo"}
+        ]},
+        {"logic": "ALL", "items": [
+          {"id": "masters_course", "field": "course_type", "op": "eq", "value": "masters", "source_chunk_id": "st_national_overseas:todo"},
+          {"id": "masters_marks", "field": "marks_percent", "op": "gte", "value": 55, "source_chunk_id": "st_national_overseas:todo"},
+          {"id": "masters_age", "field": "age", "op": "lte", "value": 32, "source_chunk_id": "st_national_overseas:todo"}
+        ]}
+      ]}
+    ]
+  }
+}
