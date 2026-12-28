@@ -76,7 +76,7 @@ def main() -> None:
             else:
                 engine = hybrid if method == "hybrid" else retriever
                 hits = engine.search(query, top_k=args.k, candidate_k=args.candidate_k)
-                if method == "hybrid_rerank" and (not hits or any(h.get("rerank_rank") is None for h in hits)):
+                if method == "hybrid_rerank" and (not hits or any(h.get("rerank_rank") is None for h in hits[:min(args.k, engine.rerank_candidate_k)])):
                     raise RuntimeError("Rerank unavailable or incomplete; refusing to report fallback as reranked")
                 ids = [str(h["chunk_id"]) for h in hits]
             elapsed = (time.perf_counter() - start) * 1000
@@ -105,3 +105,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

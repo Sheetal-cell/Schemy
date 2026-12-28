@@ -23,3 +23,52 @@ Do not re-chunk or rebuild the shared index without coordination. Rule files ref
 - Coordinate the chunk freeze with B and relevance gate with C.
 - Verify the full-stack Compose workflow after the database password change from D.
 - Obtain and review any new scheme PDFs before ingestion.
+
+## Live Retrieval Benchmark — Track A
+
+### Overall Results
+
+Evaluated on 24 preliminary gold queries across English, Hindi,
+and Romanized Hindi, using 8 scholarship topics.
+
+| Retrieval Method | Recall@5 | MRR@5 | p50 Latency | p95 Latency |
+|---|---:|---:|---:|---:|
+| BM25 | 37.5% | 0.1660 | 39.5 ms | 531.4 ms |
+| Vector | 37.5% | 0.1667 | 3923.5 ms | 15007.6 ms |
+| Hybrid | 50.0% | 0.2243 | 2073.0 ms | 3235.1 ms |
+| Hybrid + Rerank | 50.0% | 0.2556 | 41658.1 ms | 110071.1 ms |
+
+### Key Findings
+
+- Hybrid retrieval improves Recall@5 over both standalone methods.
+- Reranking improves MRR@5 by approximately 13.9% relative to hybrid retrieval.
+- Reranking does not improve Recall@5 on this evaluation set.
+- Reranking introduces substantial latency on CPU-only hardware.
+- Hindi retrieval remains the weakest language segment.
+
+### Evaluation Configuration
+
+- Machine: Intel Core i3-1115G4, 7.8GB RAM, Windows 11
+- Embedding model: intfloat/multilingual-e5-small
+- Reranker: BAAI/bge-reranker-v2-m3
+- Device: CPU
+- Retrieval top-k: 5
+- Candidate pool: 50
+- Reranking: top 4 candidates
+- Real models enabled; fake models disabled.
+
+### Limitations
+
+- The gold dataset is preliminary and contains only 24 queries.
+- Each query currently has one annotated relevant chunk.
+- Alternative relevant chunks require independent review.
+- Timing is sequential and includes mixed warm/cold search conditions.
+- Results are hardware-dependent and should not be generalized
+  to production workloads without further evaluation.
+
+### Artifacts
+
+- Gold cases: data/eval/cases/retrieval_gold.jsonl
+- Benchmark report: eval/results/track-a.json
+- Benchmark script: eval/benchmark_live_retrieval.py
+
