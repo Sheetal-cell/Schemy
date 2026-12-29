@@ -1,0 +1,388 @@
+{
+  "model": "qwen2.5:3b",
+  "total": {
+    "correct": 9,
+    "gold": 30,
+    "predicted": 42,
+    "precision": 0.21428571428571427,
+    "recall": 0.3
+  },
+  "schemes": {
+    "csss_college_university_guidelines": {
+      "correct": 1,
+      "gold": 6,
+      "predicted": 3,
+      "precision": 0.3333333333333333,
+      "recall": 0.16666666666666666,
+      "dropped": 1,
+      "seconds": 59.6,
+      "predicted_rules": [
+        {
+          "id": "study_mode",
+          "field": "study_mode",
+          "op": "not_in",
+          "value": [
+            "regular"
+          ],
+          "source_chunk_id": "csss_college_university_guidelines:p2"
+        },
+        {
+          "id": "annual_family_income_inr",
+          "field": "annual_family_income_inr",
+          "op": "lte",
+          "value": 450000.0,
+          "source_chunk_id": "csss_college_university_guidelines:p2"
+        },
+        {
+          "id": "class_level",
+          "field": "class_level",
+          "op": "eq",
+          "value": "class_12",
+          "source_chunk_id": "csss_college_university_guidelines:p1"
+        }
+      ]
+    },
+    "pms_st": {
+      "correct": 0,
+      "gold": 5,
+      "predicted": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "dropped": 6,
+      "seconds": 86.7,
+      "predicted_rules": []
+    },
+    "top_class_obc_college_guidelines": {
+      "correct": 1,
+      "gold": 4,
+      "predicted": 13,
+      "precision": 0.07692307692307693,
+      "recall": 0.25,
+      "dropped": 1,
+      "seconds": 170.7,
+      "predicted_rules": [
+        {
+          "id": "annual_family_income_inr",
+          "field": "annual_family_income_inr",
+          "op": "lte",
+          "value": 250000.0,
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "class_level",
+          "field": "class_level",
+          "op": "eq",
+          "value": "class_12",
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "study_mode",
+          "field": "study_mode",
+          "op": "in",
+          "value": [
+            "regular",
+            "distance",
+            "correspondence"
+          ],
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "institution_recognized",
+          "field": "institution_recognized",
+          "op": "eq",
+          "value": true,
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "availing_other_scholarship",
+          "field": "availing_other_scholarship",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "class_12_above_80th_percentile",
+          "field": "class_12_above_80th_percentile",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "category",
+          "field": "category",
+          "op": "eq",
+          "value": "OBC, EBC, DNT",
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "gender",
+          "field": "gender",
+          "op": "eq",
+          "value": "female",
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "state_of_domicile",
+          "field": "state_of_domicile",
+          "op": "not_in",
+          "value": [
+            "any specific state"
+          ],
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "course_type",
+          "field": "course_type",
+          "op": "not_in",
+          "value": [
+            "any specific course type"
+          ],
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "marks_percent",
+          "field": "marks_percent",
+          "op": "not_in",
+          "value": [
+            "80"
+          ],
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "institution_type",
+          "field": "institution_type",
+          "op": "not_in",
+          "value": [
+            "any specific type of institution"
+          ],
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        },
+        {
+          "id": "age",
+          "field": "age",
+          "op": "not_in",
+          "value": [
+            "any specific age"
+          ],
+          "source_chunk_id": "top_class_obc_college_guidelines:p1"
+        }
+      ]
+    },
+    "st_national_fellowship_scholarship": {
+      "correct": 4,
+      "gold": 6,
+      "predicted": 12,
+      "precision": 0.3333333333333333,
+      "recall": 0.6666666666666666,
+      "dropped": 1,
+      "seconds": 211.4,
+      "predicted_rules": [
+        {
+          "id": "study_mode",
+          "field": "study_mode",
+          "op": "in",
+          "value": [
+            "regular",
+            "distance",
+            "correspondence"
+          ],
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "institution_recognized",
+          "field": "institution_recognized",
+          "op": "eq",
+          "value": true,
+          "source_chunk_id": "st_national_fellowship_scholarship:p5"
+        },
+        {
+          "id": "annual_family_income_inr",
+          "field": "annual_family_income_inr",
+          "op": "gte",
+          "value": 0.0,
+          "source_chunk_id": "st_national_fellowship_scholarship:p5"
+        },
+        {
+          "id": "class_12_above_80th_percentile",
+          "field": "class_12_above_80th_percentile",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "st_national_fellowship_scholarship:p5"
+        },
+        {
+          "id": "category",
+          "field": "category",
+          "op": "eq",
+          "value": "ST",
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "gender",
+          "field": "gender",
+          "op": "not_in",
+          "value": [
+            "true"
+          ],
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "state_of_domicile",
+          "field": "state_of_domicile",
+          "op": "not_in",
+          "value": [
+            "true"
+          ],
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "course_type",
+          "field": "course_type",
+          "op": "not_in",
+          "value": [
+            "true"
+          ],
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "marks_percent",
+          "field": "marks_percent",
+          "op": "gte",
+          "value": 55.0,
+          "source_chunk_id": "st_national_fellowship_scholarship:p5"
+        },
+        {
+          "id": "institution_type",
+          "field": "institution_type",
+          "op": "not_in",
+          "value": [
+            "true"
+          ],
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "disability",
+          "field": "disability",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "st_national_fellowship_scholarship:p4"
+        },
+        {
+          "id": "age",
+          "field": "age",
+          "op": "lte",
+          "value": 36.0,
+          "source_chunk_id": "st_national_fellowship_scholarship:p5"
+        }
+      ]
+    },
+    "st_national_overseas": {
+      "correct": 3,
+      "gold": 9,
+      "predicted": 14,
+      "precision": 0.21428571428571427,
+      "recall": 0.3333333333333333,
+      "dropped": 0,
+      "seconds": 200.7,
+      "predicted_rules": [
+        {
+          "id": "annual_family_income_inr",
+          "field": "annual_family_income_inr",
+          "op": "lte",
+          "value": 600000.0,
+          "source_chunk_id": "st_national_overseas:p4"
+        },
+        {
+          "id": "class_level",
+          "field": "class_level",
+          "op": "eq",
+          "value": "ug",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "study_mode",
+          "field": "study_mode",
+          "op": "eq",
+          "value": "regular",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "institution_recognized",
+          "field": "institution_recognized",
+          "op": "eq",
+          "value": true,
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "availing_other_scholarship",
+          "field": "availing_other_scholarship",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "class_12_above_80th_percentile",
+          "field": "class_12_above_80th_percentile",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "category",
+          "field": "category",
+          "op": "eq",
+          "value": "ST",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "gender",
+          "field": "gender",
+          "op": "eq",
+          "value": "male",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "state_of_domicile",
+          "field": "state_of_domicile",
+          "op": "eq",
+          "value": "national_overseas",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "course_type",
+          "field": "course_type",
+          "op": "eq",
+          "value": "post_doctoral",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "marks_percent",
+          "field": "marks_percent",
+          "op": "gte",
+          "value": 55.0,
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "institution_type",
+          "field": "institution_type",
+          "op": "eq",
+          "value": "reputed",
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "disability",
+          "field": "disability",
+          "op": "not_in",
+          "value": true,
+          "source_chunk_id": "st_national_overseas:p3"
+        },
+        {
+          "id": "age",
+          "field": "age",
+          "op": "gte",
+          "value": 32.0,
+          "source_chunk_id": "st_national_overseas:p3"
+        }
+      ]
+    }
+  }
+}

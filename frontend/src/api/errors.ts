@@ -175,7 +175,7 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
   if (error instanceof TypeError) {
     return new NormalizedApiError(
       'NETWORK_ERROR',
-      'Unable to reach the SchemeGuide backend server. Verify the backend is running.',
+      'Unable to reach the Schemy backend server. Verify the backend is running.',
       { details: error.message },
     )
   }

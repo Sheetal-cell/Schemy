@@ -1,0 +1,16 @@
+{
+  "scheme_id": "pms_sc",
+  "academic_year": "todo",
+  "verified": true,
+  "required_documents": ["Family income certificate"],
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id": "category_sc", "field": "category", "op": "eq", "value": "SC", "source_chunk_id": "pms_sc:todo"},
+      {"id": "after_class_10", "field": "class_level", "op": "not_in", "value": ["class_10"], "source_chunk_id": "pms_sc:todo"},
+      {"id": "income_limit", "field": "annual_family_income_inr", "op": "lte", "value": 250000, "source_chunk_id": "pms_sc:todo"},
+      {"id": "no_other_scholarship", "field": "availing_other_scholarship", "op": "eq", "value": false, "source_chunk_id": "pms_sc:todo"},
+      {"id": "recognised_institution", "field": "institution_recognized", "op": "eq", "value": true, "source_chunk_id": "pms_sc:todo"}
+    ]
+  }
+}

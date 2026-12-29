@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Activity, AlertCircle, RotateCw } from 'lucide-react'
+import { Activity, Clock, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { normalizeApiError } from '@/api/errors'
 import { Button, Card, EmptyState, Reveal, Skeleton } from '@/components/ui'
@@ -29,18 +29,18 @@ export default function TraceDashboardPage(): React.ReactElement {
     const description =
       normalized?.code === 'NOT_FOUND'
         ? t('traces.routerNotMountedDesc')
-        : normalized?.message || t('traces.unavailableDescription')
+        : t('traces.unavailableDescription')
 
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
         <EmptyState
-          icon={<AlertCircle className="h-5 w-5 text-status-ineligible" />}
+          icon={<Clock className="h-5 w-5 text-accent-primary" />}
           title={t('traces.unavailableTitle')}
           description={description}
           action={
             <Button variant="outline" onClick={() => void refetch()}>
               <RotateCw className="h-4 w-4" />
-              <span>{t('chat.retry')}</span>
+              <span>{t('traces.refresh')}</span>
             </Button>
           }
         />

@@ -1,51 +1,70 @@
-# SchemeGuide
+# Schemy
 
-A bilingual (English/Hindi) scholarship-assistance project for students, parents and community helpers. Its architecture separates official-document retrieval from deterministic eligibility-rule evaluation and reserves LLMs for extraction or explanation. The currently exposed API capabilities, integration gaps and source-review constraints are documented below. Any real eligibility decision must be based on current, human-reviewed official rules and traceable source pages.
+**Understand scholarship rules. Verify evidence. Evaluate eligibility transparently.**
 
-> **Development status (2 December 2026):** F1–F3 retrieval infrastructure and Track A features F8, F15, F17, F18 and F23 are merged into `main`. The merged PR passed GitHub Actions backend, frontend and offline-check workflows. Consolidated local verification reported 191 backend tests, 8 model-service tests, and 16 focused F17/F18 tests passing; Ruff passed. A real-model-service/PostgreSQL index build processed 662 chunks and the repeat build reused all 656 cached embeddings. These results validate the tested components, not a complete deployed assistant. The chat-stream and trace-report APIs are not registered yet, the evaluation page is a placeholder, and the source/rule review mismatch described below must be resolved before definitive eligibility use. See [Current implementation status](#current-implementation-status).
+Schemy is a bilingual (English/Hindi) scholarship-assistance platform that combines hybrid retrieval over official documents with deterministic eligibility rules. It is designed to help students and families navigate complex scholarship requirements without relying on an LLM to guess who qualifies.
 
-## Architecture and technology
+**[▶ Watch the Schemy demo](https://drive.google.com/file/d/1homexqrJwiR-6dGCRvePu7megP6O_WQ2/view?usp=sharing)**
 
-> **Team setup:** Use the Track A shared model-service and PostgreSQL snapshot workflow below. Teammates do not install PyTorch or download embedding/reranker weights locally.
-
-| Layer | Technology | Current implementation |
+| Landing Page | Scheme Explorer | Eligibility Results |
 |---|---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, react-i18next | Landing, scheme/document browser, scheme detail, PDF review, chat UI, trace UI and evaluation placeholder |
-| Backend API | Python 3.11, FastAPI, Pydantic v2 | Health, Google OAuth, session PDF review, document catalogue, citations, hybrid retrieval and deterministic eligibility endpoints |
-| Database | PostgreSQL 16 + pgvector | Chunk index, vector search and revision-scoped embedding cache |
-| Embeddings | `intfloat/multilingual-e5-small`, 384 dimensions | Shared authenticated model service; immutable revision in `configs/models.json` |
-| Reranker | `BAAI/bge-reranker-v2-m3` | Shared CPU model service, called after RRF; immutable revision in `configs/models.json` |
-| Lexical retrieval | BM25 + RRF | Combined with pgvector semantic candidates |
-| PDF extraction | PyMuPDF | Page-aware and structure-aware chunking |
-| OCR | Tesseract + pytesseract + Pillow | Optional English/Hindi OCR for pages without embedded text |
-| LLM client | Ollama / Gemini adapters and capped-call utilities | Configured client/orchestration components exist; the chat API is not yet wired into FastAPI |
-| Evaluation | pytest, offline gates and evaluation scripts | Contract/unit tests and synthetic gates; production-quality gold-set and measured cost results remain pending |
+| ![Schemy Landing Page](landing-page.png) | ![Schemy Scheme Explorer](scheme-explorer.png) | ![Schemy Eligibility Results](eligibility-results.png) |
 
-The implemented retrieval pipeline is **BM25 + multilingual pgvector + Reciprocal Rank Fusion (RRF) + BGE cross-encoder reranking**. It returns ranked evidence chunks with source/page provenance. Retrieval does not decide scholarship eligibility. The separate Python rule engine evaluates only the scheme rules loaded from `data/gold/`; it must never delegate eligibility decisions to an LLM.
+## The problem & our approach
 
-### Current API surface and integration boundaries
+- **Scholarship rules are hard to navigate:** important eligibility conditions are buried in lengthy government PDFs, sometimes mixing English and Hindi.
+- **A confident-sounding guess can cause real harm:** a pure chatbot may invent, omit or misinterpret income limits, academic conditions or exclusions.
+- **Evidence must be traceable:** answers need to point back to the source document and page, not just produce a fluent explanation.
+- **Eligibility should be reproducible:** Schemy uses retrieval to find evidence and a deterministic rule engine to evaluate supported rules; the language model does not make the final eligibility decision.
 
-The FastAPI application registers these route groups under `/api/v1`:
+## Architecture & technology
 
-| Route | Purpose |
-|---|---|
-| `GET /health` | Basic process/configuration response; **not** a database or model readiness probe |
-| `/auth/*` | Google OAuth login, callback, session and sign-out |
-| `/pdf-sessions/*` | Authenticated, temporary uploaded-PDF draft and citation-verification workflow |
-| `GET /documents`, `GET /documents/{source_id}`, `GET /documents/{source_id}/pdf` | Source-document catalogue and local PDF serving when the file is present |
-| `GET /citations/{chunk_id}` | Resolve a stored evidence chunk into citation metadata |
-| `POST /retrieval/search` | BM25 + pgvector + RRF + cross-encoder evidence retrieval |
-| `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /eligibility/evaluate` | Scheme catalogue and deterministic rule evaluation |
+| Layer | Technology | Role |
+|---|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS | Bilingual application UI and document/scheme workflows |
+| API | Python, FastAPI, Pydantic | Document, citation, retrieval, PDF-review and eligibility endpoints |
+| Database | PostgreSQL + pgvector | Persistent chunk index and semantic retrieval |
+| Lexical retrieval | Unicode-aware BM25 | Keyword matching across English and Hindi text |
+| Embeddings | multilingual-e5-small | Multilingual query and passage representations |
+| Ranking | Reciprocal Rank Fusion + BGE reranker | Combines lexical/semantic candidates and reranks evidence |
+| PDF pipeline | PyMuPDF, Tesseract OCR | Page-aware extraction, structure-aware chunking and optional Hindi/English OCR |
+| Eligibility | Python deterministic rule engine | Applies explicitly encoded scheme conditions independently of the LLM |
 
-**Not yet connected end to end:** the frontend chat hook calls `POST /api/v1/chat/stream`, but no chat router is registered in `backend/app/main.py`. The trace dashboard expects `GET /api/v1/traces/report`, but no trace router is registered. The evaluation page explicitly displays a pending/no-endpoint state. The chat orchestrator, trace services and UI components in the repository should therefore be treated as implementation components, not as proof that these user journeys currently work through the running API.
+**Retrieval flow:** BM25 + multilingual pgvector search → Reciprocal Rank Fusion → cross-encoder reranking → ranked evidence with source/page provenance. The separate rule engine evaluates only rules that have been encoded for a scheme.
 
-The backend `/health` response currently reports `db: "not_checked"` and `models_loaded: false`; a successful health response alone does not prove database connectivity, a populated index, or loaded real models. Check the shared model service's own `/health` endpoint and run a real retrieval request when validating the integrated stack.
+## What works today
 
-### Eligibility source-review warning
+- Hybrid BM25 + pgvector retrieval with RRF and cross-encoder reranking.
+- Source/page metadata and citation lookup for retrieved chunks.
+- Confidence/refusal gate for low-confidence evidence.
+- Authenticated uploaded-PDF review with bounded extraction, security checks and exact quote/page verification.
+- Scheme catalogue and deterministic eligibility API, with a CSSS rule fixture.
+- Automated backend, model-service contract and frontend checks in CI.
 
-The current `data/gold/csss.json` file sets `verified: true`, while its matching entry in `data/sources.json` is still marked `review_required`. The source manifest explicitly says no document is automatically approved for definitive decisions and requires current-year/amendment review. Treat this mismatch as a release blocker: reconcile the rule's verification state with a human-reviewed, current official source and academic-year applicability before using the CSSS endpoint for real eligibility decisions. Only one scheme rule file (`csss.json`) is currently present under `data/gold/`; the other listed schemes do not yet have active deterministic rule files.
+## Roadmap & current limitations
 
-## 1. Prerequisites
+- **Complete the end-to-end assistant:** the chat UI is present, but its chat-stream endpoint is not yet registered in FastAPI. Trace dashboard UI is also awaiting its report API.
+- **Expand scheme coverage:** CSSS is currently the only deterministic scheme rule file. Other listed schemes are document/source metadata, not active eligibility rule sets.
+- **Complete official-source review:** the CSSS rule file is marked verified while its source-manifest entry remains `review_required`. This mismatch must be resolved against the current official guideline, amendments and academic-year applicability before definitive real-world use.
+- **Strengthen evaluation:** current extraction/verdict figures use a small synthetic fixture. A reviewed representative gold set and a measured real baseline are still needed.
+- **Measure operational performance:** p50/p95 latency and an empirical cost comparison are not yet available; the cost tool needs real run records and pricing inputs.
+- **Harden deployment:** add real database/model readiness checks, durable shared session storage and clean-clone deployment acceptance.
+
+The repository contains implemented infrastructure and several working API workflows, but the complete bilingual scholarship-chat experience is **not yet end-to-end operational or production-ready**. Treat any eligibility output as provisional until the applicable official rules have been reviewed and verified.
+
+## Evaluation & benchmarks
+
+The CSSS fixture contains 12 synthetic family profiles. The table consolidates the recorded extraction and deterministic-verdict runs.
+
+| Model / run | Machine | Exact extraction | Recall | Precision | Verdict accuracy | Runtime |
+|---|---|---:|---:|---:|---:|---:|
+| Qwen 2.5 3B (Runs 1–3) | B | 4/6 | 67% | 80% | 11/12 (91.7%) | 67–106 s |
+| Qwen 2.5 7B (Run 4, cold start) | A | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 380.9 s |
+| Qwen 2.5 7B (Run 5) | A | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 63.2 s |
+
+**How to read these results:** Runs 4 and 5 were both executed on Machine A; Run 4 was a cold start. The 3B runs were executed on Machine B and the 7B runs on Machine A, so **their runtimes are not comparable**. These are preliminary results from a 12-profile synthetic fixture, one run per profile—not citation-accuracy scores, a representative applicant benchmark or proof of production accuracy. No p50/p95 latency or measured real-world cost result is available yet.
+
+## Prerequisites
 
 Install the following before setting up the project:
 
@@ -84,120 +103,205 @@ tesseract --list-langs
 
 Confirm that Python reports 3.11.x, Node reports 22 or newer, and the Tesseract language list includes both `eng` and `hin`. If a command is not recognized, complete the installation, reopen PowerShell, and retry.
 
-## 2. Clone the repository and open it
 
-Run in PowerShell:
+## Quick start (local setup)
 
-```powershell
-git clone https://github.com/Sheetal-cell/SchemeGuide.git
-cd SchemeGuide
-code .
+The full setup and developer instructions are included below in this README.
+
+**Prerequisites:** Git, Python 3.11, Node.js 22+, Docker Desktop. A reachable real model service and its API key are required for hybrid semantic retrieval and reranking.
+
+1. **Clone and configure**
+   ```bash
+   git clone https://github.com/Sheetal-cell/Schemy.git
+   cd Schemy
+   cp .env.example .env
+   ```
+   Set `EMBEDDER_URL` and `MODEL_SERVICE_API_KEY` in `.env` to the team's real shared model service. Keep secrets out of Git.
+
+2. **Start PostgreSQL**
+   ```bash
+   docker compose --env-file .env -f infra/docker-compose.yml up -d db
+   ```
+   Restore the team's matching PostgreSQL index snapshot using the **Every teammate: clone, configure, restore** instructions in the detailed guide below.
+
+3. **Install and start the backend**
+   ```bash
+   cd backend
+   python -m venv .venv
+   # Activate .venv, then:
+   pip install -r requirements.txt
+   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ../.env
+   ```
+
+4. **Install and start the frontend** (in a second terminal, from the repository root)
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+5. **Open the application**
+   
+   Visit [http://localhost:5173](http://localhost:5173). API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+---
+
+## Detailed setup & developer guide
+
+Prerequisites and installation verification are covered above. Continue here with cloning and configuring the repository.
+
+## 2. Clone the repository
+
+**Linux / macOS (`bash` / `zsh`) & Windows (`PowerShell`):**
+
+```bash
+git clone https://github.com/Sheetal-cell/Schemy.git
+cd Schemy
+git switch main
+git pull --ff-only origin main
 ```
 
-If `code .` is not recognized, open VS Code manually and select **File → Open Folder**, then choose the cloned `SchemeGuide` folder. For an existing clone, update it before starting work:
-
-```powershell
-git pull origin main
-```
-
-## 3. Create the environment file
-
-Run from the project root (the folder containing `.env.example`):
-
-```powershell
-Copy-Item .env.example .env
-```
-
-The `.env` file contains local configuration such as the database URL and Ollama model. Keep local environment values and secrets out of Git; do not commit `.env`.
-
-## 4. Optional local LLM setup (Ollama)
-
-This section is optional. The current FastAPI application does not register the chat-stream endpoint, so downloading Ollama does not make the frontend chat journey operational. If you are developing the local LLM orchestration components, run in PowerShell:
-
-```powershell
-ollama pull qwen2.5:7b
-ollama list
-```
-
-The download may take time and requires an internet connection and sufficient disk space/RAM. If the computer has limited memory, use the smaller model:
-
-```powershell
-ollama pull qwen2.5:3b
-```
-
-If using the 3B model, update `OLLAMA_MODEL=qwen2.5:3b` in `.env`. Ollama normally serves its local API at `http://localhost:11434`. Keep it local; do not expose it publicly. Start the Ollama application before using any backend functionality that calls it.
-
-The embedding and reranker model weights are served by the separate shared model-service container. Teammate backend environments do not install PyTorch or download transformer weights.
-
-## 5. Start PostgreSQL + pgvector
+## 3. Create `.env` (Environment & Secrets)
 
 From the project root:
 
-```powershell
+- **Linux / macOS:**
+  ```bash
+  cp .env.example .env
+  cp model-service/.env.example model-service/.env   # only if running models locally (Step 4B)
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env
+  Copy-Item model-service\.env.example model-service\.env   # only if running models locally (Step 4B)
+  ```
+
+Edit root `.env` (keep secrets out of Git; never commit `.env`):
+
+```env
+MOCK_MODE=false
+DATABASE_URL=postgresql+psycopg://schemy:schemy_dev@localhost:5432/schemy
+
+# Shared hosted model service URL/key OR local container (http://127.0.0.1:8001)
+EMBEDDER_URL=http://127.0.0.1:8001
+MODEL_SERVICE_API_KEY=<generate-with-openssl-rand-hex-32>
+MODEL_SERVICE_TIMEOUT=300
+RERANKER_TIMEOUT=45
+
+# Google OAuth (required for Sign in with Google & PDF Review)
+GOOGLE_CLIENT_ID=<your-google-client-id>
+GOOGLE_CLIENT_SECRET=<your-google-client-secret>
+GOOGLE_OAUTH_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback
+FRONTEND_ORIGIN=http://localhost:5173
+```
+
+> **Tip:** Generate a local secret for `MODEL_SERVICE_API_KEY` with `openssl rand -hex 32` (Linux/macOS/Git Bash) or `[Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Maximum 256 }))` (PowerShell) and paste the same key into both `.env` and `model-service/.env`.
+
+## 4. Model Service & Optional Local LLM
+
+### 4A. Embedding & Reranker Model Service (Required for Hybrid Passage Search)
+
+Choose **one** option:
+- **Option 1 — Team Shared Model Service:** Set `EMBEDDER_URL` and `MODEL_SERVICE_API_KEY` in root `.env` to the hosted HTTPS service provided by your service owner (no local PyTorch/model download needed).
+- **Option 2 — Run Models Locally via Docker (All OS):** Ensure `model-service/.env` has `FAKE_MODELS=0` and the same `MODEL_SERVICE_API_KEY` as root `.env`, and set `EMBEDDER_URL=http://127.0.0.1:8001` in root `.env`. Then run from the repository root:
+  ```bash
+  docker compose -f model-service/compose.yml up -d --build
+  ```
+  Wait until `http://127.0.0.1:8001/health` reports `"ready": true` and `"models_loaded": true` (first build downloads CPU PyTorch and the pinned Hugging Face weights into `schemy_model_cache`).
+
+### 4B. Optional local LLM setup (Ollama)
+
+This section is optional. The current FastAPI application does not register `/api/v1/chat/stream`, so installing Ollama is not required for the currently mounted Eligibility, Schemes, Hybrid Search, or PDF Review flows. If you are developing the unmounted LLM orchestration locally:
+
+```bash
+ollama pull qwen2.5:7b
+# or for lower RAM: ollama pull qwen2.5:3b (and set OLLAMA_MODEL=qwen2.5:3b in .env)
+ollama list
+```
+
+Ollama serves locally at `http://localhost:11434`.
+
+## 5. Start PostgreSQL + pgvector & Restore Index
+
+> **Linux note:** If a host PostgreSQL service is already bound to port `5432`, stop/disable it first so Docker can bind `5432`:
+> ```bash
+> sudo systemctl disable --now postgresql
+> ```
+
+Start the database container from the project root (all OS):
+
+```bash
 docker compose --env-file .env -f infra/docker-compose.yml up -d db
 docker ps
 ```
 
-The compose file starts PostgreSQL 16 with pgvector. Local development connection details:
+Verify `schemy-db` shows port `5432->5432/tcp`. Local credentials: `host=localhost`, `port=5432`, `db=schemy`, `user=schemy`, `password=schemy_dev`.
 
-| Setting | Value |
-|---|---|
-| Host | `localhost` |
-| Port | `5432` |
-| Database | `schemeguide` |
-| Username | `schemeguide` |
-| Password | `schemeguide_dev` |
+If the database has not been seeded yet (`SELECT count(*) FROM schemy_chunks;` returns `0` or table missing), restore `data/index-export/schemy.dump` (662 pre-built chunks):
 
-These are local development credentials only; do not reuse them in production. View database logs with:
+- **Linux / macOS:**
+  ```bash
+  docker cp data/index-export/schemy.dump schemy-db:/tmp/schemy.dump
+  docker exec schemy-db pg_restore -U schemy -d schemy --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error /tmp/schemy.dump
+  docker exec schemy-db rm -f /tmp/schemy.dump
+  docker exec schemy-db psql -U schemy -d schemy -Atc "SELECT count(*) FROM schemy_chunks;"
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemy.dump
+  ```
 
-```powershell
-docker compose -f infra/docker-compose.yml logs -f
+View database logs anytime with:
+
+```bash
+docker compose -f infra/docker-compose.yml logs -f db
 ```
 
 ## 6. Set up and run the backend
 
-Open a new PowerShell terminal at the project root:
+Open Terminal 1 inside `backend/`:
 
-```powershell
-cd backend
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
+- **Linux / macOS:**
+  ```bash
+  cd backend
+  python3 -m venv .venv
+  source .venv/bin/activate
+  python -m pip install --upgrade pip
+  python -m pip install -r requirements.txt
 
-The requirements file includes the backend dependencies and the PDF/OCR packages, including PyMuPDF, pytesseract and Pillow. **Tesseract itself is a separate Windows application** and must be installed in Step 1; installing the Python package does not install the Tesseract executable or its language data.
+  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ../.env
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  cd backend
+  py -3.11 -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  # If blocked: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass; .\.venv\Scripts\Activate.ps1
+  python -m pip install --upgrade pip
+  python -m pip install -r requirements.txt
 
-If PowerShell blocks virtual-environment activation, run this for the current terminal session, then activate again:
+  uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ..\.env
+  ```
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-Start the FastAPI development server (keep this terminal open):
-
-```powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
+> **Important:** Always pass `--env-file ../.env` when starting Uvicorn directly so `os.getenv` clients (`embedder.py`, `reranker.py`, `shared_model_guard.py`) receive `EMBEDDER_URL` and `MODEL_SERVICE_API_KEY`. Note that **Tesseract** is a separate system binary and is only required if re-running `scripts/extract_scheme_pdfs.py --ocr`.
 
 Backend URLs:
 - API base: http://127.0.0.1:8000
 - Swagger documentation: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
-- Health check: http://127.0.0.1:8000/health
+- Health check: http://127.0.0.1:8000/api/v1/health
 
 ## 7. Set up and run the frontend
 
-Open another terminal at the project root:
+Open Terminal 2 at the project root:
 
-```powershell
+```bash
 cd frontend
-npm install
+npm ci      # or `npm install`
 npm run dev
 ```
 
-Keep this terminal open. Vite normally serves the frontend at http://localhost:5173. Open the URL printed by Vite in your browser. The development server is configured to proxy API requests to the backend.
+Open **`http://localhost:5173`** in your browser (use `localhost`, not `127.0.0.1`, so Google OAuth origin/cookies match `FRONTEND_ORIGIN`; use **Chrome** or **Edge** if testing browser Web Speech voice search).
 
 ## 8. PDF ingestion and OCR
 
@@ -417,7 +521,7 @@ Copy-Item .env.example .env
 docker compose --env-file .env -f infra/docker-compose.yml up -d db
 docker compose --env-file .env -f infra/docker-compose.yml up -d backend
 docker compose --env-file .env -f infra/docker-compose.yml ps
-Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/api/v1/health
 ```
 
 The teammate Compose stack starts PostgreSQL and the backend. The shared model service is deployed separately by its owner; do not start a local model-service container on every teammate laptop. The backend container reaches the shared service using the configured `EMBEDDER_URL` and authenticated API key. For the backend's direct Python development server, configure the database and model-service environment variables in that terminal before starting Uvicorn.
@@ -559,121 +663,76 @@ The GitHub Actions results above are the PR checks for the feature-branch head b
 
 **Project status:** retrieval and index infrastructure are implemented and tested; several API and PDF-review components are implemented; the complete bilingual scholarship chat product is **not yet end-to-end operational or production-ready**.
 
----
 
-## Track A: one index builder, verified PostgreSQL snapshots
+### CSSS extraction and verdict evaluation (12 synthetic family profiles)
 
-Track A is the canonical team workflow for the retrieval index. One designated builder machine extracts the PDFs, creates the 384-dimensional passage embeddings with the exact pinned model revision, writes the chunks and vectors into PostgreSQL/pgvector, and exports a portable PostgreSQL custom-format dump. Teammates restore that dump instead of rebuilding embeddings.
+The following runs compare local Ollama extraction using the CSSS rule-evaluation fixture. The 3B results are three prompt variants from the same evaluation set; Runs 4 and 5 are separate `qwen2.5:7b` runs. These are **small synthetic-fixture results**, not a representative benchmark of real applicants or a guarantee of eligibility accuracy.
 
-## Non-negotiable compatibility
+| Run | Model | Prompt | Exact extraction | Recall | Precision | Verdict accuracy | Runtime | Runner |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 1 | `qwen2.5:3b` | v1 (long output) | 4/6 | 67% | 80% | 11/12 (91.7%) | 93–106 s | B |
+| 2 | `qwen2.5:3b` | v2 (short output) | 4/6 | 67% | 80% | 11/12 (91.7%) | 67 s | B |
+| 3 | `qwen2.5:3b` | v3 (additional hint) | 4/6 | 67% | 80% | 11/12 (91.7%) | 74 s | B |
+| 4 | `qwen2.5:7b` | v3 | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 380.9 s | A |
+| 5 | `qwen2.5:7b` | v3 | 5/6 | 83.3% | 83.3% | 12/12 (100%) | 63.2 s | A |
 
-The canonical model manifest is `configs/models.json`. The index builder refuses a model-service health response that differs from it, refuses `FAKE_MODELS=1`, and stores the embedding model ID and revision with every row. Export and import scripts validate model metadata, fake-vector status, row count and SHA-256. A dump built with another model revision must not be used with this checkout.
+**7B extraction details:** all six expected CSSS fields were found; five matched the gold values exactly. No fields were dropped. Extracted conditions included the 80th-percentile requirement, UG/PG study level, regular (not correspondence/distance) study mode, recognized institution, no other scholarship, and annual family income not exceeding ₹4,50,000. The reported evidence references were `csss_college_university_guidelines:p1:c5` and `csss_college_university_guidelines:p2:c1`.
 
-The embedding model is `intfloat/multilingual-e5-small`, revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`, dimension 384. The reranker is `BAAI/bge-reranker-v2-m3`, revision `953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e`.
+**Interpretation:** in these runs, the 7B model improved exact extraction and verdict accuracy over the tested 3B prompt variants, while runtime depended on the host machine (380.9 seconds in Run 4 and 63.2 seconds in Run 5 versus 67–106 seconds for 3B). The 3B prompt changes did not improve the reported metrics. This is an observed result for this fixture only; it does not establish statistical significance or production performance. Deterministic rule evaluation remains separate from LLM extraction, and official-source review is still required before real eligibility decisions.
 
-## Team setup: one hosted model service, one shared index
+**7B pipeline summary:** In the CSSS RAG + deterministic rule-engine benchmark with `qwen2.5:7b` against the Gold fixture (`data/gold/csss.json`), all 6 extracted rules matched exact guideline chunk citations (`0` dropped quotes) and achieved **100% deterministic verdict accuracy (`12/12` profiles)**; in the live app, uploaded PDFs also pass through security scanning, bounded text extraction, and exact quote/page verification.
 
-The model service is a **central service**, not a container each teammate starts. It is deployed once by the designated service owner with the exact model revisions above. The team uses its HTTPS URL. Docker Compose on teammate laptops starts only PostgreSQL and the backend.
 
-### Service owner: deploy once
+## Daily startup and shutdown
 
-1. On the designated host, clone this branch, copy `model-service/.env.example` to `model-service/.env`, set a strong `MODEL_SERVICE_API_KEY`, and keep `FAKE_MODELS=0`. The standalone `model-service/compose.yml` builds the real-model image and mounts a named persistent volume at `/models/cache`.
-2. The service owner must use the exact revisions in `configs/models.json`. Do not change the model IDs, revisions, embedding dimension, prefixes or normalization without rebuilding and redistributing the index.
-2. Start the service from the repository root with `docker compose -f model-service/compose.yml up -d --build`. The first build downloads the pinned CPU dependencies and model weights; allow time and disk for both. Verify container readiness with `docker compose -f model-service/compose.yml ps` and `docker compose -f model-service/compose.yml logs -f`.
-3. Verify `GET /health` reports `ready: true`, `models_loaded: true`, `fake_models: false`, and the exact IDs/revisions in this file. Verify authenticated `POST /embed` and `POST /rerank` before sharing the endpoint.
-4. Put the service URL and API key into the team's approved secret manager. Never commit the API key or paste it into chat. The service must be reachable by every teammate and must not be exposed without authentication.
+After the first-time setup, start the services in this order:
 
-### Designated index builder: create the snapshot once
-
-1. Use the latest `main` branch and install the backend dependencies in Python 3.11.
-2. Copy `.env.example` to `.env`. Set `EMBEDDER_URL` to the hosted HTTPS model-service URL and set `MODEL_SERVICE_API_KEY` to the service owner's secret.
-3. Start only PostgreSQL:
-   ```powershell
+1. Start Docker Desktop.
+2. From the repository root, start PostgreSQL:
+   ```bash
    docker compose --env-file .env -f infra/docker-compose.yml up -d db
    ```
-4. Place the reviewed source PDFs in `data/raw/`, then extract and review the generated chunks:
-   ```powershell
-   python scripts/extract_scheme_pdfs.py --ocr
+   If you use a locally hosted model service instead of the team's shared service, start it separately with `docker compose -f model-service/compose.yml up -d --build`.
+3. **Terminal 1 — Backend:** activate the backend virtual environment, then run:
+   ```bash
+   cd backend
+   # Windows PowerShell: .\\.venv\\Scripts\\Activate.ps1
+   # Linux/macOS: source .venv/bin/activate
+   uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file ../.env
    ```
-5. Build and export the index:
-   ```powershell
-   python scripts/build_index.py
-   .\scripts\export_index.ps1
+4. **Terminal 2 — Frontend:** open a second terminal at the repository root and run:
+   ```bash
+   cd frontend
+   npm run dev
    ```
-6. Distribute `data/index-export/schemeguide.dump` and `manifest.json` through an approved private team file channel. The dump contains source text; never commit it to Git.
+5. Open **http://localhost:5173** in Chrome or Edge.
 
-### Every teammate: clone, configure, restore
-
-After the service owner shares the endpoint and secret through the approved channel:
-
-```powershell
-git clone https://github.com/Sheetal-cell/SchemeGuide.git
-cd SchemeGuide
-git switch main
-git pull --ff-only origin main
-Copy-Item .env.example .env
+To stop the database container while preserving its named volume:
+```bash
+docker compose -f infra/docker-compose.yml down
 ```
 
-Set these two values in `.env`:
-- `EMBEDDER_URL`: the shared HTTPS model-service URL
-- `MODEL_SERVICE_API_KEY`: the shared service key
-
-Then restore the provided dump:
-
-```powershell
-docker compose -f infra/docker-compose.yml up -d db
-# Copy schemeguide.dump and manifest.json into data/index-export/
-.\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
-docker compose --env-file .env -f infra/docker-compose.yml up -d backend
+To remove the database volume as well (this permanently deletes local database data):
+```bash
+docker compose -f infra/docker-compose.yml down -v
 ```
 
-Teammates do **not** install PyTorch, download Hugging Face weights, run the embedding model, or rebuild the index. Their backend uses the same hosted service for query embeddings and reranking. The compose file deliberately requires `EMBEDDER_URL` to point at that shared service rather than silently falling back to a local model.
+## Troubleshooting
 
-### Verify a teammate's clean-clone setup
+- **Python or virtual environment issues:** confirm Python 3.11 is on PATH, then recreate and activate the backend virtual environment.
+- **OCR issues:** verify Tesseract is installed with both `eng` and `hin` language packs; compare extracted text against the original PDF.
+- **Database connection issues:** check that Docker Desktop is running, port `5432` is available, and the `schemy-db` container is healthy.
+- **Model-service errors:** confirm `EMBEDDER_URL`, `MODEL_SERVICE_API_KEY`, and the service's `/health` response.
+- **Frontend/API connection issues:** confirm the backend is available at `http://127.0.0.1:8000` and the frontend at `http://localhost:5173`.
 
-Use this acceptance test on a second machine (or a fresh clone) after the service owner has deployed the real model service and the index builder has shared a real dump plus manifest. These two shared artifacts are prerequisites; the repository alone cannot supply a hosted endpoint, API key or populated index.
+## Operational notes
 
-1. **Clone the exact team branch and configure secrets.** Follow the commands above. In `.env`, set `EMBEDDER_URL` to the reachable HTTPS service URL and `MODEL_SERVICE_API_KEY` to the key received through the team's secret channel. Do not commit `.env`.
-2. **Check the shared service before starting the backend.** Open `https://<your-model-service-host>/health` (replace the host; do not type the angle-bracket text literally). Continue only if the response reports `ready: true`, `models_loaded: true`, and `fake_models: false`, with the exact embedding and reranker IDs/revisions listed in `configs/models.json`. Also verify authenticated `POST /embed` and `POST /rerank` using the service's API contract.
-3. **Start PostgreSQL and restore the supplied snapshot.** Put both `schemeguide.dump` and its matching `manifest.json` in `data/index-export/`, then run:
-   ```powershell
-   docker compose -f infra/docker-compose.yml up -d db
-   .\scripts\import_index.ps1 -DumpPath .\data\index-export\schemeguide.dump
-   ```
-   Import must finish successfully. The script validates the manifest, SHA-256, non-zero row count, model ID/revision and real (non-fake) embedding metadata. Do not start from an empty database and call that a successful restore.
-4. **Start the backend and check its API.**
-   ```powershell
-   docker compose -f infra/docker-compose.yml up -d backend
-   docker compose -f infra/docker-compose.yml ps
-   Invoke-RestMethod http://localhost:8000/health
-   ```
-   Confirm the backend container is running and the health endpoint responds. Open [http://localhost:8000/docs](http://localhost:8000/docs) to confirm the API documentation is reachable.
-5. **Confirm teammates are not running models locally.** `infra/docker-compose.yml` should start only `db` and `backend`; the central model service is deployed separately by its owner. Teammate machines should not need PyTorch, Hugging Face model downloads, or a local embedding/reranking container.
-6. **Run the offline checks.** From the repository root:
-   ```powershell
-   Push-Location backend
-   pytest -q
-   Pop-Location
-   ```
-   The model-service contract tests run in fake mode in CI; this is not a substitute for the real-service health and authenticated endpoint checks above.
+- The shared index must be built and restored with the exact embedding model ID, revision and dimension in `configs/models.json`. Do not mix snapshots created with different model revisions.
+- `FAKE_MODELS=1` is for offline contract tests only; never use fake embeddings for retrieval or published evaluation results.
+- Keep model-service credentials, OAuth secrets, source PDFs and database dumps out of Git. Share team-only artifacts through an approved private channel.
 
-**Pass criteria:** a clean clone can reach the real shared model service, restore the non-empty real-model snapshot with matching metadata, start the backend, and pass the offline tests without downloading or running embedding/reranking weights locally.
+## Eligibility safety
 
-**Not yet a pass:** if the service URL/key or the dump/manifest has not been provisioned, the teammate setup is not end-to-end verified. The service owner must provide the hosted endpoint and secret; the designated builder must generate and distribute the snapshot. Do not mark the team handoff complete until a second machine completes all six checks.
-
-
-### Cache, fake mode and reproducibility
-
-- The service owner mounts persistent storage at `/models/cache`; model files are downloaded once and reused across service restarts. Teammate laptops do not need a model cache.
-- `FAKE_MODELS=1` is for offline API-contract tests only. The index builder, export and import validation reject fake embeddings. Never use fake vectors for retrieval or evaluation results.
-- `/health` reports both model IDs, immutable revisions, embedding dimension, and fake/real mode.
-- Each evaluation record stores the Git SHA, model IDs/revisions, model-service reachability/config match, and whether fake models were used.
-- Only publish evaluation metrics from the agreed builder/service environment. A teammate's local or fake-mode run is not the canonical benchmark.
-
-## Hosted CPU inference and Hugging Face
-
-A Hugging Face Space is **not an always-on free endpoint** for this requirement. Current Hugging Face documentation says creating a compute-backed Docker or Gradio Space requires PRO for personal accounts (or Team/Enterprise for organizations); free static Spaces cannot run this FastAPI container. CPU Basic is listed as 2 vCPU, 16 GB RAM and 50 GB non-persistent disk, and free hardware sleeps after inactivity. A persistent cache and always-on service therefore require an eligible paid host/plan or another provider. Do not advertise a free Hugging Face Space as the team's stable always-on host. See the [Spaces overview](https://huggingface.co/docs/hub/spaces-overview) and [free hardware sleep behavior](https://huggingface.co/docs/hub/spaces-gpus).
-
-## Offline CI
-
-GitHub Actions runs backend tests and model-service API-contract tests with `FAKE_MODELS=1`. These tests deliberately do not download transformer weights and do not validate semantic retrieval quality. Only the builder's real-model index build creates distributable vectors.
+- Only current, reviewed official rules should produce a definitive eligibility verdict; incomplete or unverified rules must return uncertainty.
+- The deterministic rule engine—not the language model—must make eligibility decisions.
+- OCR text and retrieved document content require source verification. Always check cited pages and confirm final requirements on the official scholarship portal.

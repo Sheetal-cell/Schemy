@@ -23,6 +23,11 @@ export function applyThemeToDom(mode: ThemeMode): ResolvedTheme {
     const root = document.documentElement
     root.dataset.theme = resolved
     root.style.colorScheme = resolved
+
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (favicon) {
+      favicon.href = resolved === 'dark' ? '/schemy_logo_dark.svg' : '/schemy_logo_light.svg'
+    }
   }
   return resolved
 }

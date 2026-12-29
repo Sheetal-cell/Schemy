@@ -1,0 +1,15 @@
+{
+  "scheme_id": "top_class_obc_college_guidelines",
+  "academic_year": "2023-24",
+  "verified": true,
+  "required_documents": ["Affidavit: not the third sibling using this scheme"],
+  "rules": {
+    "logic": "ALL",
+    "items": [
+      {"id": "category_obc_ebc_dnt", "field": "category", "op": "in", "value": ["OBC", "EBC", "DNT"], "source_chunk_id": "top_class_obc_college_guidelines:p1:c4"},
+      {"id": "income_limit", "field": "annual_family_income_inr", "op": "lte", "value": 250000, "source_chunk_id": "top_class_obc_college_guidelines:p1:c4"},
+      {"id": "full_time_course", "field": "study_mode", "op": "eq", "value": "regular", "source_chunk_id": "top_class_obc_college_guidelines:p1:c4"},
+      {"id": "college_level", "field": "class_level", "op": "not_in", "value": ["class_10", "class_12"], "source_chunk_id": "top_class_obc_college_guidelines:p1:c4"}
+    ]
+  }
+}
