@@ -16,6 +16,7 @@ import {
   Select,
   Skeleton,
 } from '@/components/ui'
+import { VoiceInputButton } from '@/components/shared/VoiceInputButton'
 import { SchemeCard, useRetrievalSearch, useSchemesCatalog, useSchemesList } from '@/features/schemes'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useChatStore } from '@/store/chatStore'
@@ -50,6 +51,8 @@ export default function SchemesPage(): React.ReactElement {
   const [searchTerm, setSearchTerm] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string>('')
   const [passageQuery, setPassageQuery] = React.useState('')
+  const [filterVoiceError, setFilterVoiceError] = React.useState<string | null>(null)
+  const [passageVoiceError, setPassageVoiceError] = React.useState<string | null>(null)
   const debouncedSearch = useDebounce(searchTerm, 200)
 
   const filteredSchemes = React.useMemo(() => {
@@ -104,17 +107,24 @@ export default function SchemesPage(): React.ReactElement {
 
       {/* Filters */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border-subtle bg-bg-surface p-4 shadow-xs sm:grid-cols-12">
-        <div className="relative sm:col-span-8">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            aria-hidden="true"
-          />
-          <Input
-            aria-label={t('schemes.searchPlaceholder')}
-            placeholder={t('schemes.searchPlaceholder')}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9"
+        <div className="flex items-center gap-2 sm:col-span-8">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label={t('schemes.searchPlaceholder')}
+              placeholder={t('schemes.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <VoiceInputButton
+            ariaLabel={`${t('voice.start')} — ${t('schemes.title')}`}
+            onTranscript={(spoken) => setSearchTerm(spoken)}
+            onErrorChange={setFilterVoiceError}
           />
         </div>
 
@@ -130,6 +140,11 @@ export default function SchemesPage(): React.ReactElement {
             onChange={(e) => setStatusFilter(e.target.value)}
           />
         </div>
+        {filterVoiceError && (
+          <p role="alert" className="text-xs text-status-ineligible sm:col-span-12">
+            {filterVoiceError}
+          </p>
+        )}
       </div>
 
       {/* Hybrid Document Passage Search (`POST /api/v1/retrieval/search`) */}
@@ -145,12 +160,27 @@ export default function SchemesPage(): React.ReactElement {
         </CardHeader>
         <CardContent className="space-y-3">
           <form onSubmit={handlePassageSearch} className="flex flex-col gap-2.5 sm:flex-row">
-            <div className="flex-1">
-              <Input
-                aria-label={t('schemes.passageSearchPlaceholder')}
-                placeholder={t('schemes.passageSearchPlaceholder')}
-                value={passageQuery}
-                onChange={(e) => setPassageQuery(e.target.value)}
+            <div className="flex flex-1 items-center gap-2">
+              <div className="flex-1">
+                <Input
+                  aria-label={t('schemes.passageSearchPlaceholder')}
+                  placeholder={t('schemes.passageSearchPlaceholder')}
+                  value={passageQuery}
+                  onChange={(e) => setPassageQuery(e.target.value)}
+                />
+              </div>
+              <VoiceInputButton
+                ariaLabel={`${t('voice.start')} — ${t('schemes.passageSearchTitle')}`}
+                disabled={retrievalMutation.isPending}
+                onTranscript={(spoken) => setPassageQuery(spoken)}
+                onErrorChange={setPassageVoiceError}
+                onFinalTranscript={(spoken) => {
+                  const trimmed = spoken.trim()
+                  if (trimmed) {
+                    setPassageQuery(trimmed)
+                    retrievalMutation.mutate({ query: trimmed, top_k: 5, candidate_k: 50 })
+                  }
+                }}
               />
             </div>
             <Button
@@ -163,6 +193,12 @@ export default function SchemesPage(): React.ReactElement {
             </Button>
           </form>
 
+          {passageVoiceError && (
+            <p role="alert" className="text-xs text-status-ineligible">
+              {passageVoiceError}
+            </p>
+          )}
+
           {retrievalError && (
             <div
               role="alert"
@@ -174,7 +210,26 @@ export default function SchemesPage(): React.ReactElement {
           )}
 
           {retrievalMutation.data && (
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                <span>
+                  {t('schemes.passageResultsCount', {
+                    count: retrievalMutation.data.results.length,
+                  })}
+                </span>
+                <Badge
+                  tone={
+                    retrievalMutation.data.retrieval_method === 'bm25+pgvector+rrf+rerank'
+                      ? 'eligible'
+                      : 'needsInfo'
+                  }
+                  title={`retrieval_method: ${retrievalMutation.data.retrieval_method}`}
+                >
+                  {retrievalMutation.data.retrieval_method === 'bm25+pgvector+rrf+rerank'
+                    ? t('schemes.passageMethodReranked')
+                    : t('schemes.passageMethodFallback')}
+                </Badge>
+              </div>
               {retrievalMutation.data.results.length === 0 ? (
                 <p className="text-xs text-ink-muted">{t('schemes.passageNoResults')}</p>
               ) : (
@@ -201,9 +256,16 @@ export default function SchemesPage(): React.ReactElement {
                     className="w-full rounded-xl border border-border-subtle bg-bg-canvas p-3 text-left transition-colors hover:border-accent-primary/40 hover:bg-bg-subtle/60"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-ink-primary">
-                        {hit.scheme_name}
-                      </span>
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold text-ink-primary">
+                          {hit.scheme_name}
+                        </span>
+                        {hit.section_title && (
+                          <span className="truncate text-[11px] text-ink-muted">
+                            · {hit.section_title}
+                          </span>
+                        )}
+                      </div>
                       <Badge tone="blue">Page {hit.page_number}</Badge>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-ink-secondary">{hit.text}</p>

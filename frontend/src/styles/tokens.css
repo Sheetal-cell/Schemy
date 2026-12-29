@@ -66,40 +66,40 @@
 }
 
 :root[data-theme='dark'] {
-  /* Backgrounds — Option 4: Matte Night & Charcoal Slate-Plum (zero neon) */
-  --sg-bg-canvas: #0d0d12;
-  --sg-bg-surface: #161620;
-  --sg-bg-subtle: #1e1e2b;
-  --sg-bg-muted: #282838;
+  /* Backgrounds — Option 3: Pure Carbon & Matte Graphite */
+  --sg-bg-canvas: #0c0c0e;
+  --sg-bg-surface: #16161a;
+  --sg-bg-subtle: #1e1e24;
+  --sg-bg-muted: #27272f;
 
   /* Ink */
-  --sg-text-primary: #f1f2f9;
-  --sg-text-secondary: #c5c8dc;
-  --sg-text-muted: #8b90ad;
+  --sg-text-primary: #f5f3ef;
+  --sg-text-secondary: #d1d5db;
+  --sg-text-muted: #9ca3af;
 
   /* Borders */
-  --sg-border-subtle: rgba(165, 180, 252, 0.14);
-  --sg-border-strong: rgba(165, 180, 252, 0.28);
+  --sg-border-subtle: rgba(224, 169, 109, 0.14);
+  --sg-border-strong: rgba(224, 169, 109, 0.3);
 
-  /* Calm Matte Indigo & Dusty Periwinkle accents */
-  --sg-accent-primary: #818cf8;
-  --sg-accent-primary-hover: #6366f1;
-  --sg-accent-soft: rgba(129, 140, 248, 0.14);
-  --sg-accent-pink: #a5b4fc;
-  --sg-accent-pink-soft: rgba(165, 180, 252, 0.13);
-  --sg-accent-blue: #60a5fa;
-  --sg-accent-blue-soft: rgba(96, 165, 250, 0.14);
-  --sg-gradient-brand: linear-gradient(135deg, #3730a3 0%, #6366f1 55%, #60a5fa 100%);
-  --sg-cta-gradient: linear-gradient(135deg, #3730a3 0%, #4f46e5 55%, #6366f1 100%);
-  --sg-text-gradient: linear-gradient(120deg, #a5b4fc 0%, #818cf8 55%, #93c5fd 100%);
+  /* Warm Bronze -> Champagne Gold + Warm Saffron + Cool Mist */
+  --sg-accent-primary: #e0a96d;
+  --sg-accent-primary-hover: #d97706;
+  --sg-accent-soft: rgba(224, 169, 109, 0.14);
+  --sg-accent-pink: #f59e0b;
+  --sg-accent-pink-soft: rgba(245, 158, 11, 0.14);
+  --sg-accent-blue: #fb923c;
+  --sg-accent-blue-soft: rgba(249, 115, 22, 0.14);
+  --sg-gradient-brand: linear-gradient(135deg, #b45309 0%, #d97706 48%, #f97316 100%);
+  --sg-cta-gradient: linear-gradient(135deg, #9a4508 0%, #b45309 48%, #d97706 100%);
+  --sg-text-gradient: linear-gradient(120deg, #e0a96d 0%, #f59e0b 52%, #fb923c 100%);
 
   /* Dark glass & atmospheric effect tokens */
-  --sg-glass-bg: rgba(22, 22, 32, 0.84);
-  --sg-glass-highlight: rgba(165, 180, 252, 0.11);
-  --sg-spotlight-color: rgba(129, 140, 248, 0.14);
-  --sg-spotlight-pink: rgba(96, 165, 250, 0.09);
-  --sg-grid-dot: rgba(165, 180, 252, 0.14);
-  --sg-hero-base: linear-gradient(180deg, rgba(13, 13, 18, 0.7) 0%, rgba(13, 13, 18, 0.62) 100%);
+  --sg-glass-bg: rgba(22, 22, 26, 0.86);
+  --sg-glass-highlight: rgba(224, 169, 109, 0.1);
+  --sg-spotlight-color: rgba(224, 169, 109, 0.15);
+  --sg-spotlight-pink: rgba(249, 115, 22, 0.1);
+  --sg-grid-dot: rgba(224, 169, 109, 0.12);
+  --sg-hero-base: linear-gradient(180deg, rgba(12, 12, 14, 0.72) 0%, rgba(12, 12, 14, 0.64) 100%);
 
   /* High-contrast semantic status tokens */
   --sg-status-eligible: #4ade80;
@@ -114,14 +114,14 @@
   --sg-status-needs-info-bg: rgba(180, 83, 9, 0.18);
   --sg-status-needs-info-border: rgba(251, 191, 36, 0.3);
 
-  --sg-status-uncertain: #94a3b8;
-  --sg-status-uncertain-bg: rgba(100, 116, 139, 0.18);
-  --sg-status-uncertain-border: rgba(148, 163, 184, 0.28);
+  --sg-status-uncertain: #9ca3af;
+  --sg-status-uncertain-bg: rgba(156, 163, 175, 0.16);
+  --sg-status-uncertain-border: rgba(156, 163, 175, 0.28);
 
-  /* Refined dark shadows (indigo/charcoal, no neon) */
-  --sg-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --sg-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(165, 180, 252, 0.07);
-  --sg-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.52), 0 2px 10px rgba(99, 102, 241, 0.09);
-  --sg-shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.65), 0 6px 20px rgba(99, 102, 241, 0.11);
-  --sg-shadow-glow: 0 0 0 3px rgba(129, 140, 248, 0.24);
+  /* Editorial carbon shadows with subtle warm gold hairline */
+  --sg-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.48);
+  --sg-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(224, 169, 109, 0.07);
+  --sg-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.56), 0 2px 10px rgba(217, 119, 6, 0.08);
+  --sg-shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.68), 0 6px 20px rgba(217, 119, 6, 0.1);
+  --sg-shadow-glow: 0 0 0 3px rgba(224, 169, 109, 0.24);
 }

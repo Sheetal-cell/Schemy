@@ -6,7 +6,7 @@ export const API_BASE_URL: string =
 export const IS_MOCK_MODE: boolean =
   import.meta.env.VITE_MOCK_MODE === 'true' || import.meta.env.VITE_MOCK_MODE === '1'
 
-export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
+export const DEFAULT_REQUEST_TIMEOUT_MS = 180_000
 export const PDF_MAX_FILE_SIZE_BYTES_DEFAULT = 15 * 1024 * 1024
 export const PDF_MAX_PAGES_DEFAULT = 100
 

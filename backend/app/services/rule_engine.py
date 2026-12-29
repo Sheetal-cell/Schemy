@@ -108,7 +108,6 @@ def _pretty(value: Any) -> Any:
         return int(value)
     return value
 
-
 def _flatten(group: RuleGroup) -> list[Condition]:
     conditions: list[Condition] = []
     for item in group.items:
@@ -117,6 +116,28 @@ def _flatten(group: RuleGroup) -> list[Condition]:
         else:
             conditions.append(item)
     return conditions
+
+
+def _as_list(item: Condition | RuleGroup, profile: dict[str, Any]) -> list[Condition]:
+    return _relevant(item, profile) if isinstance(item, RuleGroup) else [item]
+
+
+def _distance(item: Condition | RuleGroup, profile: dict[str, Any]) -> tuple[int, int]:
+    failed = [c for c in _as_list(item, profile) if _condition_result(c, profile) is False]
+    return (sum(_margin(c, profile.get(c.field)) is None for c in failed), len(failed))
+
+
+def _relevant(group: RuleGroup, profile: dict[str, Any]) -> list[Condition]:
+    items = group.items
+    if group.logic == "ANY" and items:
+        results = [
+            evaluate_group(RuleGroup(logic="ALL", items=[item]), profile) for item in items
+        ]
+        wanted = True if True in results else (None if None in results else False)
+        items = [item for item, result in zip(items, results) if result is wanted]
+        if wanted is False:
+            items = [min(items, key=lambda item: _distance(item, profile))]
+    return [c for item in items for c in _as_list(item, profile)]
 
 
 def _margin(condition: Condition, actual: Any) -> float | None:
@@ -131,7 +152,7 @@ def _margin(condition: Condition, actual: Any) -> float | None:
 
 def check_conditions(rules: SchemeRules, profile: dict[str, Any]) -> list[ConditionResult]:
     results: list[ConditionResult] = []
-    for condition in _flatten(rules.rules):
+    for condition in _relevant(rules.rules, profile):
         actual = profile.get(condition.field)
         outcome = _condition_result(condition, profile)
         status = "UNKNOWN" if outcome is None else ("PASS" if outcome else "FAIL")
@@ -171,7 +192,7 @@ def build_verdict(
     conditions = check_conditions(working, profile)
     missing: list[str] = []
     if verdict == "NEEDS_INFO":
-        missing = sorted({c.field for c in _flatten(working.rules) if profile.get(c.field) is None})
+        missing = sorted({c.field for c in _relevant(working.rules,profile) if profile.get(c.field) is None})
     near_miss = _near_miss_text(conditions) if verdict == "NOT_ELIGIBLE" else None
     return SchemeVerdict(
         scheme_id=rules.scheme_id,

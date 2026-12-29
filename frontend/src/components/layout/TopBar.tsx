@@ -1,7 +1,8 @@
 import * as React from 'react'
-import { FileCheck2, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { BrandLogo } from '@/components/shared/BrandLogo'
 import { Button } from '@/components/ui'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useUiStore } from '@/store/uiStore'
@@ -17,7 +18,7 @@ export function TopBar(): React.ReactElement {
   const showBrandInTopBar = !isDesktop || sidebarCollapsed
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-border-subtle sg-glass-surface px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-[72px] shrink-0 items-center border-b border-border-subtle sg-glass-surface px-4 sm:px-6">
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"
@@ -34,24 +35,21 @@ export function TopBar(): React.ReactElement {
           aria-hidden={!showBrandInTopBar}
           tabIndex={showBrandInTopBar ? undefined : -1}
           className={cn(
-            'flex items-center gap-2.5 focus-visible:outline-none',
+            'flex items-center gap-3 focus-visible:outline-none',
             'transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
             showBrandInTopBar
               ? 'translate-x-0 scale-100 opacity-100'
               : 'pointer-events-none -translate-x-3 scale-95 select-none opacity-0',
           )}
         >
-          <span
-            className={cn(
-              'flex h-9 w-9 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-xs transition-transform duration-300',
+          <BrandLogo
+            size="md"
+            iconWrapClassName={cn(
+              'transition-transform duration-300',
               showBrandInTopBar ? 'rotate-0 scale-100' : '-rotate-6 scale-90',
             )}
-          >
-            <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="text-lg font-semibold tracking-tight text-ink-primary">
-            {t('app.name')}
-          </span>
+            wordmarkClassName="sm:text-2xl"
+          />
         </Link>
       </div>
     </header>

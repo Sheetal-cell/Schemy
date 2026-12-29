@@ -1,7 +1,8 @@
 import * as React from 'react'
-import { ExternalLink, FileCheck2, ShieldCheck } from 'lucide-react'
+import { ExternalLink, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { BrandLogo } from '@/components/shared/BrandLogo'
 import { OFFICIAL_PORTAL_URL, REPOSITORY_URL } from '@/utils/constants'
 
 interface DeveloperProfile {
@@ -104,13 +105,8 @@ export function Footer(): React.ReactElement {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
           {/* Identity & Disclaimer */}
           <div className="space-y-4 lg:col-span-5">
-            <Link to="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-xs">
-                <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="text-base font-semibold tracking-tight text-ink-primary">
-                {t('app.name')}
-              </span>
+            <Link to="/" className="inline-flex">
+              <BrandLogo size="lg" />
             </Link>
             <p className="max-w-md text-sm leading-relaxed text-ink-secondary">
               {t('footer.description')}

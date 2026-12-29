@@ -265,7 +265,7 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
 
     const expandBtn = screen.getByRole('button', { name: /Expand sidebar/i })
     expect(expandBtn).toBeInTheDocument()
-    expect(screen.getByRole('banner')).toHaveTextContent('SchemeGuide')
+    expect(screen.getByRole('banner')).toHaveTextContent('Schemy')
 
     fireEvent.click(expandBtn)
     expect(screen.getByRole('button', { name: /Collapse sidebar/i })).toBeInTheDocument()
@@ -284,15 +284,15 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
           JSON.stringify(
             authed
               ? {
-                  authenticated: true,
-                  login_available: true,
-                  user: {
-                    sub: 'user-1',
-                    email: 'student@example.com',
-                    name: 'Test Student',
-                    picture: null,
-                  },
-                }
+                authenticated: true,
+                login_available: true,
+                user: {
+                  sub: 'user-1',
+                  email: 'student@example.com',
+                  name: 'Test Student',
+                  picture: null,
+                },
+              }
               : { authenticated: false, login_available: false, user: null },
           ),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -414,7 +414,7 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
       </AppProviders>,
     )
 
-    expect(await screen.findByText(/Welcome to SchemeGuide/i, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(await screen.findByText(/Welcome to Schemy/i, {}, { timeout: 4000 })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }))
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -502,9 +502,9 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     )
 
     expect(
-      await screen.findByText(/Trace report unavailable/i, {}, { timeout: 4000 }),
+      await screen.findByText(/Scheduled for Future Upgrade/i, {}, { timeout: 4000 }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/not yet mounted in backend\/app\/main\.py/i)).toBeInTheDocument()
+    expect(screen.getByText(/planned for a future update/i)).toBeInTheDocument()
   })
 
   it('renders single missing-info slot_request prompt in chat and submits answer for recheck', async () => {
@@ -768,5 +768,184 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     expect(screen.getByText(/1 deterministic rule conditions/i)).toBeInTheDocument()
     expect(screen.getByText(/Income certificate \(fresh applicants only\)/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Open citation 1/i })).toBeInTheDocument()
+  })
+
+  it('calls POST /api/v1/retrieval/search on /schemes and shows rerank vs RRF fallback status', async () => {
+    window.history.pushState({}, '', '/schemes')
+
+    let callCount = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url.endsWith('/documents')) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url.includes('/schemes')) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url.endsWith('/retrieval/search')) {
+        callCount += 1
+        const isFallback = callCount > 1
+        return new Response(
+          JSON.stringify({
+            query: 'CSSS income limit',
+            retrieval_method: isFallback ? 'bm25+pgvector+rrf' : 'bm25+pgvector+rrf+rerank',
+            results: [
+              {
+                chunk_id: 'csss:p2:c1',
+                source_id: 'csss_college_university_guidelines',
+                scheme_name: 'PM-USP CSSS',
+                authority: 'Ministry of Education',
+                source_url: 'https://scholarships.gov.in/csss.pdf',
+                source_page_url: 'https://scholarships.gov.in/',
+                document_year_or_period: '2022-23 onwards',
+                review_status: 'review_required',
+                filename: 'csss.pdf',
+                page_number: 2,
+                chunk_index: 1,
+                section_index: 1,
+                section_title: 'Income Ceiling',
+                section_path: ['Eligibility', 'Income Ceiling'],
+                extraction_method: 'text',
+                text: 'Parental/family income from all sources should not exceed Rs. 4.5 lakh per annum.',
+                lexical_rank: 1,
+                lexical_score: 2.3,
+                semantic_rank: 1,
+                semantic_score: 0.89,
+                rrf_score: 0.033,
+                rerank_rank: isFallback ? null : 1,
+                rerank_score: isFallback ? null : 0.91,
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(JSON.stringify({ authenticated: false, login_available: false, user: null }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+
+    render(
+      <AppProviders>
+        <App />
+      </AppProviders>,
+    )
+
+    const searchInput = await screen.findByPlaceholderText(/Search in English or Hindi/i)
+    fireEvent.change(searchInput, { target: { value: 'CSSS income limit' } })
+    fireEvent.click(screen.getByRole('button', { name: /Search Passages/i }))
+
+    expect(await screen.findByText(/Reranked · BGE Cross-Encoder/i)).toBeInTheDocument()
+    expect(screen.getByText(/· Income Ceiling/i)).toBeInTheDocument()
+    expect(screen.getByText(/Page 2/i)).toBeInTheDocument()
+
+    // Second query exercises backend RRF-only CPU fallback (`bm25+pgvector+rrf`)
+    fireEvent.click(screen.getByRole('button', { name: /Search Passages/i }))
+    expect(await screen.findByText(/RRF Fallback · Reranker Skipped/i)).toBeInTheDocument()
+  })
+
+  it('converts speech to text via voice search button and submits passage retrieval on /schemes', async () => {
+    window.history.pushState({}, '', '/schemes')
+
+    const instances: Array<{
+      lang: string
+      onstart: (() => void) | null
+      onresult: ((ev: unknown) => void) | null
+      onend: (() => void) | null
+      start: () => void
+      stop: () => void
+      abort: () => void
+    }> = []
+
+    class MockSpeechRecognition {
+      lang = ''
+      continuous = false
+      interimResults = false
+      onstart: (() => void) | null = null
+      onend: (() => void) | null = null
+      onerror: ((ev: unknown) => void) | null = null
+      onresult: ((ev: unknown) => void) | null = null
+      start = () => {
+        this.onstart?.()
+      }
+      stop = () => {
+        this.onend?.()
+      }
+      abort = () => {
+        this.onend?.()
+      }
+      constructor() {
+        instances.push(this)
+      }
+    }
+
+    ;(window as unknown as { SpeechRecognition?: typeof MockSpeechRecognition }).SpeechRecognition =
+      MockSpeechRecognition
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url.endsWith('/documents') || url.includes('/schemes')) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      if (url.endsWith('/retrieval/search')) {
+        return new Response(
+          JSON.stringify({
+            query: 'CSSS family income ceiling',
+            retrieval_method: 'bm25+pgvector+rrf+rerank',
+            results: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(JSON.stringify({ authenticated: false, login_available: false, user: null }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
+
+    try {
+      render(
+        <AppProviders>
+          <App />
+        </AppProviders>,
+      )
+
+      const voiceBtn = await screen.findByRole('button', {
+        name: /Search Official Guidelines/i,
+      })
+      fireEvent.click(voiceBtn)
+
+      expect(instances).toHaveLength(1)
+      expect(instances[0].lang).toBe('en-IN')
+
+      instances[0].onresult?.({
+        results: [
+          Object.assign([{ transcript: 'CSSS family income ceiling' }], { isFinal: true }),
+        ],
+      })
+      instances[0].onend?.()
+
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText(/Search in English or Hindi/i)).toHaveValue(
+          'CSSS family income ceiling',
+        )
+        expect(fetchMock).toHaveBeenCalledWith(
+          expect.stringContaining('/retrieval/search'),
+          expect.objectContaining({ method: 'POST' }),
+        )
+      })
+    } finally {
+      delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition
+    }
   })
 })

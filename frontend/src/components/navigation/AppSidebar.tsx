@@ -4,7 +4,6 @@ import {
   BarChart3,
   BookOpen,
   Compass,
-  FileCheck2,
   FileSearch,
   FileUp,
   MessageSquareText,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { BrandLogo } from '@/components/shared/BrandLogo'
 import { LanguageSelector } from '@/components/shared/LanguageSelector'
 import { SoundToggle } from '@/components/shared/SoundToggle'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
@@ -66,7 +66,7 @@ export function AppSidebar({
       {/* Sidebar header: Logo + close button when open; only reopen button when collapsed */}
       <div
         className={cn(
-          'flex h-16 shrink-0 items-center border-b border-border-subtle px-3.5',
+          'flex h-[72px] shrink-0 items-center border-b border-border-subtle px-3.5',
           collapsed ? 'justify-center' : 'justify-between',
         )}
       >
@@ -86,14 +86,9 @@ export function AppSidebar({
             <NavLink
               to="/"
               onClick={onNavigate}
-              className="flex items-center gap-2.5 overflow-hidden rounded-md py-1 focus-visible:outline-none"
+              className="flex items-center overflow-hidden rounded-md py-1 focus-visible:outline-none"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sg-pinky-purple text-white shadow-xs">
-                <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="truncate text-base font-semibold tracking-tight text-ink-primary">
-                {t('app.name')}
-              </span>
+              <BrandLogo size="md" wordmarkClassName="truncate" />
             </NavLink>
 
             {!isMobileDrawer && (
