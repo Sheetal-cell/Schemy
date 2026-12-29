@@ -19,7 +19,7 @@ from app.services.confidence_gate import ConfidenceGate
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
-from app.services.rule_engine import RuleEngine, SchemeRules, _flatten
+from app.services.rule_engine import RuleEngine, SchemeRules, _flatten, evaluate_scheme
 from app.services.rule_loader import load_schemes
 from app.services.slot_questions import QUESTIONS, next_question
 from app.services.trace_service import TraceService
@@ -105,6 +105,12 @@ class RealSlotAgent:
         history: list[dict[str, str]],
         lang: Language,
     ) -> dict[str, object] | None:
+        if any(
+            scheme.verified
+            and evaluate_scheme(scheme, profile) in {"ELIGIBLE", "NOT_ELIGIBLE"}
+            for scheme in self.schemes
+        ):
+            return None
         missing_slots = _missing_slots(profile, self.schemes)
         question = next_question(missing_slots, lang)
         if question is None:
