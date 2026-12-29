@@ -10,6 +10,7 @@ class TraceRepository(Protocol):
     def add(self, record: TraceRecord) -> None: ...
 
     def list(self) -> list[TraceRecord]: ...
+    def get(self, trace_id: str) -> TraceRecord | None: ...
 
 
 class InMemoryTraceRepository:
@@ -21,6 +22,9 @@ class InMemoryTraceRepository:
 
     def list(self) -> list[TraceRecord]:
         return list(self.records.values())
+
+    def get(self, trace_id: str) -> TraceRecord | None:
+        return self.records.get(trace_id)
 
 
 class SQLTraceRepository:
@@ -62,6 +66,13 @@ class SQLTraceRepository:
         with self.engine.connect() as connection:
             rows = connection.execute(self.table.select()).mappings().all()
         return [self._row_to_record(row) for row in rows]
+
+    def get(self, trace_id: str) -> TraceRecord | None:
+        with self.engine.connect() as connection:
+            row = connection.execute(
+                self.table.select().where(self.table.c.trace_id == trace_id)
+            ).mappings().first()
+        return self._row_to_record(row) if row is not None else None
 
     def _row_to_record(self, row) -> TraceRecord:
         return TraceRecord.model_validate(

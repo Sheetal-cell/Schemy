@@ -1,6 +1,8 @@
 import uuid
 from collections.abc import Generator, Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from app.clients.llm import LLMClient, get_llm_client
 from app.core.caps import (
@@ -12,10 +14,14 @@ from app.core.caps import (
 )
 from app.core.config import settings
 from app.schemas.chat import ChatFinal, ChatMode, ChatRequest, Language, UsageStats
+from app.services.answer_parser import parse_answer
 from app.services.confidence_gate import ConfidenceGate
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
+from app.services.rule_engine import RuleEngine, SchemeRules, _flatten, evaluate_scheme
+from app.services.rule_loader import load_schemes
+from app.services.slot_questions import QUESTIONS, next_question
 from app.services.trace_service import TraceService
 from app.services.verifier_service import VerifierService
 
@@ -40,6 +46,13 @@ class FakeRetrievalService:
                 "rerank_score": 0.82,
             }
         ][:k]
+
+
+class RealRetrievalService:
+    def search(self, query: str, mode: ChatMode, k: int) -> list[dict[str, object]]:
+        from app.api.routers.retrieval import get_retriever
+
+        return get_retriever().search(query, top_k=k)
 
 
 class FakeConfidenceGate:
@@ -81,6 +94,30 @@ class FakeRuleEngine:
         ]
 
 
+class RealSlotAgent:
+    def __init__(self, schemes: Sequence[SchemeRules]) -> None:
+        self.schemes = list(schemes)
+
+    def run(
+        self,
+        profile: dict[str, object],
+        message: str,
+        history: list[dict[str, str]],
+        lang: Language,
+    ) -> dict[str, object] | None:
+        if any(
+            scheme.verified
+            and evaluate_scheme(scheme, profile) in {"ELIGIBLE", "NOT_ELIGIBLE"}
+            for scheme in self.schemes
+        ):
+            return None
+        missing_slots = _missing_slots(profile, self.schemes)
+        question = next_question(missing_slots, lang)
+        if question is None:
+            return None
+        return question.model_dump(mode="json")
+
+
 class FakeCitationService:
     def build(self, chunk_ids: Sequence[str]) -> list[dict[str, object]]:
         return [
@@ -113,7 +150,7 @@ class ChatOrchestrator:
         retrieval: FakeRetrievalService | None = None,
         confidence_gate: ConfidenceGate | FakeConfidenceGate | None = None,
         slot_agent: FakeSlotAgent | None = None,
-        rule_engine: FakeRuleEngine | None = None,
+        rule_engine: RuleEngine | FakeRuleEngine | None = None,
         citation_service: FakeCitationService | None = None,
         explainer: ExplainerService | None = None,
         router_llm_client: LLMClient | None = None,
@@ -121,6 +158,7 @@ class ChatOrchestrator:
         verifier: VerifierService | None = None,
         llm_call_client: CappedLLMClient | None = None,
         trace_service: TraceService | None = None,
+        schemes: Sequence[SchemeRules] | None = None,
     ) -> None:
         self.guard = guard or GuardService()
         self.trace = trace_service or TraceService()
@@ -140,10 +178,13 @@ class ChatOrchestrator:
             daily_budget=DailyTokenBudget(settings.daily_token_budget),
         )
         self.router = router or RouterService(self.capped_llm)
-        self.retrieval = retrieval or FakeRetrievalService()
+        self.retrieval = retrieval or (
+            FakeRetrievalService() if settings.mock_mode else RealRetrievalService()
+        )
         self.confidence_gate = confidence_gate or ConfidenceGate()
-        self.slot_agent = slot_agent or FakeSlotAgent()
-        self.rule_engine = rule_engine or FakeRuleEngine()
+        self.schemes = list(schemes or _load_schemes())
+        self.slot_agent = slot_agent or RealSlotAgent(self.schemes)
+        self.rule_engine = rule_engine or RuleEngine()
         self.citation_service = citation_service or FakeCitationService()
         self.explainer = explainer or ExplainerService(self.capped_llm)
         self.verifier = verifier or VerifierService()
@@ -213,8 +254,58 @@ class ChatOrchestrator:
             yield ChatEvent("final", final.model_dump(mode="json"))
             return
 
-        with self.trace.span("retrieve", trace_id=trace_id, metadata={"k": 5}):
-            hits = self.retrieval.search(req.message, decision.mode, 5)
+        history = [turn.model_dump() for turn in req.history]
+        pending_slot = _pending_slot(history, decision.lang)
+        if pending_slot is not None:
+            if pending_slot in {"annual_family_income_inr", "marks_percent", "age"}:
+                stripped_message = req.message.strip()
+                if stripped_message.startswith("-") or stripped_message.startswith("−"):
+                    yield ChatEvent(
+                        "error",
+                        {
+                            "code": "VALIDATION_ERROR",
+                            "message": "Numeric slot answers cannot be negative.",
+                        },
+                    )
+                    return
+            parsed = parse_answer(pending_slot, req.message)
+            if parsed is None:
+                yield ChatEvent(
+                    "error",
+                    {
+                        "code": "VALIDATION_ERROR",
+                        "message": (
+                            "The answer did not provide a valid value "
+                            "for the requested slot."
+                        ),
+                    },
+                )
+                return
+            validation_error = _validate_slot_value(pending_slot, parsed)
+            if validation_error is not None:
+                yield ChatEvent(
+                    "error",
+                    {
+                        "code": "VALIDATION_ERROR",
+                        "message": validation_error,
+                    },
+                )
+                return
+            profile[pending_slot] = parsed
+            slots_filled = list(profile.keys())
+
+        try:
+            with self.trace.span("retrieve", trace_id=trace_id, metadata={"k": 5}):
+                hits = self.retrieval.search(req.message, decision.mode, 5)
+        except Exception:
+            yield ChatEvent(
+                "error",
+                {
+                    "code": "RETRIEVAL_UNAVAILABLE",
+                    "message": "Retrieval is unavailable.",
+                },
+            )
+            return
         with self.trace.span("rerank", trace_id=trace_id, metadata={"hit_count": len(hits)}):
             confidence_passed = self.confidence_gate.check(hits, decision.lang)
         if not confidence_passed:
@@ -229,36 +320,49 @@ class ChatOrchestrator:
             yield ChatEvent("final", final.model_dump(mode="json"))
             return
 
-        history = [turn.model_dump() for turn in req.history]
         slot_question = self.slot_agent.run(profile, req.message, history, decision.lang)
         if slot_question is not None:
-            if len(history) >= settings.slot_turn_limit:
+            if _slot_turn_count(history) < settings.slot_turn_limit:
+                question = str(slot_question["question"])
                 final = ChatFinal(
                     trace_id=trace_id,
-                    mode="REFUSAL",
+                    mode=decision.mode,
                     lang=decision.lang,
-                    answer_text="The slot information request limit was reached.",
-                    refusal_reason="LOW_CONFIDENCE",
+                    answer_text=question,
+                    slot_question=slot_question,
                     disclaimer=DISCLAIMER[decision.lang],
                 )
+                yield ChatEvent("slot_request", slot_question)
                 yield ChatEvent("final", final.model_dump(mode="json"))
                 return
-            question = str(slot_question["question"])
-            final = ChatFinal(
-                trace_id=trace_id,
-                mode=decision.mode,
-                lang=decision.lang,
-                answer_text=question,
-                slot_question=slot_question,
-                disclaimer=DISCLAIMER[decision.lang],
-            )
-            yield ChatEvent("slot_request", slot_question)
-            yield ChatEvent("final", final.model_dump(mode="json"))
-            return
 
         with self.trace.span("engine", trace_id=trace_id, metadata={"mode": decision.mode}):
-            verdicts = self.rule_engine.evaluate(profile, hits, decision.lang)
-        citations = self.citation_service.build([str(hit["chunk_id"]) for hit in hits])
+            verdicts = (
+                self.rule_engine.evaluate(profile, self.schemes, decision.lang)
+                if isinstance(self.rule_engine, RuleEngine)
+                else self.rule_engine.evaluate(profile, hits, decision.lang)
+            )
+            verdicts = [
+                verdict.model_dump(mode="json") if hasattr(verdict, "model_dump") else dict(verdict)
+                for verdict in verdicts
+            ]
+        source_chunk_ids = []
+        for verdict in verdicts:
+            conditions = verdict.get("conditions")
+            if not isinstance(conditions, list):
+                continue
+            for condition in conditions:
+                if not isinstance(condition, dict):
+                    continue
+                source_chunk_id = condition.get("source_chunk_id")
+                if source_chunk_id is not None:
+                    source_chunk_ids.append(str(source_chunk_id))
+        source_chunk_ids.extend(
+            str(hit["chunk_id"])
+            for hit in hits
+            if hit.get("chunk_id") is not None
+        )
+        citations = self.citation_service.build(list(dict.fromkeys(source_chunk_ids)))
         verdicts = _map_verdict_citations(verdicts, citations)
         yield ChatEvent("verdicts", {"verdicts": verdicts})
 
@@ -361,3 +465,70 @@ def _token_deltas(answer_text: str) -> list[str]:
     if not words:
         return []
     return [f"{word} " for word in words[:-1]] + [words[-1]]
+
+
+def _load_schemes() -> list[SchemeRules]:
+    root = Path(__file__).resolve().parents[3]
+    return load_schemes(root / "data" / "gold")
+
+
+def _missing_slots(profile: dict[str, object], schemes: Sequence[SchemeRules]) -> list[str]:
+    missing: set[str] = set()
+    for scheme in schemes:
+        for condition in _flatten(scheme.rules):
+            if profile.get(condition.field) is None:
+                missing.add(condition.field)
+    return list(missing)
+
+
+def _pending_slot(history: list[dict[str, str]], lang: Language) -> str | None:
+    for turn in reversed(history):
+        if turn.get("role") != "assistant":
+            continue
+        content = str(turn.get("content", "")).strip()
+        for slot, entry in QUESTIONS.items():
+            question = entry["hi" if lang == "hi" else "en"]
+            if content == question:
+                return slot
+            normalized_content = "".join(
+                character.lower()
+                for character in content
+                if character.isalnum()
+            )
+            normalized_question = "".join(
+                character.lower() for character in question if character.isalnum()
+            )
+            if normalized_content == normalized_question:
+                return slot
+        return None
+    return None
+
+
+def _slot_turn_count(history: list[dict[str, str]]) -> int:
+    count = 0
+    for turn in history:
+        if turn.get("role") != "assistant":
+            continue
+        content = str(turn.get("content", "")).strip()
+        if any(
+            content == entry["en"] or content == entry["hi"]
+            for entry in QUESTIONS.values()
+        ):
+            count += 1
+    return count
+
+
+def _validate_slot_value(slot: str, value: Any) -> str | None:
+    ranges = {
+        "annual_family_income_inr": (0, 100_000_000),
+        "marks_percent": (0, 100),
+        "age": (0, 120),
+    }
+    if slot not in ranges:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return f"The value for {slot} must be numeric."
+    minimum, maximum = ranges[slot]
+    if value < minimum or value > maximum:
+        return f"The value for {slot} must be between {minimum} and {maximum}."
+    return None

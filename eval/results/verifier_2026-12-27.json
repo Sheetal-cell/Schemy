@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-27",
+  "negative_cases": 10,
+  "answerable_cases": 10,
+  "false_pass": 0,
+  "false_pass_rate": 0.0,
+  "unanswerable_refused": 10,
+  "unanswerable_refused_rate": 1.0,
+  "false_refusal": 0,
+  "false_refusal_rate": 0.0
+}

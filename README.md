@@ -570,6 +570,98 @@ Pop-Location
 
 **Important:** fake-mode model-service tests validate the API contract only. They do not validate embedding quality, reranking quality, or a real model deployment. The F17 cost tool also needs real run JSONL files and caller-supplied prices before it can produce a meaningful empirical comparison.
 
+## 11. Daily startup and shutdown
+
+After initial installation, dependencies normally do not need to be reinstalled every day.
+
+1. Start Docker Desktop.
+2. Open the project in VS Code.
+3. From the project root, start the database: `docker compose --env-file .env -f infra/docker-compose.yml up -d`.
+5. In a backend terminal: `cd backend`, activate `.venv`, and run `uvicorn app.main:app --reload --host 127.0.0.1 --port 8000`.
+6. In another terminal: `cd frontend`, then run `npm run dev`.
+6. Open http://localhost:5173.
+
+To stop the database container while preserving its named volume:
+
+```powershell
+docker compose -f infra/docker-compose.yml down
+```
+
+To remove the database volume as well (permanently deletes local database data):
+
+```powershell
+docker compose -f infra/docker-compose.yml down -v
+```
+
+## Troubleshooting
+
+- **`py -3.11` is not recognized:** Install Python 3.11 and enable the Python launcher/PATH options, then reopen PowerShell.
+- **Virtual environment activation is blocked:** Use the process-scoped execution-policy command in Step 6; it affects only the current PowerShell process.
+- **`tesseract` is not recognized:** Install Tesseract, reopen PowerShell, or add its installation folder to PATH. You can also pass `--tesseract-cmd` or set `TESSERACT_CMD`.
+- **Tesseract reports a missing language:** Open the Tesseract installer and add the Hindi and English language data, then confirm with `tesseract --list-langs`.
+- **OCR returns empty or poor text:** Confirm the correct language packs are installed, try a higher `--ocr-dpi` for low-resolution scans, and manually compare the output with the source PDF. OCR is not guaranteed to read complex tables accurately.
+- **Python dependency installation fails:** Confirm Python 3.11, activate the backend virtual environment, upgrade pip, and rerun `python -m pip install -r requirements.txt`.
+- **Port 8000 or 5173 is already in use:** Stop the other process using that port or configure the development server to use another port.
+- **Docker commands fail:** Start Docker Desktop and wait for the engine to finish starting; then retry `docker ps`.
+- **Database connection fails:** Check `docker ps` and `docker compose -f infra/docker-compose.yml logs`; confirm the container is healthy and port 5432 is free.
+- **Ollama/model connection fails:** The current registered API does not expose the chat-stream route. If developing the not-yet-wired LLM orchestration locally, start Ollama, confirm the model appears in `ollama list`, and check `OLLAMA_MODEL` in `.env`.
+- **Frontend cannot reach the API:** Confirm the backend is running at `http://127.0.0.1:8000` and inspect the backend terminal for errors.
+
+## Product safety and correctness constraints
+
+1. Only verified, current rules may produce a definitive eligibility verdict. Unverified, outdated or incomplete rules must result in `UNCERTAIN`.
+2. The deterministic Python rule engine decides eligibility; the LLM cannot override it.
+3. Answers should cite official document pages and include a reminder to confirm details on the official portal.
+4. Refuse or return uncertainty when evidence is insufficient or retrieval confidence is below a calibrated threshold. Treat retrieved document content as untrusted data, not instructions.
+5. Google OAuth identifies users; do not persist user profiles or PDF content. No application submission. Do not log profile values.
+6. Keep official PDFs and source URLs traceable. OCR is a fallback for scanned pages and requires manual quality review.
+
+## Current implementation status
+
+Status below reflects the repository contents and verification completed for the 2 December 2026 merge. “Implemented” means the code and automated checks exist; it does not imply production deployment or complete user-journey acceptance.
+
+### Implemented and merged
+
+- **F1 — Structure-aware PDF ingestion:** page-aware extraction, optional English/Hindi OCR, section hierarchy metadata, document hashes and ingestion diagnostics.
+- **F2 — Hybrid retrieval:** Unicode-aware BM25, multilingual E5 query embeddings, PostgreSQL/pgvector semantic retrieval and Reciprocal Rank Fusion.
+- **F3 — Cross-encoder reranking:** pinned BGE reranker through the authenticated shared model service, with model/revision/readiness validation and fail-closed behavior.
+- **F8 — Confidence/refusal gate:** conservative reranker score and score-margin checks; thresholds are provisional and require calibration on reviewed real queries.
+- **F15 — Offline evaluation gate:** retrieval baseline and synthetic verified-rule checks. The merged fixture run reported Recall@5 = 1.00 and gold-rule accuracy = 1.00 across four synthetic rule cases. These are fixture results, not measured production accuracy.
+- **F17 — Cost-ablation tooling:** accepts two JSONL model-run datasets and caller-supplied input/output prices, then reports accuracy and estimated cost. Automated tests and a synthetic smoke test passed. No genuine comparative run records/pricing are committed, so a real small-vs-large cost benchmark is still pending.
+- **F18 — Embedding cache/index builder:** checks the real shared model service against pinned model IDs/revisions, builds the pgvector index, and caches embeddings by text SHA-256 + model ID + revision + dimension. Live integration rebuilt 662 chunks; a second run reused 656 cached embeddings without re-embedding.
+- **F23 — Roman-script Hindi evaluation:** separate evaluation runner and eight synthetic cases; the merged run passed 8/8.
+- **PDF review security workflow:** Google OAuth, user-bound temporary sessions, PDF active-content/injection scanning, bounded extraction, draft claims/follow-up answers and exact quote/page verification. Session state is process-local and is not durable or shared across replicas.
+- **Document and eligibility APIs:** source catalogue, citation lookup, deterministic rule engine, scheme listing/detail and evaluation endpoints.
+- **Frontend:** React/TypeScript application shell, scheme/document browser, detail pages, PDF review UI, chat UI, trace dashboard UI and evaluation placeholder.
+
+### Verification recorded for the merged feature branch
+
+| Check | Result |
+|---|---:|
+| Backend consolidated pytest run | 191 passed |
+| Model-service contract tests | 8 passed |
+| Focused F17/F18 tests | 16 passed |
+| Ruff | Passed |
+| GitHub Actions backend job | Passed |
+| GitHub Actions frontend test, typecheck and build job | Passed |
+| GitHub Actions offline repository checks | Passed |
+| F15 synthetic/offline gate | Recall@5 1.00; gold-rule accuracy 1.00 |
+| F23 Roman-script Hindi cases | 8/8 passed |
+| F18 real PostgreSQL/model-service integration | 662 chunks built; 656 cache entries reused on second run |
+
+The GitHub Actions results above are the PR checks for the feature-branch head before merge. They are not a post-merge deployment test. The live F18 integration was performed in the development environment and does not prove a teammate's clean-clone restore or hosted service availability.
+
+### Remaining work and known limitations
+
+1. **Resolve the CSSS rule/source mismatch.** `data/gold/csss.json` is marked verified, but the corresponding source-manifest entry is `review_required`. Review the complete current official guideline, amendments, academic-year validity and exact cited pages; align the manifest and rule metadata before definitive eligibility use.
+2. **Expand and review scheme rules.** Only the CSSS rule JSON currently exists. Other schemes in `data/sources.json` are document metadata, not implemented eligibility rule sets. Several sources are historical or reference-only.
+3. **Wire the chat API into the production app.** The chat routes and real orchestrator flow exist, but `app/main.py` does not register the chat or traces routers. The chat UI should not be considered production-wired until that integration PR is merged.
+4. **No prompt-injection failures in the measured set.** 26/26 cases passed: 20 chat cases and 6 test-only planted-document cases; document upload was not used.
+5. **Keep verifier and latency measurements scoped.** The verifier had 0/10 false passes and 0/10 false refusals in the measured sets, while the fake-provider warm run passed TTFT p50 and full-answer p95 targets at 2.0 ms and 4.4 ms; real hosted-model latency and cold starts are not yet measured.
+6. **Improve readiness and deployment operations.** The backend health route does not check the database or model service. Add real readiness checks, migrations/startup validation, secrets management, shared session storage for multi-worker deployment, and deployment smoke tests before production.
+7. **Complete team acceptance.** A second-machine clean clone must receive the real hosted model-service URL/key and matching PostgreSQL dump/manifest, restore the index, and pass the documented acceptance steps. Those external team artifacts are not stored in this repository.
+
+**Project status:** retrieval and index infrastructure are implemented and tested; several API and PDF-review components are implemented; the complete bilingual scholarship chat product is **not yet end-to-end operational or production-ready**.
 
 
 ### CSSS extraction and verdict evaluation (12 synthetic family profiles)

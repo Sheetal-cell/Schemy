@@ -115,3 +115,44 @@ def test_traces_report_endpoint_returns_empty_report():
 
     assert response.status_code == 200
     assert response.json()["stage_metrics"] == []
+
+
+def test_traces_routes_empty_detail_metrics_and_unknown():
+    repository = InMemoryTraceRepository()
+    traces_router.repository = repository
+    traces_router.trace_service = TraceService(repository)
+    app = FastAPI()
+    app.include_router(traces_router.router, prefix="/api/v1")
+    client = TestClient(app)
+
+    assert client.get("/api/v1/traces").json() == []
+    assert client.get("/api/v1/traces/missing").status_code == 404
+    assert client.get("/api/v1/traces/missing").json()["detail"]["code"] == "NOT_FOUND"
+    assert client.get("/api/v1/metrics/summary?window=24h").status_code == 200
+
+
+def test_traces_list_paging_and_detail_redact_profile():
+    repository = InMemoryTraceRepository()
+    traces_router.repository = repository
+    service = TraceService(repository)
+    traces_router.trace_service = service
+
+    for trace_id in ["trace-1", "trace-2", "trace-3"]:
+        service.start_record(trace_id, "Priya earns 250000")
+        service.finish(trace_id)
+
+    app = FastAPI()
+    app.include_router(traces_router.router, prefix="/api/v1")
+    client = TestClient(app)
+
+    first = client.get("/api/v1/traces?limit=2")
+    assert first.status_code == 200
+    assert [record["trace_id"] for record in first.json()] == ["trace-3", "trace-2"]
+
+    second = client.get("/api/v1/traces?limit=2&cursor=trace-2")
+    assert [record["trace_id"] for record in second.json()] == ["trace-1"]
+
+    detail = client.get("/api/v1/traces/trace-1")
+    assert detail.status_code == 200
+    assert "250000" not in detail.text
+    assert "Priya" not in detail.text
