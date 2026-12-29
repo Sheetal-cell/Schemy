@@ -14,16 +14,16 @@ from app.core.caps import (
 )
 from app.core.config import settings
 from app.schemas.chat import ChatFinal, ChatMode, ChatRequest, Language, UsageStats
+from app.services.answer_parser import parse_answer
 from app.services.confidence_gate import ConfidenceGate
 from app.services.explainer_service import ExplainerService
 from app.services.guard_service import GuardService
 from app.services.router_service import RouterService
-from app.services.trace_service import TraceService
-from app.services.verifier_service import VerifierService
-from app.services.answer_parser import parse_answer
 from app.services.rule_engine import RuleEngine, SchemeRules, _flatten
 from app.services.rule_loader import load_schemes
 from app.services.slot_questions import QUESTIONS, next_question
+from app.services.trace_service import TraceService
+from app.services.verifier_service import VerifierService
 
 DISCLAIMER = {
     "en": "This is informational. Confirm on the official site.",
@@ -268,7 +268,10 @@ class ChatOrchestrator:
                     "error",
                     {
                         "code": "VALIDATION_ERROR",
-                        "message": "The answer did not provide a valid value for the requested slot.",
+                        "message": (
+                            "The answer did not provide a valid value "
+                            "for the requested slot."
+                        ),
                     },
                 )
                 return
@@ -481,7 +484,11 @@ def _pending_slot(history: list[dict[str, str]], lang: Language) -> str | None:
             question = entry["hi" if lang == "hi" else "en"]
             if content == question:
                 return slot
-            normalized_content = "".join(character.lower() for character in content if character.isalnum())
+            normalized_content = "".join(
+                character.lower()
+                for character in content
+                if character.isalnum()
+            )
             normalized_question = "".join(
                 character.lower() for character in question if character.isalnum()
             )
