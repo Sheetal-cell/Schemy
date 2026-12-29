@@ -23,6 +23,19 @@ def make_request(**overrides):
     return ChatRequest(**values)
 
 
+def complete_profile(**overrides):
+    values = {
+        "annual_family_income_inr": 250_000,
+        "class_level": "ug",
+        "study_mode": "regular",
+        "institution_recognized": True,
+        "availing_other_scholarship": False,
+        "class_12_above_80th_percentile": True,
+    }
+    values.update(overrides)
+    return values
+
+
 def test_chat_request_accepts_valid_profile_and_history():
     request = make_request(
         profile={"annual_family_income_inr": 250_000},
@@ -47,7 +60,7 @@ def test_chat_request_rejects_more_than_six_history_turns():
 
 
 def test_eligibility_turn_yields_events_in_order():
-    request = make_request(profile={"annual_family_income_inr": 250_000})
+    request = make_request(profile=complete_profile())
 
     events = list(ChatOrchestrator().run(request))
     event_names = [event.event for event in events]
@@ -76,11 +89,30 @@ def test_missing_income_yields_slot_request_then_final():
     assert events[2].data["slot_question"] == events[1].data
 
 
+def test_negative_pending_income_answer_returns_validation_error():
+    request = make_request(
+        message="-500",
+        profile={},
+        history=[
+            {
+                "role": "assistant",
+                "content": "What is your family's total yearly income (in rupees)?",
+            }
+        ],
+    )
+
+    events = list(ChatOrchestrator().run(request))
+
+    assert events[0].event == "meta"
+    assert events[-1].event == "error"
+    assert events[-1].data["code"] == "VALIDATION_ERROR"
+
+
 def test_hindi_request_keeps_ui_language_for_answer():
     request = make_request(
         message="क्या मैं छात्रवृत्ति के लिए पात्र हूँ?",
         lang_hint="hi",
-        profile={"annual_family_income_inr": 250_000},
+        profile=complete_profile(),
     )
 
     events = list(ChatOrchestrator().run(request))
@@ -99,7 +131,7 @@ def make_test_client(monkeypatch):
 
 def test_post_chat_returns_chat_final(monkeypatch):
     client = make_test_client(monkeypatch)
-    request = make_request(profile={"annual_family_income_inr": 250_000})
+    request = make_request(profile=complete_profile())
 
     response = client.post("/api/v1/chat", json=request.model_dump(mode="json"))
 
@@ -110,7 +142,7 @@ def test_post_chat_returns_chat_final(monkeypatch):
 
 def test_post_chat_stream_returns_ordered_sse_events(monkeypatch):
     client = make_test_client(monkeypatch)
-    request = make_request(profile={"annual_family_income_inr": 250_000})
+    request = make_request(profile=complete_profile())
 
     response = client.post("/api/v1/chat/stream", json=request.model_dump(mode="json"))
     event_names = [
@@ -137,7 +169,7 @@ def test_chat_endpoint_returns_429_after_session_request_limit(monkeypatch):
         "rate_limiter",
         InMemoryRateLimiter(limit=2, window_seconds=60),
     )
-    request = make_request(profile={"annual_family_income_inr": 250_000})
+    request = make_request(profile=complete_profile())
 
     client.post(
         "/api/v1/chat",
@@ -172,7 +204,7 @@ class BadAnswerLLMClient:
 def test_verifier_regeneration_fails_twice_then_refuses():
     bad_client = BadAnswerLLMClient()
     bad_explainer = ExplainerService(bad_client)
-    request = make_request(profile={"annual_family_income_inr": 250_000})
+    request = make_request(profile=complete_profile())
 
     events = list(
         ChatOrchestrator(
@@ -192,7 +224,7 @@ def test_orchestrator_writes_visible_trace_for_eligibility_turn():
     trace_service = TraceService(repository)
     request = make_request(
         message="Priya earns 250000",
-        profile={"annual_family_income_inr": 250000},
+        profile=complete_profile(),
     )
 
     events = list(ChatOrchestrator(trace_service=trace_service).run(request))

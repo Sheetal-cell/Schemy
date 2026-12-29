@@ -125,6 +125,18 @@ class TraceService:
             est_cost_usd=est_cost_usd,
         )
 
+    def list_records(self) -> list[TraceRecord]:
+        return list(reversed(self.repository.list()))
+
+    def get_record(self, trace_id: str) -> TraceRecord | None:
+        get = getattr(self.repository, "get", None)
+        if get is not None:
+            return get(trace_id)
+        for record in self.repository.list():
+            if record.trace_id == trace_id:
+                return record
+        return None
+
 
 def redact_query(query: str) -> str:
     redacted = re.sub(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b", "[NAME]", query)

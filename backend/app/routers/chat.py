@@ -7,9 +7,10 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from app.core.rate_limiter import InMemoryRateLimiter
 from app.schemas.chat import ChatFinal, ChatRequest
 from app.services.chat_orchestrator import ChatEvent, ChatOrchestrator
+from app.routers import traces as traces_router
 
 router = APIRouter(tags=["chat"])
-orchestrator = ChatOrchestrator()
+orchestrator = ChatOrchestrator(trace_service=traces_router.trace_service)
 rate_limiter = InMemoryRateLimiter(limit=20, window_seconds=60)
 
 

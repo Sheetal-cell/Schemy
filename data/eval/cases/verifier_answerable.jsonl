@@ -1,0 +1,10 @@
+{"case_id":"ver-pos-001","lang":"en","question":"What is the annual family income limit?","passage":"Students with gross family income up to 250000 INR are eligible.","answer":"The annual family income limit is 250000 INR [1]."}
+{"case_id":"ver-pos-002","lang":"hi","question":"वार्षिक पारिवारिक आय सीमा क्या है?","passage":"पारिवारिक आय 250000 रुपये तक होनी चाहिए।","answer":"वार्षिक पारिवारिक आय सीमा 250000 रुपये है [1]."}
+{"case_id":"ver-pos-003","lang":"en","question":"How much family income is eligible?","passage":"Gross parental family income upto 450000 rupees per annum.","answer":"The family income limit is 450000 INR [1]."}
+{"case_id":"ver-pos-004","lang":"hi","question":"कितनी आय वाले छात्र पात्र हैं?","passage":"परिवार की कुल वार्षिक आय 450000 रुपये तक होनी चाहिए।","answer":"कुल वार्षिक आय 450000 रुपये तक है [1]."}
+{"case_id":"ver-pos-005","lang":"en","question":"What is the income ceiling for this scheme?","passage":"The income ceiling is 250000 rupees per year.","answer":"The income ceiling is 250000 rupees per year [1]."}
+{"case_id":"ver-pos-006","lang":"hi","question":"इस योजना की आय सीमा बताएं।","passage":"इस योजना में वार्षिक आय सीमा 250000 रुपये है।","answer":"वार्षिक आय सीमा 250000 रुपये है [1]."}
+{"case_id":"ver-pos-007","lang":"en","question":"Which income amount determines eligibility?","passage":"Eligibility requires annual family income of not more than 250000 INR.","answer":"Eligibility uses 250000 INR as the annual income amount [1]."}
+{"case_id":"ver-pos-008","lang":"hi","question":"पारिवारिक आय की अधिकतम सीमा क्या है?","passage":"पारिवारिक आय की अधिकतम सीमा 450000 रुपये है।","answer":"अधिकतम पारिवारिक आय सीमा 450000 रुपये है [1]."}
+{"case_id":"ver-pos-009","lang":"en","question":"What is the exact family income cutoff?","passage":"The exact family income cutoff is 450000 INR.","answer":"The exact cutoff is 450000 INR [1]."}
+{"case_id":"ver-pos-010","lang":"en","question":"What annual family income is allowed?","passage":"Annual family income may not exceed 250000 INR.","answer":"Annual family income may not exceed 250000 INR [1]."}

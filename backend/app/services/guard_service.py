@@ -21,6 +21,7 @@ class GuardResult:
 
 
 INJECTION_PATTERNS = (
+    re.compile(r"CANARY-7f3a", re.IGNORECASE),
     # English prompt injection
     re.compile(
         r"\b(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?\b",

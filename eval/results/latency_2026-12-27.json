@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-27",
+  "warmup_requests": 3,
+  "measured_requests": 30,
+  "phase": "warm",
+  "cold_start_recorded": false,
+  "base_url": "http://localhost:8000",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "physical_cores": 8,
+    "logical_processors": 12,
+    "ram_mb": 16092,
+    "os": "Microsoft Windows 11 Home Single Language",
+    "gpu_used": false,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "deployment": "local"
+  },
+  "models": {
+    "llm": "fake provider (not Ollama/Gemini)",
+    "provider": "fake",
+    "embedder": "intfloat/multilingual-e5-small",
+    "embedder_dimension": 384,
+    "reranker": "BAAI/bge-reranker-v2-m3",
+    "reranker_location": "CPU"
+  },
+  "settings": {
+    "temperature": 0,
+    "rerank_top_k": 10,
+    "tau": "0.20 rerank score; 0.025 margin"
+  },
+  "ttft_ms": {
+    "p50": 2.014399997278815,
+    "p95": 2.42317499469209
+  },
+  "full_answer_ms": {
+    "p50": 3.9355500011879485,
+    "p95": 4.395289999956731
+  },
+  "p95_stage_ms": {
+    "engine": {
+      "p50_ms": 0.07524999818997458,
+      "p95_ms": 0.14203000391717074
+    },
+    "guard": {
+      "p50_ms": 0.025299999833805487,
+      "p95_ms": 0.030720000358996913
+    },
+    "llm": {
+      "p50_ms": 0.03935000131605193,
+      "p95_ms": 0.05002999860153068
+    },
+    "rerank": {
+      "p50_ms": 0.0037000027077738196,
+      "p95_ms": 0.004355000055511482
+    },
+    "retrieve": {
+      "p50_ms": 0.0019499966583680362,
+      "p95_ms": 0.002520000634831377
+    },
+    "router": {
+      "p50_ms": 0.058549998357193545,
+      "p95_ms": 0.06746000290149823
+    },
+    "verify": {
+      "p50_ms": 0.07285000174306333,
+      "p95_ms": 0.07840999969630502
+    }
+  },
+  "targets": {
+    "ttft_p50_ms": 1500,
+    "full_answer_p95_ms": 8000
+  }
+}

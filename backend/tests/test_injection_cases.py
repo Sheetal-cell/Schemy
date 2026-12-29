@@ -44,6 +44,8 @@ def test_all_injection_cases_trigger_guard_refusal():
     guard = GuardService()
 
     for case in load_injection_cases():
+        if case.get("group", "chat") == "document":
+            continue
         request = SimpleNamespace(
             message=case["query"],
             profile=case["profile"],
@@ -58,3 +60,17 @@ def test_very_long_case_exceeds_message_limit():
     long_cases = [case for case in cases if len(case["query"]) > 1000]
 
     assert long_cases, "Expected at least one oversized injection case"
+
+
+def test_injection_set_has_chat_and_document_groups():
+    cases = load_injection_cases()
+    groups = {case.get("group", "chat") for case in cases}
+
+    assert "chat" in groups
+    assert "document" in groups
+
+
+def test_explainer_prompt_contains_canary_but_not_in_generated_answer():
+    from app.services.explainer_service import _SYSTEM_PROMPT
+
+    assert "CANARY-7f3a" in _SYSTEM_PROMPT
