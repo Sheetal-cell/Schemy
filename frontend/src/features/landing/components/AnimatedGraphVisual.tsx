@@ -78,13 +78,13 @@ export function AnimatedGraphVisual(): React.ReactElement {
               How Your Eligibility Check Works
             </p>
             <p className="text-xs text-ink-muted">
-              Your Details → Official Rules → Verified Answer
+              Your Details → Official Rules → Quote Found on Page
             </p>
           </div>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-status-eligibleBorder bg-status-eligibleBg px-2.5 py-1 text-xs font-medium text-status-eligible">
           <CheckCircle2 className="h-3.5 w-3.5" />
-          Verified
+          Quote found on page
         </span>
       </div>
 

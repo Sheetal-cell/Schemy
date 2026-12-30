@@ -21,6 +21,7 @@ import { SchemeCard, useRetrievalSearch, useSchemesCatalog, useSchemesList } fro
 import { useDebounce } from '@/hooks/useDebounce'
 import { useChatStore } from '@/store/chatStore'
 import { useUiStore } from '@/store/uiStore'
+import { IS_NO_LLM_DEMO } from '@/utils/constants'
 
 const STATUS_OPTIONS = [
   'verified',
@@ -78,6 +79,8 @@ export default function SchemesPage(): React.ReactElement {
       navigate(
         `/assistant?evaluate=${encodeURIComponent(scheme.source_id)}&name=${encodeURIComponent(scheme.scheme_name)}`,
       )
+    } else if (IS_NO_LLM_DEMO) {
+      navigate('/assistant')
     } else {
       navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
     }

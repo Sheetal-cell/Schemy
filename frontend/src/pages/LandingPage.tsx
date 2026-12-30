@@ -25,6 +25,7 @@ import { AnimatedGraphVisual } from '@/features/landing'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { resolveThemeMode, useUiStore } from '@/store/uiStore'
 import { cn } from '@/utils/cn'
+import { IS_NO_LLM_DEMO } from '@/utils/constants'
 import { playUiSound } from '@/utils/soundFx'
 
 export default function LandingPage(): React.ReactElement {
@@ -77,10 +78,10 @@ export default function LandingPage(): React.ReactElement {
   const workspaceCards = [
     {
       to: '/assistant',
-      step: '01 · Helper',
-      icon: MessageSquareText,
-      title: t('landing.cardChatTitle'),
-      description: t('landing.cardChatDesc'),
+      step: IS_NO_LLM_DEMO ? '01 · Rule Engine' : '01 · Helper',
+      icon: IS_NO_LLM_DEMO ? Scale : MessageSquareText,
+      title: IS_NO_LLM_DEMO ? t('nav.eligibilityChecker') : t('landing.cardChatTitle'),
+      description: IS_NO_LLM_DEMO ? t('demo.subtitle') : t('landing.cardChatDesc'),
       iconWrap: 'bg-accent-soft text-accent-primary',
       badgeTone: 'accent' as const,
       cta: t('landing.openTool'),
@@ -96,21 +97,23 @@ export default function LandingPage(): React.ReactElement {
       cta: t('landing.openTool'),
     },
     {
-      to: '/assistant',
-      step: '03 · PDF Proof',
+      to: IS_NO_LLM_DEMO ? '/eval' : '/assistant',
+      step: IS_NO_LLM_DEMO ? '03 · Benchmarks' : '03 · PDF Proof',
       icon: FileSearch,
-      title: t('landing.cardEvidenceTitle'),
-      description: t('landing.cardEvidenceDesc'),
+      title: IS_NO_LLM_DEMO ? t('eval.title') : t('landing.cardEvidenceTitle'),
+      description: IS_NO_LLM_DEMO ? t('eval.subtitle') : t('landing.cardEvidenceDesc'),
       iconWrap: 'bg-accent-blueSoft text-accent-blue',
       badgeTone: 'blue' as const,
       cta: t('landing.openTool'),
     },
     {
-      to: '/trace',
-      step: '04 · Quality',
+      to: IS_NO_LLM_DEMO ? '/about' : '/trace',
+      step: IS_NO_LLM_DEMO ? '04 · Safety' : '04 · Quality',
       icon: Activity,
-      title: t('landing.cardObservabilityTitle'),
-      description: t('landing.cardObservabilityDesc'),
+      title: IS_NO_LLM_DEMO ? t('about.title') : t('landing.cardObservabilityTitle'),
+      description: IS_NO_LLM_DEMO
+        ? t('landing.pipelineSubheading')
+        : t('landing.cardObservabilityDesc'),
       iconWrap: 'bg-status-eligibleBg text-status-eligible',
       badgeTone: 'eligible' as const,
       cta: t('landing.openTool'),

@@ -1,6 +1,8 @@
 import * as React from 'react'
-import { AlertCircle, ExternalLink, FileText } from 'lucide-react'
+import { AlertCircle, ExternalLink, FileText, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui'
+import { useUiStore } from '@/store/uiStore'
 import { API_BASE_URL } from '@/utils/constants'
 
 export interface PdfPageViewerProps {
@@ -11,6 +13,8 @@ export interface PdfPageViewerProps {
   sourcePageUrl?: string | null
   excerptText?: string | null
 }
+
+const ZOOM_STEPS = [75, 100, 125, 150, 200] as const
 
 function resolvePdfHref(pdfUrl?: string | null, sourceId?: string): string | null {
   if (pdfUrl) {
@@ -39,8 +43,14 @@ export function PdfPageViewer({
 }: PdfPageViewerProps): React.ReactElement {
   const { t } = useTranslation()
   const [pdfAvailable, setPdfAvailable] = React.useState<boolean | null>(null)
+  const [zoomIndex, setZoomIndex] = React.useState(1) // Default 100%
+  const [tallViewer, setTallViewer] = React.useState(false)
+  const evidenceExpanded = useUiStore((s) => s.evidenceExpanded)
   const resolvedPdfUrl = resolvePdfHref(pdfUrl, sourceId)
   const officialLink = sourceUrl || sourcePageUrl
+  const zoomPercent = ZOOM_STEPS[zoomIndex]
+  const pageTabUrl = resolvedPdfUrl ? `${resolvedPdfUrl}#page=${pageNumber}` : null
+  const iframeUrl = resolvedPdfUrl ? `${resolvedPdfUrl}#page=${pageNumber}&zoom=${zoomPercent}` : null
 
   React.useEffect(() => {
     if (!resolvedPdfUrl) {
@@ -69,6 +79,8 @@ export function PdfPageViewer({
     return () => controller.abort()
   }, [resolvedPdfUrl])
 
+  const heightClass = tallViewer || evidenceExpanded ? 'h-[540px]' : 'h-[360px]'
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -89,13 +101,77 @@ export function PdfPageViewer({
         )}
       </div>
 
-      {pdfAvailable && resolvedPdfUrl ? (
-        <div className="overflow-hidden rounded-xl border border-border-subtle bg-bg-subtle">
-          <iframe
-            title={`PDF document page ${pageNumber}`}
-            src={`${resolvedPdfUrl}#page=${pageNumber}`}
-            className="h-[360px] w-full bg-white"
-          />
+      {pdfAvailable && iframeUrl ? (
+        <div className="space-y-2">
+          {/* Compact PDF Viewer Toolbar: Zoom + Height + Open Exact Page in Tab */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs">
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                disabled={zoomIndex === 0}
+                onClick={() => setZoomIndex((idx) => Math.max(0, idx - 1))}
+                aria-label={t('evidence.zoomOut')}
+                title={t('evidence.zoomOut')}
+              >
+                <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+              <span className="min-w-[3rem] text-center font-mono text-[11px] font-medium text-ink-secondary">
+                {zoomPercent}%
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                disabled={zoomIndex === ZOOM_STEPS.length - 1}
+                onClick={() => setZoomIndex((idx) => Math.min(ZOOM_STEPS.length - 1, idx + 1))}
+                aria-label={t('evidence.zoomIn')}
+                title={t('evidence.zoomIn')}
+              >
+                <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => setTallViewer((v) => !v)}
+                aria-pressed={tallViewer}
+                aria-label={tallViewer ? t('evidence.compactView') : t('evidence.tallerView')}
+                title={tallViewer ? t('evidence.compactView') : t('evidence.tallerView')}
+              >
+                {tallViewer ? (
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </Button>
+            </div>
+
+            {pageTabUrl && (
+              <a
+                href={pageTabUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-accent-blue hover:bg-bg-subtle"
+              >
+                <span>{t('evidence.openPdfPageTab', { page: pageNumber })}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-border-subtle bg-bg-subtle">
+            <iframe
+              key={iframeUrl}
+              title={`PDF document page ${pageNumber}`}
+              src={iframeUrl}
+              className={`w-full bg-white transition-[height] duration-200 ${heightClass}`}
+            />
+          </div>
         </div>
       ) : (
         <div className="space-y-2.5 rounded-xl border border-border-subtle bg-bg-canvas p-3.5">

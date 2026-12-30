@@ -1,10 +1,11 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, FileSearch, X } from 'lucide-react'
+import { ExternalLink, FileSearch, Maximize2, Minimize2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { fetchCitationByChunkId } from '@/api/documents/documentsApi'
 import { Badge, Button, EmptyState, Skeleton } from '@/components/ui'
 import { useChatStore } from '@/store/chatStore'
+import { useUiStore } from '@/store/uiStore'
 import { EvidenceQuote } from './EvidenceQuote'
 import { PdfPageViewer } from './PdfPageViewer'
 
@@ -19,6 +20,8 @@ export function EvidencePanel({
 }: EvidencePanelProps): React.ReactElement {
   const { t } = useTranslation()
   const activeCitation = useChatStore((s) => s.activeCitation)
+  const evidenceExpanded = useUiStore((s) => s.evidenceExpanded)
+  const toggleEvidenceExpanded = useUiStore((s) => s.toggleEvidenceExpanded)
 
   const chunkId = activeCitation?.source_chunk_id
   const { data: citationDetail, isLoading, isError } = useQuery({
@@ -45,17 +48,33 @@ export function EvidencePanel({
 
   return (
     <div className="flex h-full flex-col">
-      {!embeddedInDrawer && (
+          {!embeddedInDrawer && (
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
           <div className="flex items-center gap-2">
             <FileSearch className="h-4 w-4 text-accent-blue" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-ink-primary">{t('evidence.title')}</h2>
           </div>
-          {onClose && (
-            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close evidence panel">
-              <X className="h-4 w-4" />
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleEvidenceExpanded}
+              aria-pressed={evidenceExpanded}
+              aria-label={evidenceExpanded ? t('evidence.collapsePanel') : t('evidence.expandPanel')}
+              title={evidenceExpanded ? t('evidence.collapsePanel') : t('evidence.expandPanel')}
+            >
+              {evidenceExpanded ? (
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              )}
             </Button>
-          )}
+            {onClose && (
+              <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close evidence panel">
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
       )}
 

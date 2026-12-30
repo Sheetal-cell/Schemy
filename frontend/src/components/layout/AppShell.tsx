@@ -19,6 +19,7 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen)
   const evidenceOpen = useUiStore((s) => s.evidenceOpen)
   const setEvidenceOpen = useUiStore((s) => s.setEvidenceOpen)
+  const evidenceExpanded = useUiStore((s) => s.evidenceExpanded)
 
   return (
     <div className="relative flex min-h-screen w-full overflow-x-hidden bg-transparent text-ink-primary lg:h-screen lg:overflow-hidden">
@@ -63,7 +64,9 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
           {evidenceOpen && (
             <aside
               aria-label={t('evidence.title')}
-              className="hidden w-[380px] shrink-0 border-l border-border-subtle sg-glass-surface xl:flex xl:h-full xl:flex-col xl:overflow-hidden 2xl:w-[420px]"
+              className={`hidden shrink-0 border-l border-border-subtle sg-glass-surface transition-[width] duration-200 xl:flex xl:h-full xl:flex-col xl:overflow-hidden ${
+                evidenceExpanded ? 'w-[560px] 2xl:w-[680px]' : 'w-[380px] 2xl:w-[420px]'
+              }`}
             >
               <EvidencePanel onClose={() => setEvidenceOpen(false)} />
             </aside>
@@ -78,7 +81,7 @@ export function AppShell({ children }: AppShellProps): React.ReactElement {
           onClose={() => setEvidenceOpen(false)}
           title={t('evidence.title')}
           side="right"
-          widthClassName="max-w-md"
+          widthClassName={evidenceExpanded ? 'max-w-3xl' : 'max-w-md'}
         >
           <EvidencePanel onClose={() => setEvidenceOpen(false)} embeddedInDrawer />
         </Drawer>

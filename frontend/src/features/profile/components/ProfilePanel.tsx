@@ -212,7 +212,10 @@ export function ProfilePanel({
           label={t('profile.fields.course_type')}
           placeholder={t('profile.placeholders.select')}
           value={profile.course_type ?? ''}
-          options={PROFILE_COURSE_TYPES.map((course) => ({ value: course, label: course }))}
+          options={PROFILE_COURSE_TYPES.map((course) => ({
+            value: course,
+            label: t(`profile.options.${course}`, { defaultValue: course }),
+          }))}
           onChange={(e) => setField('course_type', e.target.value || null)}
         />
 

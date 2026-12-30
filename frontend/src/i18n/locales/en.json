@@ -5,6 +5,7 @@
   },
   "nav": {
     "chat": "Eligibility Assistant",
+    "eligibilityChecker": "Eligibility Checker",
     "pdfReview": "PDF Review",
     "schemes": "Schemes Browser",
     "traces": "Trace Dashboard",
@@ -102,7 +103,11 @@
       "csssDistanceLabel": "Sample 3: Distance Learning Mode",
       "csssDistanceDesc": "Pre-fills sample family enrolled in distance study mode to test backend study-mode evaluation.",
       "incompleteLabel": "Sample 4: Incomplete Details (Missing Income)",
-      "incompleteDesc": "Pre-fills partial profile to test missing-information follow-up questions."
+      "incompleteDesc": "Pre-fills partial profile to test missing-information follow-up questions.",
+      "pmsStEligibleLabel": "Sample 5: ST Undergraduate (₹2.0L, PMS-ST)",
+      "pmsStEligibleDesc": "Pre-fills ST UG regular student with ₹2.0L income to evaluate PMS-ST & related schemes.",
+      "stFellowshipEligibleLabel": "Sample 6: ST PhD Researcher (Age 29, 62%)",
+      "stFellowshipEligibleDesc": "Pre-fills ST PhD scholar profile to evaluate ST Fellowship & ST Overseas schemes."
     },
     "fields": {
       "annual_family_income_inr": "Annual Family Income (INR)",
@@ -147,6 +152,11 @@
       "regular": "Regular / Full-time",
       "distance": "Distance Learning",
       "correspondence": "Correspondence",
+      "masters": "Master's Degree",
+      "mphil": "M.Phil.",
+      "phd": "Ph.D.",
+      "mphil_phd": "Integrated M.Phil. + Ph.D.",
+      "postdoc": "Post-Doctoral",
       "yes": "Yes",
       "no": "No",
       "unknown": "Not specified"
@@ -176,6 +186,86 @@
     "family_income_up_to_4_5_lakh": {
       "label": "Annual Family Income Up to ₹4,50,000",
       "description": "Gross parental/family income from all sources must not exceed ₹4.5 lakh per annum."
+    },
+    "category_sc": {
+      "label": "Scheduled Caste (SC) Category",
+      "description": "Applicant must belong to the Scheduled Caste (SC) category."
+    },
+    "category_st": {
+      "label": "Scheduled Tribe (ST) Category",
+      "description": "Applicant must belong to the Scheduled Tribe (ST) category."
+    },
+    "category_obc_ebc_dnt": {
+      "label": "OBC / EBC / DNT Category",
+      "description": "Applicant must belong to OBC, EBC, or DNT category."
+    },
+    "after_class_10": {
+      "label": "Post-Matric Study Level (After Class 10)",
+      "description": "Must be enrolled in post-matriculation studies beyond Class 10."
+    },
+    "college_level": {
+      "label": "College / University Level (Beyond Class 12)",
+      "description": "Must be pursuing college-level studies beyond Class 10 and Class 12."
+    },
+    "income_limit": {
+      "label": "Annual Family Income Within Ceiling",
+      "description": "Gross annual family income must not exceed the scheme threshold."
+    },
+    "full_time_course": {
+      "label": "Regular Full-Time Course",
+      "description": "Must be enrolled in a regular full-time academic programme."
+    },
+    "regular_course": {
+      "label": "Regular Study Mode",
+      "description": "Course must be pursued in regular mode."
+    },
+    "research_course": {
+      "label": "M.Phil. / Ph.D. Research Course",
+      "description": "Applicant must be pursuing M.Phil., Ph.D., or an integrated M.Phil. + Ph.D. programme."
+    },
+    "pg_marks": {
+      "label": "Postgraduate Marks ≥ 55%",
+      "description": "Must have scored at least 55% marks in the qualifying postgraduate examination."
+    },
+    "age_limit": {
+      "label": "Age Within Maximum Limit",
+      "description": "Applicant age must not exceed the maximum age limit specified by the scheme."
+    },
+    "postdoc_course": {
+      "label": "Post-Doctoral Programme",
+      "description": "Course type must be Post-Doctoral research."
+    },
+    "postdoc_marks": {
+      "label": "Post-Doctoral Qualifying Marks ≥ 55%",
+      "description": "Must have at least 55% marks in the qualifying degree for Post-Doctoral track."
+    },
+    "postdoc_age": {
+      "label": "Post-Doctoral Age ≤ 38 Years",
+      "description": "Applicant age must be at most 38 years for Post-Doctoral Overseas track."
+    },
+    "phd_course": {
+      "label": "Ph.D. Programme",
+      "description": "Course type must be Ph.D."
+    },
+    "phd_marks": {
+      "label": "Ph.D. Qualifying Marks ≥ 55%",
+      "description": "Must have at least 55% marks in the qualifying degree for Ph.D. track."
+    },
+    "phd_age": {
+      "label": "Ph.D. Age ≤ 35 Years",
+      "description": "Applicant age must be at most 35 years for Ph.D. Overseas track."
+    },
+    "masters_course": {
+      "label": "Master's Programme",
+      "description": "Course type must be Master's degree."
+    },
+    "masters_marks": {
+      "label": "Master's Qualifying Marks ≥ 55%",
+      "description": "Must have at least 55% marks in the qualifying degree for Master's track."
+    },
+    "masters_age": {
+      "label": "Master's Age ≤ 32 Years",
+      "description": "Applicant age must be at most 32 years for Master's Overseas track."
     }
   },
   "verdict": {
@@ -186,8 +276,8 @@
     "PASS": "Pass",
     "FAIL": "Fail",
     "UNKNOWN": "Unknown",
-    "rulesVerified": "Rules Verified",
-    "rulesUnverified": "Verification Pending",
+    "rulesVerified": "Quote found on page",
+    "rulesUnverified": "Quote Not Confirmed",
     "uncertainWarning": "Rules for this scheme are unverified or incomplete. Confirm eligibility directly on the official portal.",
     "outdatedWarning": "Source guideline is flagged for historical review and may be outdated for the current academic year.",
     "ruleEngineSummary": "Evaluated directly by the deterministic backend Python RuleEngine (POST /api/v1/eligibility/evaluate).",
@@ -220,7 +310,14 @@
     "openOfficial": "Open Official Document",
     "pdfViewerTitle": "Document Page Viewer",
     "checkingPdf": "Checking if the source PDF is available on the backend...",
-    "pdfUnavailableNotice": "Inline PDF file is not available in this deployment. Review the verbatim excerpt below or open the official URL above."
+    "pdfUnavailableNotice": "Inline PDF file is not available in this deployment. Review the verbatim excerpt below or open the official URL above.",
+    "expandPanel": "Widen evidence panel",
+    "collapsePanel": "Narrow evidence panel",
+    "zoomIn": "Zoom in PDF",
+    "zoomOut": "Zoom out PDF",
+    "tallerView": "Expand PDF height",
+    "compactView": "Compact PDF height",
+    "openPdfPageTab": "Open Page {{page}} Fullscreen"
   },
   "auth": {
     "signInTitle": "Sign in with Google for Ephemeral PDF Review",
@@ -297,7 +394,7 @@
     "rulesPending": "Verified deterministic rules for this scheme must be confirmed in the backend rule configuration before definitive eligibility decisions.",
     "referencesSection": "Official Document References",
     "statuses": {
-      "verified": "Verified Ruleset",
+      "verified": "Quote found on page",
       "current_candidate": "Current Candidate",
       "review_required": "Review Required",
       "historical_review_required": "Historical Review Required",
@@ -320,12 +417,62 @@
     "totalTokens": "Total Tokens",
     "estCost": "Est. Cost (USD)"
   },
+  "demo": {
+    "title": "Eligibility Checker (Deterministic Rule Engine)",
+    "subtitle": "Fill the student profile or load a sample family to evaluate eligibility directly against official rules — no LLM involved. Click any condition citation to open the exact PDF page.",
+    "badge": "No LLM · Deterministic Python RuleEngine",
+    "readyTitle": "Ready to evaluate your profile",
+    "readyDesc": "Enter student details on the right (or choose a Sample Family preset) and click Evaluate Eligibility (Rule Engine) to check all matching schemes and inspect exact PDF citations.",
+    "resultsHeading": "Eligibility Results ({{count}} schemes)",
+    "evaluatingSingleScheme": "Evaluating {{scheme}} against your current profile...",
+    "resetResults": "Clear Results"
+  },
   "eval": {
-    "title": "Evaluation & Safety Benchmarks",
-    "subtitle": "Automated accuracy, citation fidelity, and safety benchmarks.",
-    "pendingNotice": "Planned for a future upgrade: interactive evaluation dashboards and live benchmark runs will appear here.",
-    "noEndpointTitle": "Scheduled for Future Upgrade",
-    "noEndpointDesc": "Live evaluation metrics, retrieval quality scores, and cost-ablation charts will be enabled in a future update."
+    "title": "Evaluation & Benchmarks",
+    "subtitle": "Recorded offline retrieval gates, rule extraction runs, deterministic verdicts, and runtime measurements.",
+    "scopeNotice": "Synthetic & offline fixture results: these metrics come from the repository's committed evaluation fixtures and hardware runs (not live production traffic or statistical significance).",
+    "kpiRecallTitle": "Offline Retrieval Recall@5",
+    "kpiRecallMeta": "F15 baseline gate (CI max drop 0.02)",
+    "kpiVerdictTitle": "CSSS 7B Verdict Accuracy",
+    "kpiVerdictMeta": "12/12 synthetic families · 5/6 exact extraction",
+    "kpiLatencyTitle": "Rule Engine p50 / p95",
+    "kpiLatencyMeta": "0.164 ms / 0.248 ms across 6,800 checks (6 schemes)",
+    "kpiGatesTitle": "Synthetic & Language Gates",
+    "kpiGatesMeta": "4/4 F15 gold rules · 8/8 Roman-Hindi cases (F23)",
+    "csssSectionTitle": "CSSS Extraction & Verdict Runs (12 Synthetic Family Profiles)",
+    "csssSectionDesc": "Compares Qwen 2.5 3B (Machine B) vs Qwen 2.5 7B (Machine A). Run 4 was a cold start; runtimes across different machines are not directly comparable.",
+    "multiSchemeTitle": "Multi-Scheme Rule Extraction (`qwen2.5:3b`, 5 Schemes)",
+    "multiSchemeDesc": "Measured by backend/app/extraction_run.py against data/gold/*.json (total: 9/30 rules matched, 21.4% precision, 30.0% recall; median 170.7 s, slowest 211.4 s).",
+    "speedSectionTitle": "Runtime & Hardware Benchmark (backend/app/speed_run.py)",
+    "speedRuleEngineLabel": "Deterministic RuleEngine (6 schemes/check, 6,800 checks)",
+    "speedRuleEngineHardware": "Measured on AMD Ryzen 7 7735HS (16 vCPUs), 14 GiB RAM, Linux",
+    "speedExtractionLabel": "LLM Extraction (qwen2.5:3b, 5 schemes, 1 run each)",
+    "speedExtractionHardware": "Committed run (Dell Inspiron 15, i5-1235U, 8 GB RAM, no GPU)",
+    "chartsSectionTitle": "Visual Accuracy & Extraction Comparison",
+    "csssChartTitle": "CSSS Model Comparison — Qwen 2.5 3B vs 7B (%)",
+    "extractionChartTitle": "5-Scheme Extraction Accuracy — qwen2.5:3b (%)",
+    "trackCSectionTitle": "Track C Security, Verifier & Pipeline Latency (PR #22 · 2026-12-27)",
+    "trackCSectionDesc": "Committed evaluation artifacts from eval/results/*_2026-12-27.json. Injection document cases used planted test chunks; pipeline latency ran with fake LLM provider (30 warm requests on i5-12450HX, Windows 11).",
+    "verifierMetricTitle": "Verifier Refusal Check",
+    "verifierMetricMeta": "10/10 unanswerable refused (100%) · 0/10 false refusals (0%)",
+    "injectionMetricTitle": "Prompt Injection Guardrails",
+    "injectionMetricMeta": "26/26 passed (chat + planted document injection cases)",
+    "latencyMetricTitle": "Warm Pipeline Latency (Fake LLM)",
+    "latencyMetricMeta": "TTFT p50 2.01 ms / p95 2.42 ms · Full answer p50 3.94 ms / p95 4.40 ms",
+    "latencyChartTitle": "Track C Warm Stage Latency — p50 & p95 (ms, Fake LLM)",
+    "colModelRun": "Model / Run",
+    "colMachine": "Machine",
+    "colExact": "Exact",
+    "colPrecision": "Precision",
+    "colRecall": "Recall",
+    "colVerdict": "Verdict Accuracy",
+    "colRuntime": "Runtime",
+    "colScheme": "Scheme",
+    "colMatched": "Matched / Gold",
+    "colDropped": "Dropped Quotes",
+    "pendingNotice": "Recorded offline benchmarks from the repository evaluation suites (synthetic fixtures and local benchmark runs).",
+    "noEndpointTitle": "Offline Benchmark Summary",
+    "noEndpointDesc": "Displaying recorded retrieval, extraction, verdict accuracy, and RuleEngine latency metrics from repository evaluation suites."
   },
   "about": {
     "title": "How Schemy Works",

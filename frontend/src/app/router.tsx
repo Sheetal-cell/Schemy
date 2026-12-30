@@ -1,8 +1,9 @@
 import * as React from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui'
 import LandingPage from '@/pages/LandingPage'
+import { IS_NO_LLM_DEMO } from '@/utils/constants'
 
 const ChatPage = React.lazy(() => import('@/pages/ChatPage'))
 const PdfReviewPage = React.lazy(() => import('@/pages/PdfReviewPage'))
@@ -29,8 +30,9 @@ function WorkspaceRoutes(): React.ReactElement {
       <React.Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/assistant" element={<ChatPage />} />
-          <Route path="/chat" element={<ChatPage />} />
-          <Route path="/pdf" element={<PdfReviewPage />} />
+          <Route path="/eligibility" element={<ChatPage />} />
+          <Route path="/chat" element={IS_NO_LLM_DEMO ? <Navigate to="/assistant" replace /> : <ChatPage />} />
+          <Route path="/pdf" element={IS_NO_LLM_DEMO ? <Navigate to="/assistant" replace /> : <PdfReviewPage />} />
           <Route path="/schemes" element={<SchemesPage />} />
           <Route path="/schemes/:schemeId" element={<SchemeDetailPage />} />
           <Route path="/trace" element={<TraceDashboardPage />} />

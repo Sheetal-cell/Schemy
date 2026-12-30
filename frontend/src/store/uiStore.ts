@@ -36,6 +36,7 @@ interface UiStoreState {
   sidebarCollapsed: boolean
   mobileNavOpen: boolean
   evidenceOpen: boolean
+  evidenceExpanded: boolean
   profileDrawerOpen: boolean
   language: SupportedLanguage
   themeMode: ThemeMode
@@ -43,6 +44,7 @@ interface UiStoreState {
   toggleSidebar: () => void
   setMobileNavOpen: (open: boolean) => void
   setEvidenceOpen: (open: boolean) => void
+  toggleEvidenceExpanded: () => void
   setProfileDrawerOpen: (open: boolean) => void
   setLanguage: (lang: SupportedLanguage) => void
   setThemeMode: (mode: ThemeMode) => void
@@ -53,6 +55,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   sidebarCollapsed: false,
   mobileNavOpen: false,
   evidenceOpen: false,
+  evidenceExpanded: false,
   profileDrawerOpen: false,
   language: 'en',
   themeMode: 'dark',
@@ -60,6 +63,8 @@ export const useUiStore = create<UiStoreState>((set) => ({
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
   setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
   setEvidenceOpen: (evidenceOpen) => set({ evidenceOpen }),
+  toggleEvidenceExpanded: () =>
+    set((state) => ({ evidenceExpanded: !state.evidenceExpanded })),
   setProfileDrawerOpen: (profileDrawerOpen) => set({ profileDrawerOpen }),
   setLanguage: (language) => {
     void i18n.changeLanguage(language)
