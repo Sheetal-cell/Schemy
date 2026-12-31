@@ -167,17 +167,23 @@ class ChatOrchestrator:
             or router_llm_client
             or (_Task4FakeLLMClient() if settings.llm_provider == "fake" else get_llm_client())
         )
-        self.capped_llm = llm_call_client or CappedLLMClient(
-            base_llm,
-            caps=Caps(
+        self.llm_client = llm_call_client.client if llm_call_client else base_llm
+        self.llm_caps = (
+            llm_call_client.caps
+            if llm_call_client
+            else Caps(
                 max_llm_calls=settings.max_llm_calls,
                 max_output_tokens=settings.max_output_tokens,
                 wall_time_seconds=settings.request_wall_time_seconds,
                 slot_turn_limit=settings.slot_turn_limit,
-            ),
-            daily_budget=DailyTokenBudget(settings.daily_token_budget),
+            )
         )
-        self.router = router or RouterService(self.capped_llm)
+        self.daily_budget = (
+            llm_call_client.daily_budget
+            if llm_call_client
+            else DailyTokenBudget(settings.daily_token_budget)
+        )
+        self.router = router
         self.retrieval = retrieval or (
             FakeRetrievalService() if settings.mock_mode else RealRetrievalService()
         )
@@ -186,10 +192,17 @@ class ChatOrchestrator:
         self.slot_agent = slot_agent or RealSlotAgent(self.schemes)
         self.rule_engine = rule_engine or RuleEngine()
         self.citation_service = citation_service or FakeCitationService()
-        self.explainer = explainer or ExplainerService(self.capped_llm)
+        self.explainer = explainer
         self.verifier = verifier or VerifierService()
 
     def run(self, req: ChatRequest) -> Generator[ChatEvent, None, None]:
+        request_llm = CappedLLMClient(
+            self.llm_client,
+            caps=self.llm_caps,
+            daily_budget=self.daily_budget,
+        )
+        router = self.router or RouterService(request_llm)
+        explainer = self.explainer or ExplainerService(request_llm)
         trace_id = str(uuid.uuid4())
         profile = req.profile.model_dump(exclude_none=True)
         slots_filled = list(profile.keys())
@@ -223,7 +236,7 @@ class ChatOrchestrator:
 
         try:
             with self.trace.span("router", trace_id=trace_id):
-                decision = self.router.route(req)
+                decision = router.route(req)
         except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
             yield ChatEvent(
                 "error",
@@ -368,7 +381,7 @@ class ChatOrchestrator:
 
         try:
             with self.trace.span("llm", trace_id=trace_id):
-                answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+                answer_text = explainer.explain(decision.lang, hits, verdicts)
         except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
             yield ChatEvent(
                 "error",
@@ -380,7 +393,7 @@ class ChatOrchestrator:
         if not verification.passed:
             try:
                 with self.trace.span("llm", trace_id=trace_id):
-                    answer_text = self.explainer.explain(decision.lang, hits, verdicts)
+                    answer_text = explainer.explain(decision.lang, hits, verdicts)
             except (LLMCallLimitExceeded, WallTimeExceeded, RuntimeError):
                 yield ChatEvent(
                     "error",

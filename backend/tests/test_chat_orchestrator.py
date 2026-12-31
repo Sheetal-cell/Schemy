@@ -122,6 +122,23 @@ def test_hindi_request_keeps_ui_language_for_answer():
     assert "प्रोफ़ाइल पात्र है" in final["answer_text"]
 
 
+def test_chat_llm_wall_time_cap_starts_when_request_runs(monkeypatch):
+    from app.core import caps
+
+    clock = [0.0]
+    monkeypatch.setattr(caps.time, "monotonic", lambda: clock[0])
+    orchestrator = ChatOrchestrator()
+    clock[0] = 21.0
+
+    events = list(orchestrator.run(make_request(profile=complete_profile())))
+
+    assert events[-1].event == "final"
+    assert not any(
+        event.event == "error" and event.data.get("code") == "LLM_UNAVAILABLE"
+        for event in events
+    )
+
+
 def make_test_client(monkeypatch):
     app = FastAPI()
     app.include_router(chat_router.router, prefix="/api/v1")
@@ -157,6 +174,16 @@ def test_post_chat_stream_returns_ordered_sse_events(monkeypatch):
     assert event_names[1] == "verdicts"
     assert "token" in event_names
     assert event_names[-2:] == ["citations", "final"]
+
+
+def test_application_registers_chat_and_trace_routes():
+    from app.main import app
+
+    paths = set(app.openapi()["paths"])
+
+    assert "/api/v1/chat" in paths
+    assert "/api/v1/chat/stream" in paths
+    assert "/api/v1/traces/report" in paths
 
 
 def test_chat_endpoint_returns_429_after_session_request_limit(monkeypatch):
