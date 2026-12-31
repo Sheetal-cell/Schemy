@@ -19,6 +19,7 @@ import { Badge, Button, Card, CardContent, CardHeader, EmptyState, Reveal, Skele
 import { CitationChip } from '@/features/evidence'
 import { useSchemeDetail, useSchemeRulesDetail } from '@/features/schemes'
 import { useUiStore } from '@/store/uiStore'
+import { IS_NO_LLM_DEMO } from '@/utils/constants'
 
 export default function SchemeDetailPage(): React.ReactElement {
   const { schemeId } = useParams<{ schemeId: string }>()
@@ -73,6 +74,8 @@ export default function SchemeDetailPage(): React.ReactElement {
       navigate(
         `/assistant?evaluate=${encodeURIComponent(scheme.source_id)}&name=${encodeURIComponent(scheme.scheme_name)}`,
       )
+    } else if (IS_NO_LLM_DEMO) {
+      navigate('/assistant')
     } else {
       navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
     }

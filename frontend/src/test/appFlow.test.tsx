@@ -3,23 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '@/app/App'
 import { AppProviders } from '@/app/providers'
 import { queryClient } from '@/app/queryClient'
+import i18n from '@/i18n'
 import { useChatStore } from '@/store/chatStore'
 import { usePdfStore } from '@/store/pdfStore'
 import { SAMPLE_FAMILIES, useProfileStore } from '@/store/profileStore'
 import { useUiStore } from '@/store/uiStore'
-
-function createSseStream(events: Array<{ event: string; data: unknown }>): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder()
-  const payload = events
-    .map((item) => `event: ${item.event}\ndata: ${JSON.stringify(item.data)}\n\n`)
-    .join('')
-  return new ReadableStream({
-    start(controller) {
-      controller.enqueue(encoder.encode(payload))
-      controller.close()
-    },
-  })
-}
 
 describe('SchemeGuide Integrated Frontend Journeys', () => {
   beforeEach(() => {
@@ -62,121 +50,54 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Find Scholarships/i })[0])
 
     await waitFor(() => {
-      expect(screen.getByRole('navigation', { name: /Primary navigation/i })).toBeInTheDocument()
-      expect(screen.getByPlaceholderText(/Ask about scholarship eligibility/i)).toBeInTheDocument()
+      const nav = screen.getByRole('navigation', { name: /Primary navigation/i })
+      expect(nav).toBeInTheDocument()
+      expect(within(nav).queryByText(/PDF Review/i)).not.toBeInTheDocument()
+      expect(screen.getByText(/Eligibility Checker \(Deterministic Rule Engine\)/i)).toBeInTheDocument()
+      expect(screen.queryByPlaceholderText(/Ask about scholarship eligibility/i)).not.toBeInTheDocument()
     })
   })
 
-  it('streams real backend SSE chat response, renders verdict + citation, and resets on New Case', async () => {
+  it('runs no-LLM rule-engine evaluation, shows Quote found on page in EN/HI, opens PDF citation, and clears results', async () => {
     window.history.pushState({}, '', '/assistant')
     useProfileStore.getState().loadSampleFamily(SAMPLE_FAMILIES[0].id)
 
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.endsWith('/chat/stream')) {
-        return new Response(
-          createSseStream([
-            { event: 'meta', data: { trace_id: 'trace-123', mode: 'ELIGIBILITY', lang: 'en' } },
-            {
-              event: 'verdicts',
-              data: {
-                verdicts: [
-                  {
-                    scheme_id: 'csss_college_university_guidelines',
-                    scheme_name: 'PM-USP CSSS',
-                    authority: 'Ministry of Education',
-                    verdict: 'ELIGIBLE',
-                    rules_verified: true,
-                    conditions: [
-                      {
-                        condition_id: 'family_income_up_to_4_5_lakh',
-                        label: 'family_income_up_to_4_5_lakh',
-                        status: 'PASS',
-                        required: '<= 450000',
-                        user_value: 400000,
-                        citation_id: 'c1',
-                        source_chunk_id: 'csss:p2:c1',
-                      },
-                    ],
-                    missing_slots: [],
-                    required_documents: ['Income certificate'],
-                    official_url: 'https://scholarships.gov.in/',
-                  },
-                ],
-              },
-            },
-            { event: 'token', data: { delta: 'Verified eligible [1].' } },
-            {
-              event: 'citations',
-              data: {
-                citations: [
-                  {
-                    citation_id: 'c1',
-                    source_chunk_id: 'csss:p2:c1',
-                    title: 'CSSS Guidelines',
-                    page: 2,
-                    url: 'https://scholarships.gov.in/',
-                  },
-                ],
-              },
-            },
-            {
-              event: 'final',
-              data: {
-                trace_id: 'trace-123',
-                mode: 'ELIGIBILITY',
-                lang: 'en',
-                answer_text: 'Verified eligible [1].',
-                verdicts: [
-                  {
-                    scheme_id: 'csss_college_university_guidelines',
-                    scheme_name: 'PM-USP CSSS',
-                    authority: 'Ministry of Education',
-                    verdict: 'ELIGIBLE',
-                    rules_verified: true,
-                    conditions: [
-                      {
-                        condition_id: 'family_income_up_to_4_5_lakh',
-                        label: 'family_income_up_to_4_5_lakh',
-                        status: 'PASS',
-                        required: '<= 450000',
-                        user_value: 400000,
-                        citation_id: 'c1',
-                        source_chunk_id: 'csss:p2:c1',
-                      },
-                    ],
-                    missing_slots: [],
-                    required_documents: ['Income certificate'],
-                    official_url: 'https://scholarships.gov.in/',
-                  },
-                ],
-                citations: [
-                  {
-                    citation_id: 'c1',
-                    source_chunk_id: 'csss:p2:c1',
-                    title: 'CSSS Guidelines',
-                    page: 2,
-                    url: 'https://scholarships.gov.in/',
-                  },
-                ],
-                disclaimer: 'This is informational. Confirm on the official site.',
-                usage: {
-                  prompt_tokens: 120,
-                  completion_tokens: 24,
-                  latency_ms: 240,
-                  ttft_ms: 80,
-                  est_cost_usd: 0,
-                },
-              },
-            },
-          ]),
-          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
-        )
-      }
-      if (url.includes('/citations/csss%3Ap2%3Ac1')) {
+      if (url.endsWith('/eligibility/evaluate')) {
         return new Response(
           JSON.stringify({
-            chunk_id: 'csss:p2:c1',
+            verdicts: [
+              {
+                scheme_id: 'csss_college_university_guidelines',
+                scheme_name: 'PM-USP CSSS',
+                authority: 'Ministry of Education',
+                verdict: 'ELIGIBLE',
+                rules_verified: true,
+                conditions: [
+                  {
+                    condition_id: 'family_income_up_to_4_5_lakh',
+                    label: 'family_income_up_to_4_5_lakh',
+                    status: 'PASS',
+                    required: '<= 450000',
+                    user_value: 400000,
+                    citation_id: null,
+                    source_chunk_id: 'csss_college_university_guidelines:p2:c1',
+                  },
+                ],
+                missing_slots: [],
+                required_documents: ['Income certificate'],
+                official_url: 'https://scholarships.gov.in/',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      if (url.includes('/citations/csss_college_university_guidelines%3Ap2%3Ac1')) {
+        return new Response(
+          JSON.stringify({
+            chunk_id: 'csss_college_university_guidelines:p2:c1',
             source_id: 'csss_college_university_guidelines',
             scheme_name: 'PM-USP CSSS',
             authority: 'Ministry of Education',
@@ -195,6 +116,12 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         )
       }
+      if (url.endsWith('/documents/csss_college_university_guidelines/pdf')) {
+        return new Response('%PDF-1.4 fake pdf', {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        })
+      }
       return new Response(JSON.stringify({ status: 'ok', db: 'ok', models_loaded: false, corpus_version: null, mock_mode: false }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -207,19 +134,46 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
       </AppProviders>,
     )
 
-    const composer = await screen.findByPlaceholderText(/Ask about scholarship eligibility/i)
-    fireEvent.change(composer, { target: { value: 'Am I eligible for CSSS?' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
+    const evalBtns = await screen.findAllByRole('button', { name: /Evaluate Eligibility \(Rule Engine\)/i })
+    fireEvent.click(evalBtns[0])
 
     await waitFor(() => {
       expect(screen.getByText('PM-USP CSSS')).toBeInTheDocument()
+      expect(screen.getByText(/Quote found on page/i)).toBeInTheDocument()
       expect(screen.getByText(/Annual Family Income Up to ₹4,50,000/i)).toBeInTheDocument()
     })
 
-    expect(fetchMock).toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/eligibility/evaluate'),
+      expect.objectContaining({ method: 'POST' }),
+    )
 
-    // Reset via New Case button
-    fireEvent.click(screen.getByRole('button', { name: /New Case/i }))
+    // Switch to Hindi and confirm translated label
+    await i18n.changeLanguage('hi')
+    expect(await screen.findByText(/पृष्ठ पर उद्धरण मिला/i)).toBeInTheDocument()
+    await i18n.changeLanguage('en')
+
+    // Click citation to open PDF Evidence drawer
+    fireEvent.click(screen.getByRole('button', { name: /Open citation 1/i }))
+    const excerpts = await screen.findAllByText(
+      /Annual family income shall not exceed Rs\. 4\.5 lakh\./i,
+    )
+    expect(excerpts.length).toBeGreaterThanOrEqual(1)
+
+    // Verify Evidence PDF Zoom + Open Page Fullscreen + Widen Drawer controls
+    const zoomInBtns = await screen.findAllByRole('button', { name: /Zoom in PDF/i })
+    expect(screen.getAllByText('100%').length).toBeGreaterThanOrEqual(1)
+    fireEvent.click(zoomInBtns[0])
+    expect(screen.getAllByText('125%').length).toBeGreaterThanOrEqual(1)
+    expect(
+      screen.getAllByRole('link', { name: /Open Page 2 Fullscreen/i })[0],
+    ).toHaveAttribute('href', expect.stringContaining('#page=2'))
+    const widenBtn = screen.getByRole('button', { name: /Widen evidence panel/i })
+    fireEvent.click(widenBtn)
+    expect(useUiStore.getState().evidenceExpanded).toBe(true)
+
+    // Reset via Clear Results button
+    fireEvent.click(screen.getByRole('button', { name: /Clear Results/i }))
     await waitFor(() => {
       expect(screen.queryByText('PM-USP CSSS')).not.toBeInTheDocument()
     })
@@ -271,184 +225,41 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     expect(screen.getByRole('button', { name: /Collapse sidebar/i })).toBeInTheDocument()
   })
 
-  it('prompts Google sign-in when unauthenticated on /pdf and executes 5-step PDF workflow when authenticated', async () => {
+  it('hides /pdf upload route in no-LLM demo mode and renders real evaluation metrics on /eval', async () => {
     window.history.pushState({}, '', '/pdf')
-
-    let authed = false
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = typeof input === 'string' ? input : input.toString()
-      const method = (init?.method ?? 'GET').toUpperCase()
-
-      if (url.endsWith('/auth/me')) {
-        return new Response(
-          JSON.stringify(
-            authed
-              ? {
-                authenticated: true,
-                login_available: true,
-                user: {
-                  sub: 'user-1',
-                  email: 'student@example.com',
-                  name: 'Test Student',
-                  picture: null,
-                },
-              }
-              : { authenticated: false, login_available: false, user: null },
-          ),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-
-      if (url.endsWith('/pdf-sessions') && method === 'POST') {
-        return new Response(
-          JSON.stringify({
-            session_id: 'pdf-sess-1',
-            filename: 'scholarship.pdf',
-            page_count: 3,
-            extracted_text_chars: 1200,
-            max_file_size_bytes: 15 * 1024 * 1024,
-            max_pages: 100,
-            expires_after_seconds: 1800,
-            security_scan: { has_warnings: false, warnings: [] },
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-
-      if (url.endsWith('/pdf-sessions/pdf-sess-1/draft') && method === 'POST') {
-        return new Response(
-          JSON.stringify({
-            stage: 'questions',
-            question: 'What is the income limit?',
-            draft_claims: [
-              {
-                claim_id: 'claim-1',
-                text: 'Annual income limit is Rs. 4.5 lakh.',
-                citation: { page: 2, quote: 'Annual income limit is Rs. 4.5 lakh.' },
-              },
-            ],
-            missing_questions: [{ id: 'q1', question: 'What is your family income?' }],
-            security_warnings: [],
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-
-      if (url.endsWith('/pdf-sessions/pdf-sess-1/verdict') && method === 'POST') {
-        return new Response(
-          JSON.stringify({
-            status: 'DRAFT',
-            outcome: 'INDETERMINATE',
-            summary: 'Income appears within Rs. 4.5 lakh based on user input.',
-            question: 'What is the income limit?',
-            document_claims: [
-              {
-                claim_id: 'claim-1',
-                text: 'Annual income limit is Rs. 4.5 lakh.',
-                citation: { page: 2, quote: 'Annual income limit is Rs. 4.5 lakh.' },
-              },
-            ],
-            user_provided_information: [
-              { question_id: 'q1', question: 'What is your family income?', answer: '350000' },
-            ],
-            assumptions: [],
-            missing_information: [],
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-
-      if (url.endsWith('/pdf-sessions/pdf-sess-1/verify') && method === 'POST') {
-        return new Response(
-          JSON.stringify({
-            status: 'Verified',
-            verified_claims: 1,
-            total_claims: 1,
-            claims: [
-              {
-                claim_id: 'claim-1',
-                claim: 'Annual income limit is Rs. 4.5 lakh.',
-                citation_page: 2,
-                quoted_text: 'Annual income limit is Rs. 4.5 lakh.',
-                status: 'Verified',
-                reason: 'Exact quote matched on page 2',
-              },
-            ],
-            user_provided_information: [
-              { question_id: 'q1', answer: '350000', status: 'USER_SUPPLIED_UNVERIFIED' },
-            ],
-            verified_by: 'separate_verifier_call',
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-
-      if (url.endsWith('/pdf-sessions/pdf-sess-1') && method === 'DELETE') {
-        return new Response(null, { status: 204 })
-      }
-
-      return new Response(JSON.stringify({ status: 'ok', db: 'ok', models_loaded: false, corpus_version: null, mock_mode: false }), {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ authenticated: false, login_available: false, user: null }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
-      })
-    })
+      }),
+    )
 
-    const { unmount } = render(
+    render(
       <AppProviders>
         <App />
       </AppProviders>,
     )
 
+    // /pdf redirects to the no-LLM Eligibility Checker
     expect(
-      await screen.findByText(/Sign in with Google for Ephemeral PDF Review/i),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sign in with Google/i })).toBeDisabled()
-
-    unmount()
-    queryClient.clear()
-    authed = true
-
-    const { container } = render(
-      <AppProviders>
-        <App />
-      </AppProviders>,
-    )
-
-    expect(await screen.findByText(/Welcome to Schemy/i, {}, { timeout: 4000 })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Continue/i }))
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-    expect(await screen.findByText(/1\. Upload PDF Document/i, {}, { timeout: 4000 })).toBeInTheDocument()
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
-    const pdfFile = new File(['%PDF-1.4 fake'], 'scholarship.pdf', { type: 'application/pdf' })
-    fireEvent.change(fileInput, { target: { files: [pdfFile] } })
-
-    fireEvent.click(await screen.findByRole('button', { name: /Upload & Start Session/i }))
-    expect(await screen.findByText(/Session Active/i)).toBeInTheDocument()
-    expect(screen.getByText('scholarship.pdf')).toBeInTheDocument()
-
-    const qInput = screen.getByPlaceholderText(/What would you like to check or summarize/i)
-    fireEvent.change(qInput, { target: { value: 'What is the income limit?' } })
-    fireEvent.click(screen.getByRole('button', { name: /Extract Draft/i }))
-
-    expect(await screen.findByText(/Annual income limit is Rs\. 4\.5 lakh\./i)).toBeInTheDocument()
-
-    const answerInput = screen.getByPlaceholderText(/Type your answer/i)
-    fireEvent.change(answerInput, { target: { value: '350000' } })
-    fireEvent.click(screen.getByRole('button', { name: /Generate Draft Summary/i }))
-
-    expect(
-      await screen.findByText(/Income appears within Rs\. 4\.5 lakh based on user input\./i),
+      await screen.findByText(/Eligibility Checker \(Deterministic Rule Engine\)/i),
     ).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Verify Quotes & Pages/i }))
-    expect(await screen.findByText(/1\/1 verified/i)).toBeInTheDocument()
+    // Navigate to /eval and verify recorded benchmark metrics appear
+    const primaryNav = within(screen.getByRole('navigation', { name: /Primary navigation/i }))
+    fireEvent.click(primaryNav.getByRole('link', { name: /Evaluation/i }))
 
-    fireEvent.click(screen.getByRole('button', { name: /Clear Session/i }))
-    await waitFor(() => {
-      expect(screen.getByText(/1\. Upload PDF Document/i)).toBeInTheDocument()
-    })
+    expect(await screen.findByText(/CSSS Extraction & Verdict Runs/i)).toBeInTheDocument()
+    expect(screen.getByText(/Qwen 2\.5 7B \(Run 5\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/63\.2 s/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/9\/30/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/p50 0\.164 ms/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText(/Track C Security, Verifier & Pipeline Latency/i)).toBeInTheDocument()
+    expect(screen.getByText(/Track A Live Multilingual Retrieval Benchmark/i)).toBeInTheDocument()
+    expect(screen.getByText('0.2556')).toBeInTheDocument()
+    expect(screen.getByText('26 / 26')).toBeInTheDocument()
+    expect(screen.getByText('10 / 10')).toBeInTheDocument()
+    expect(screen.getByText(/AMD Ryzen 7 7735HS/i)).toBeInTheDocument()
   })
 
   it('renders trace metrics from /api/v1/traces/report and shows router-not-mounted message on 404', async () => {
@@ -507,75 +318,50 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     expect(screen.getByText(/planned for a future update/i)).toBeInTheDocument()
   })
 
-  it('renders single missing-info slot_request prompt in chat and submits answer for recheck', async () => {
+  it('evaluates newly added ST Fellowship course_type (phd) with translated rule labels', async () => {
     window.history.pushState({}, '', '/assistant')
-    let callCount = 0
+    useProfileStore.getState().loadSampleFamily('st_fellowship_eligible')
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    let submittedCourseType: string | null = null
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.endsWith('/chat/stream')) {
-        callCount += 1
-        if (callCount === 1) {
-          return new Response(
-            createSseStream([
-              { event: 'meta', data: { trace_id: 'trace-slot-1', mode: 'ELIGIBILITY', lang: 'en' } },
-              {
-                event: 'slot_request',
-                data: {
-                  slot: 'annual_family_income_inr',
-                  question: 'What is your annual family income in INR?',
-                  input_type: 'number',
-                },
-              },
-              {
-                event: 'final',
-                data: {
-                  mode: 'ELIGIBILITY',
-                  lang: 'en',
-                  answer_text: 'Please share your annual family income so I can check eligibility.',
-                  verdicts: [],
-                  citations: [],
-                  slot_question: {
-                    slot: 'annual_family_income_inr',
-                    question: 'What is your annual family income in INR?',
-                    input_type: 'number',
-                  },
-                  disclaimer: 'Verify on official portal.',
-                  usage: {
-                    prompt_tokens: 100,
-                    completion_tokens: 40,
-                    est_cost_usd: 0.0004,
-                    latency_ms: 85,
-                  },
-                  trace_id: 'trace-slot-1',
-                },
-              },
-            ]),
-            { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
-          )
-        }
+      if (url.endsWith('/eligibility/evaluate')) {
+        const body = JSON.parse(String(init?.body ?? '{}'))
+        submittedCourseType = body?.profile?.course_type ?? null
         return new Response(
-          createSseStream([
-            {
-              event: 'final',
-              data: {
-                mode: 'ELIGIBILITY',
-                lang: 'en',
-                answer_text: 'Thank you. Rechecking your eligibility now.',
-                verdicts: [],
-                citations: [],
-                disclaimer: 'Verify on official portal.',
-                usage: {
-                  prompt_tokens: 90,
-                  completion_tokens: 30,
-                  est_cost_usd: 0.0003,
-                  latency_ms: 70,
-                },
-                trace_id: 'trace-slot-2',
+          JSON.stringify({
+            verdicts: [
+              {
+                scheme_id: 'st_national_fellowship_scholarship',
+                scheme_name: 'National Fellowship and Scholarship for Higher Education of ST Students',
+                authority: 'Ministry of Tribal Affairs, Government of India',
+                verdict: 'ELIGIBLE',
+                rules_verified: true,
+                conditions: [
+                  {
+                    condition_id: 'research_course',
+                    label: 'research_course',
+                    status: 'PASS',
+                    required: "in ['mphil', 'phd', 'mphil_phd']",
+                    user_value: 'phd',
+                    source_chunk_id: 'st_national_fellowship_scholarship:todo',
+                  },
+                  {
+                    condition_id: 'pg_marks',
+                    label: 'pg_marks',
+                    status: 'PASS',
+                    required: '>= 55',
+                    user_value: 62,
+                    source_chunk_id: 'st_national_fellowship_scholarship:todo',
+                  },
+                ],
+                missing_slots: [],
+                required_documents: [],
+                official_url: 'https://tribal.nic.in/KnowledgeHub.aspx',
               },
-            },
-          ]),
-          { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
         )
       }
       return new Response(JSON.stringify({ status: 'ok', db: 'ok', models_loaded: false, corpus_version: null, mock_mode: false }), {
@@ -590,18 +376,14 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
       </AppProviders>,
     )
 
-    const composer = await screen.findByPlaceholderText(/Ask about scholarship eligibility/i)
-    fireEvent.change(composer, { target: { value: 'Check my eligibility' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
+    const evalBtns = await screen.findAllByRole('button', { name: /Evaluate Eligibility \(Rule Engine\)/i })
+    fireEvent.click(evalBtns[0])
 
-    const slotInput = await screen.findByLabelText('What is your annual family income in INR?')
-    fireEvent.change(slotInput, { target: { value: '300000' } })
-    fireEvent.click(screen.getByRole('button', { name: /Apply & Check/i }))
-
-    await waitFor(() => {
-      expect(callCount).toBe(2)
-      expect(useProfileStore.getState().profile.annual_family_income_inr).toBe(300000)
-    })
+    expect(
+      await screen.findByText(/M\.Phil\. \/ Ph\.D\. Research Course/i),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Postgraduate Marks ≥ 55%/i)).toBeInTheDocument()
+    expect(submittedCourseType).toBe('phd')
   })
 
   it('switches light/dark theme and sound mute toggle cleanly on landing header', () => {

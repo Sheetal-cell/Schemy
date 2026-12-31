@@ -5,6 +5,7 @@ import {
   SAMPLE_FAMILIES,
   useProfileStore,
 } from '@/store/profileStore'
+import { PROFILE_CATEGORIES } from '@/utils/constants'
 import { parseBoundedNumber } from '@/utils/validators'
 
 describe('profileStore (14 fields, sample families, memory-only privacy)', () => {
@@ -27,6 +28,11 @@ describe('profileStore (14 fields, sample families, memory-only privacy)', () =>
     state.setField('annual_family_income_inr', 240000)
     state.setField('study_mode', 'regular')
     state.setField('class_12_above_80th_percentile', true)
+
+    expect(PROFILE_CATEGORIES).toContain('EBC')
+    expect(PROFILE_CATEGORIES).toContain('DNT')
+    state.setField('category', 'EBC')
+    expect(useProfileStore.getState().profile.category).toBe('EBC')
 
     expect(useProfileStore.getState().profile.study_mode).toBe('regular')
     expect(countFilledProfileFields(useProfileStore.getState().profile)).toBe(4)

@@ -3,7 +3,7 @@ import { ExternalLink, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BrandLogo } from '@/components/shared/BrandLogo'
-import { OFFICIAL_PORTAL_URL, REPOSITORY_URL } from '@/utils/constants'
+import { IS_NO_LLM_DEMO, OFFICIAL_PORTAL_URL, REPOSITORY_URL } from '@/utils/constants'
 
 interface DeveloperProfile {
   readonly id: string
@@ -131,14 +131,16 @@ export function Footer(): React.ReactElement {
             <ul className="space-y-2 text-sm text-ink-secondary">
               <li>
                 <Link to="/assistant" className="hover:text-accent-primary">
-                  {t('nav.chat')}
+                  {t(IS_NO_LLM_DEMO ? 'nav.eligibilityChecker' : 'nav.chat')}
                 </Link>
               </li>
-              <li>
-                <Link to="/pdf" className="hover:text-accent-primary">
-                  {t('nav.pdfReview')}
-                </Link>
-              </li>
+              {!IS_NO_LLM_DEMO && (
+                <li>
+                  <Link to="/pdf" className="hover:text-accent-primary">
+                    {t('nav.pdfReview')}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link to="/schemes" className="hover:text-accent-primary">
                   {t('nav.schemes')}

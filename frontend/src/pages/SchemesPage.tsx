@@ -21,6 +21,7 @@ import { SchemeCard, useRetrievalSearch, useSchemesCatalog, useSchemesList } fro
 import { useDebounce } from '@/hooks/useDebounce'
 import { useChatStore } from '@/store/chatStore'
 import { useUiStore } from '@/store/uiStore'
+import { IS_NO_LLM_DEMO } from '@/utils/constants'
 
 const STATUS_OPTIONS = [
   'verified',
@@ -78,6 +79,8 @@ export default function SchemesPage(): React.ReactElement {
       navigate(
         `/assistant?evaluate=${encodeURIComponent(scheme.source_id)}&name=${encodeURIComponent(scheme.scheme_name)}`,
       )
+    } else if (IS_NO_LLM_DEMO) {
+      navigate('/assistant')
     } else {
       navigate(`/assistant?check=${encodeURIComponent(scheme.scheme_name)}`)
     }
@@ -86,7 +89,8 @@ export default function SchemesPage(): React.ReactElement {
   const handlePassageSearch = (e: React.FormEvent) => {
     e.preventDefault()
     if (!passageQuery.trim()) return
-    retrievalMutation.mutate({ query: passageQuery.trim(), top_k: 5, candidate_k: 50 })
+    // Match backend `rerank_candidate_k = 4` so all returned hits receive rerank scores.
+    retrievalMutation.mutate({ query: passageQuery.trim(), top_k: 4, candidate_k: 50 })
   }
 
   const errorMessage = isError ? normalizeApiError(error).message : null
@@ -178,7 +182,7 @@ export default function SchemesPage(): React.ReactElement {
                   const trimmed = spoken.trim()
                   if (trimmed) {
                     setPassageQuery(trimmed)
-                    retrievalMutation.mutate({ query: trimmed, top_k: 5, candidate_k: 50 })
+                    retrievalMutation.mutate({ query: trimmed, top_k: 4, candidate_k: 50 })
                   }
                 }}
               />

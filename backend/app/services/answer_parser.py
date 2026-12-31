@@ -73,6 +73,8 @@ SYNONYMS = {
     "correspondence": ["correspondence", "पत्राचार"],
     "GEN": ["general", "gen", "unreserved", "सामान्य"],
     "OBC": ["obc"],
+    "EBC": ["ebc"],
+    "DNT": ["dnt"],
     "SC": ["scheduled caste", "sc"],
     "ST": ["scheduled tribe", "st"],
     "EWS": ["ews"],

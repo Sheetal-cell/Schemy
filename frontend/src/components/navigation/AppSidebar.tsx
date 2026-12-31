@@ -21,6 +21,7 @@ import { SidebarAuthStatus } from '@/features/auth'
 import { useChatStore } from '@/store/chatStore'
 import { useUiStore } from '@/store/uiStore'
 import { cn } from '@/utils/cn'
+import { IS_NO_LLM_DEMO } from '@/utils/constants'
 import { playUiSound } from '@/utils/soundFx'
 
 interface NavItem {
@@ -30,8 +31,12 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/assistant', labelKey: 'nav.chat', icon: MessageSquareText },
-  { to: '/pdf', labelKey: 'nav.pdfReview', icon: FileUp },
+  {
+    to: '/assistant',
+    labelKey: IS_NO_LLM_DEMO ? 'nav.eligibilityChecker' : 'nav.chat',
+    icon: MessageSquareText,
+  },
+  ...(IS_NO_LLM_DEMO ? [] : [{ to: '/pdf', labelKey: 'nav.pdfReview', icon: FileUp }]),
   { to: '/schemes', labelKey: 'nav.schemes', icon: BookOpen },
   { to: '/trace', labelKey: 'nav.traces', icon: Activity },
   { to: '/eval', labelKey: 'nav.eval', icon: BarChart3 },

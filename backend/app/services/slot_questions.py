@@ -59,7 +59,7 @@ QUESTIONS = {
         "en": "Which category do you belong to?",
         "hi": "आप किस श्रेणी से हैं?",
         "input_type": "select",
-        "options": ["GEN", "OBC", "SC", "ST", "EWS"],
+        "options": ["GEN", "OBC", "EBC", "DNT", "SC", "ST", "EWS"],
     },
     "gender": {
         "en": "What is your gender?",
