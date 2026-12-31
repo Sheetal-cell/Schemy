@@ -730,4 +730,34 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
       delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition
     }
   })
+
+  it('renders backend string[] slot options as labeled dropdown choices and submits parser-safe values', async () => {
+    const { SlotPrompt } = await import('@/features/chat/components/SlotPrompt')
+    const onApply = vi.fn()
+
+    render(
+      <AppProviders>
+        <SlotPrompt
+          slot={{
+            slot: 'class_level',
+            question: 'Which level are you studying at?',
+            input_type: 'select',
+            options: ['class_10', 'class_12', 'ug', 'pg', 'diploma'],
+          }}
+          onApplyAndRecheck={onApply}
+        />
+      </AppProviders>,
+    )
+
+    const select = screen.getByRole('combobox', {
+      name: /Which level are you studying at/i,
+    })
+    expect(within(select).getByRole('option', { name: /Undergraduate \(UG\)/i })).toHaveValue('ug')
+    expect(within(select).getByRole('option', { name: /Class 10/i })).toHaveValue('class_10')
+
+    fireEvent.change(select, { target: { value: 'ug' } })
+    fireEvent.click(screen.getByRole('button', { name: /Apply & Check/i }))
+
+    expect(onApply).toHaveBeenCalledWith('Class / Course Level: Undergraduate (UG)')
+  })
 })
