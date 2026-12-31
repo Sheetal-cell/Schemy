@@ -1,0 +1,1615 @@
+{
+  "k": 5,
+  "candidate_k": 50,
+  "machine": "Intel Core i3-1115G4, 7.8GB RAM, Windows 11",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "models": {
+    "config_version": 1,
+    "embedding": {
+      "provider": "huggingface_transformers",
+      "model_id": "intfloat/multilingual-e5-small",
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "dimension": 384,
+      "max_sequence_length": 512,
+      "query_prefix": "query: ",
+      "passage_prefix": "passage: ",
+      "pooling": "average",
+      "normalize_embeddings": true
+    },
+    "reranker": {
+      "provider": "huggingface_transformers",
+      "model_id": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+      "max_sequence_length": 512,
+      "normalize_scores": false
+    },
+    "inference": {
+      "device": "cpu",
+      "model_cache_dir": "/models/cache",
+      "fake_models": false
+    }
+  },
+  "timing": "sequential end-to-end search, warm/cold mixed; excludes retriever initialization; nearest-rank percentiles",
+  "summary": [
+    {
+      "language": "all",
+      "method": "bm25",
+      "n": 24,
+      "recall_at_k": 0.375,
+      "mrr_at_k": 0.16597222222222222,
+      "p50_ms": 39.498900063335896,
+      "p95_ms": 531.3792999368161
+    },
+    {
+      "language": "all",
+      "method": "vector",
+      "n": 24,
+      "recall_at_k": 0.375,
+      "mrr_at_k": 0.16666666666666666,
+      "p50_ms": 3923.4817000105977,
+      "p95_ms": 15007.625699974597
+    },
+    {
+      "language": "all",
+      "method": "hybrid",
+      "n": 24,
+      "recall_at_k": 0.5,
+      "mrr_at_k": 0.22430555555555556,
+      "p50_ms": 2072.9863001033664,
+      "p95_ms": 3235.120999859646
+    },
+    {
+      "language": "all",
+      "method": "hybrid_rerank",
+      "n": 24,
+      "recall_at_k": 0.5,
+      "mrr_at_k": 0.25555555555555554,
+      "p50_ms": 41658.10150001198,
+      "p95_ms": 110071.07600010931
+    },
+    {
+      "language": "en",
+      "method": "bm25",
+      "n": 8,
+      "recall_at_k": 0.5,
+      "mrr_at_k": 0.23333333333333334,
+      "p50_ms": 39.705999894067645,
+      "p95_ms": 531.3792999368161
+    },
+    {
+      "language": "en",
+      "method": "vector",
+      "n": 8,
+      "recall_at_k": 0.25,
+      "mrr_at_k": 0.1875,
+      "p50_ms": 4524.246199987829,
+      "p95_ms": 18342.988800024614
+    },
+    {
+      "language": "en",
+      "method": "hybrid",
+      "n": 8,
+      "recall_at_k": 0.625,
+      "mrr_at_k": 0.2375,
+      "p50_ms": 2480.0529999192804,
+      "p95_ms": 3235.120999859646
+    },
+    {
+      "language": "en",
+      "method": "hybrid_rerank",
+      "n": 8,
+      "recall_at_k": 0.625,
+      "mrr_at_k": 0.3625,
+      "p50_ms": 34651.66449989192,
+      "p95_ms": 110071.07600010931
+    },
+    {
+      "language": "hi",
+      "method": "bm25",
+      "n": 8,
+      "recall_at_k": 0.125,
+      "mrr_at_k": 0.041666666666666664,
+      "p50_ms": 29.63789994828403,
+      "p95_ms": 92.83820004202425
+    },
+    {
+      "language": "hi",
+      "method": "vector",
+      "n": 8,
+      "recall_at_k": 0.25,
+      "mrr_at_k": 0.07291666666666666,
+      "p50_ms": 3816.1981999874115,
+      "p95_ms": 15007.625699974597
+    },
+    {
+      "language": "hi",
+      "method": "hybrid",
+      "n": 8,
+      "recall_at_k": 0.25,
+      "mrr_at_k": 0.05625,
+      "p50_ms": 1901.3612000271678,
+      "p95_ms": 5847.888799849898
+    },
+    {
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "n": 8,
+      "recall_at_k": 0.25,
+      "mrr_at_k": 0.0875,
+      "p50_ms": 41658.10150001198,
+      "p95_ms": 81641.1332001444
+    },
+    {
+      "language": "hi-Latn",
+      "method": "bm25",
+      "n": 8,
+      "recall_at_k": 0.5,
+      "mrr_at_k": 0.22291666666666665,
+      "p50_ms": 46.260799979791045,
+      "p95_ms": 628.6180000752211
+    },
+    {
+      "language": "hi-Latn",
+      "method": "vector",
+      "n": 8,
+      "recall_at_k": 0.625,
+      "mrr_at_k": 0.23958333333333331,
+      "p50_ms": 3367.8903998807073,
+      "p95_ms": 10120.313400169834
+    },
+    {
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "n": 8,
+      "recall_at_k": 0.625,
+      "mrr_at_k": 0.37916666666666665,
+      "p50_ms": 2072.9863001033664,
+      "p95_ms": 2557.955300202593
+    },
+    {
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "n": 8,
+      "recall_at_k": 0.625,
+      "mrr_at_k": 0.31666666666666665,
+      "p50_ms": 30655.7050999254,
+      "p95_ms": 122833.05840007961
+    }
+  ],
+  "queries": [
+    {
+      "id": "csss-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 5.238299956545234,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p7:c8",
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "csss_college_university_guidelines:p2:c2",
+        "csss_college_university_guidelines:p1:c3"
+      ]
+    },
+    {
+      "id": "csss-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 7635.855099884793,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "top_class_obc_college_guidelines:p1:c4",
+        "pms_sc:p8:c1",
+        "pms_sc:p13:c1"
+      ]
+    },
+    {
+      "id": "csss-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 1807.0434001274407,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "top_class_obc_college_guidelines:p1:c4",
+        "csss_college_university_guidelines:p1:c4",
+        "csss_2025_26_faq:p1:c8"
+      ]
+    },
+    {
+      "id": "csss-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 110071.07600010931,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "top_class_obc_college_guidelines:p1:c4",
+        "csss_college_university_guidelines:p1:c4",
+        "csss_2025_26_faq:p1:c8"
+      ]
+    },
+    {
+      "id": "csss-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 54.0839999448508,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p1:c1",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p4:c2"
+      ]
+    },
+    {
+      "id": "csss-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 12304.260700009763,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p4:c2",
+        "csss_2025_26_faq:p1:c4",
+        "pms_sc:p4:c1",
+        "pms_sc:p14:c1"
+      ]
+    },
+    {
+      "id": "csss-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2007.6655000448227,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p1:c4",
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p4:c2",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_college_university_guidelines:p1:c1"
+      ]
+    },
+    {
+      "id": "csss-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 62433.261499973014,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p4:c2",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_college_university_guidelines:p1:c1"
+      ]
+    },
+    {
+      "id": "csss-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "latency_ms": 405.8785999659449,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p1:c1",
+        "csss_2025_26_faq:p1:c7",
+        "st_national_fellowship_scholarship:p5:c2"
+      ]
+    },
+    {
+      "id": "csss-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 8470.265399897471,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "pms_sc:p4:c1",
+        "top_class_obc_college_guidelines:p1:c4",
+        "csss_college_university_guidelines:p1:c4"
+      ]
+    },
+    {
+      "id": "csss-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 1740.5752998311073,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_college_university_guidelines:p1:c1"
+      ]
+    },
+    {
+      "id": "csss-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 122833.05840007961,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c7",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_college_university_guidelines:p1:c1"
+      ]
+    },
+    {
+      "id": "pms-sc-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 531.3792999368161,
+      "retrieved_ids": [
+        "pms_st:p5:c2",
+        "st_national_overseas:p4:c2",
+        "st_national_fellowship_scholarship:p18:c1",
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p17:c5"
+      ]
+    },
+    {
+      "id": "pms-sc-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 18342.988800024614,
+      "retrieved_ids": [
+        "pms_sc:p7:c2",
+        "pms_sc:p15:c3",
+        "csss_2025_26_faq:p1:c7",
+        "top_class_obc_college_guidelines:p1:c4",
+        "st_national_overseas:p4:c1"
+      ]
+    },
+    {
+      "id": "pms-sc-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2599.3337999098003,
+      "retrieved_ids": [
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c1",
+        "pms_sc:p2:c2",
+        "top_class_obc_college_guidelines:p1:c4"
+      ]
+    },
+    {
+      "id": "pms-sc-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 89821.42630009912,
+      "retrieved_ids": [
+        "st_national_overseas:p4:c1",
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p18:c1",
+        "pms_sc:p2:c2",
+        "top_class_obc_college_guidelines:p1:c4"
+      ]
+    },
+    {
+      "id": "pms-sc-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 39.498900063335896,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "pms_sc:p15:c3",
+        "csss_2025_26_faq:p2:c1",
+        "pms_sc:p7:c2",
+        "csss_2025_26_faq:p1:c8"
+      ]
+    },
+    {
+      "id": "pms-sc-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 3816.1981999874115,
+      "retrieved_ids": [
+        "pms_sc:p7:c2",
+        "pms_sc:p15:c3",
+        "csss_2025_26_faq:p1:c7",
+        "st_national_overseas:p4:c1",
+        "top_class_obc_college_guidelines:p1:c4"
+      ]
+    },
+    {
+      "id": "pms-sc-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 1752.8637999203056,
+      "retrieved_ids": [
+        "pms_sc:p15:c3",
+        "pms_sc:p7:c2",
+        "pms_sc:p2:c2",
+        "top_class_obc_college_guidelines:p1:c4",
+        "csss_2025_26_faq:p2:c1"
+      ]
+    },
+    {
+      "id": "pms-sc-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 46432.58249992505,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c4",
+        "pms_sc:p7:c2",
+        "pms_sc:p15:c3",
+        "pms_sc:p2:c2",
+        "csss_2025_26_faq:p2:c1"
+      ]
+    },
+    {
+      "id": "pms-sc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 35.43410007841885,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "pms-sc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 3367.8903998807073,
+      "retrieved_ids": [
+        "pms_sc:p7:c2",
+        "st_national_overseas:p4:c1",
+        "csss_2025_26_faq:p1:c7",
+        "top_class_obc_college_guidelines:p1:c4",
+        "pms_sc:p2:c2"
+      ]
+    },
+    {
+      "id": "pms-sc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 1753.2220999710262,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "pms_st:p5:c2",
+        "st_national_overseas:p4:c1",
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "pms-sc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 26135.784400161356,
+      "retrieved_ids": [
+        "pms_st:p5:c2",
+        "st_national_overseas:p4:c1",
+        "pms_sc:p15:c3",
+        "pms_sc:p2:c2",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "pms-st-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 26.73150016926229,
+      "retrieved_ids": [
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c2",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p12:c3"
+      ]
+    },
+    {
+      "id": "pms-st-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 3427.7202000375837,
+      "retrieved_ids": [
+        "st_national_overseas:p4:c1",
+        "pms_sc:p15:c3",
+        "top_class_obc_college_guidelines:p1:c4",
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_overseas:p4:c2"
+      ]
+    },
+    {
+      "id": "pms-st-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 3235.120999859646,
+      "retrieved_ids": [
+        "st_national_overseas:p4:c1",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c2",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p5:c2"
+      ]
+    },
+    {
+      "id": "pms-st-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 34651.66449989192,
+      "retrieved_ids": [
+        "st_national_overseas:p4:c1",
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c2",
+        "pms_st:p5:c2"
+      ]
+    },
+    {
+      "id": "pms-st-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 21.54079987667501,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "pms_sc:p15:c3",
+        "st_national_overseas:p3:c5",
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2"
+      ]
+    },
+    {
+      "id": "pms-st-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2878.998599946499,
+      "retrieved_ids": [
+        "st_national_overseas:p4:c1",
+        "top_class_obc_college_guidelines:p1:c4",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_sc:p7:c2",
+        "st_national_overseas:p4:c2"
+      ]
+    },
+    {
+      "id": "pms-st-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 1878.9894001092762,
+      "retrieved_ids": [
+        "pms_sc:p15:c3",
+        "pms_sc:p2:c2",
+        "top_class_obc_college_guidelines:p1:c4",
+        "st_national_fellowship_scholarship:p7:c1",
+        "pms_st:p12:c3"
+      ]
+    },
+    {
+      "id": "pms-st-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 25889.303900068626,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c4",
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p7:c1",
+        "pms_sc:p2:c2",
+        "pms_st:p12:c3"
+      ]
+    },
+    {
+      "id": "pms-st-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 18.341199960559607,
+      "retrieved_ids": [
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c2",
+        "pms_st:p12:c3"
+      ]
+    },
+    {
+      "id": "pms-st-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 1868.211599998176,
+      "retrieved_ids": [
+        "st_national_overseas:p4:c1",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p18:c1",
+        "top_class_obc_college_guidelines:p1:c4"
+      ]
+    },
+    {
+      "id": "pms-st-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 1966.6067000944167,
+      "retrieved_ids": [
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c1",
+        "st_national_overseas:p4:c2"
+      ]
+    },
+    {
+      "id": "pms-st-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 50126.43629987724,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p18:c1",
+        "st_national_overseas:p4:c1",
+        "st_national_overseas:p4:c2"
+      ]
+    },
+    {
+      "id": "pms-st-docs-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 23.724500089883804,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p20:c2",
+        "st_national_overseas:p7:c6",
+        "st_national_fellowship_scholarship:p9:c2",
+        "pms_st:p12:c2",
+        "st_national_overseas:p7:c5"
+      ]
+    },
+    {
+      "id": "pms-st-docs-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 4524.246199987829,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c2",
+        "st_national_overseas:p6:c9",
+        "pms_st:p12:c2",
+        "pms_sc:p15:c3",
+        "pms_st:p12:c1"
+      ]
+    },
+    {
+      "id": "pms-st-docs-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 1831.7015999928117,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c2",
+        "pms_st:p12:c2",
+        "st_national_fellowship_scholarship:p20:c2",
+        "pms_sc:p15:c3",
+        "csss_2025_26_faq:p6:c1"
+      ]
+    },
+    {
+      "id": "pms-st-docs-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 33996.04750005528,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c2",
+        "st_national_fellowship_scholarship:p20:c2",
+        "pms_sc:p15:c3",
+        "pms_st:p12:c2",
+        "csss_2025_26_faq:p6:c1"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 92.83820004202425,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "pms_sc:p15:c3",
+        "st_national_overseas:p3:c5",
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 5342.541399877518,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c2",
+        "pms_st:p19:c1",
+        "pms_st:p12:c2",
+        "csss_college_university_guidelines:p4:c2",
+        "minority_scholarship_faq:p1:c2"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 1240.2214999310672,
+      "retrieved_ids": [
+        "pms_sc:p15:c3",
+        "pms_sc:p2:c2",
+        "st_national_overseas:p6:c9",
+        "st_national_fellowship_scholarship:p9:c2",
+        "pms_st:p12:c3"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 81641.1332001444,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c2",
+        "pms_sc:p15:c3",
+        "st_national_overseas:p6:c9",
+        "pms_sc:p2:c2",
+        "pms_st:p12:c3"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 89.58670007996261,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c5",
+        "pms_sc:p2:c2",
+        "pms_sc:p15:c3",
+        "st_national_fellowship_scholarship:p6:c5",
+        "st_national_fellowship_scholarship:p9:c2"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 8775.676699820906,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "st_national_fellowship_scholarship:p9:c2",
+        "csss_2025_26_faq:p1:c5",
+        "csss_2025_26_faq:p1:c2",
+        "csss_college_university_guidelines:p4:c2"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2332.3208999354392,
+      "retrieved_ids": [
+        "pms_sc:p2:c2",
+        "st_national_fellowship_scholarship:p9:c2",
+        "st_national_overseas:p3:c1",
+        "st_national_fellowship_scholarship:p2:c14",
+        "pms_st:p12:c2"
+      ]
+    },
+    {
+      "id": "pms-st-docs-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 53478.21020008996,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c2",
+        "st_national_fellowship_scholarship:p2:c14",
+        "pms_sc:p2:c2",
+        "st_national_overseas:p3:c1",
+        "pms_st:p12:c2"
+      ]
+    },
+    {
+      "id": "minority-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 111.4839999936521,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p7:c6",
+        "minority_scholarship_faq:p3:c2",
+        "csss_2025_26_faq:p6:c1",
+        "csss_2025_26_faq:p8:c1",
+        "csss_2025_26_faq:p5:c13"
+      ]
+    },
+    {
+      "id": "minority-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 12593.671799870208,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p9:c3",
+        "st_national_fellowship_scholarship:p20:c9",
+        "st_national_fellowship_scholarship:p21:c1",
+        "top_class_obc_college_guidelines:p4:c1",
+        "pms_sc:p10:c5"
+      ]
+    },
+    {
+      "id": "minority-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 3163.4614998474717,
+      "retrieved_ids": [
+        "minority_scholarship_faq:p7:c1",
+        "minority_scholarship_faq:p2:c2",
+        "csss_2025_26_faq:p5:c13",
+        "top_class_obc_college_guidelines:p3:c3",
+        "st_national_fellowship_scholarship:p10:c1"
+      ]
+    },
+    {
+      "id": "minority-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 90785.80390010029,
+      "retrieved_ids": [
+        "minority_scholarship_faq:p2:c2",
+        "top_class_obc_college_guidelines:p3:c3",
+        "minority_scholarship_faq:p7:c1",
+        "csss_2025_26_faq:p5:c13",
+        "st_national_fellowship_scholarship:p10:c1"
+      ]
+    },
+    {
+      "id": "minority-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 29.63789994828403,
+      "retrieved_ids": []
+    },
+    {
+      "id": "minority-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 15007.625699974597,
+      "retrieved_ids": [
+        "st_national_overseas:p8:c1",
+        "minority_scholarship_faq:p3:c1",
+        "st_national_fellowship_scholarship:p9:c2",
+        "minority_scholarship_faq:p2:c1",
+        "pms_sc:p14:c2"
+      ]
+    },
+    {
+      "id": "minority-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 5847.888799849898,
+      "retrieved_ids": [
+        "st_national_overseas:p8:c1",
+        "minority_scholarship_faq:p3:c1",
+        "st_national_fellowship_scholarship:p9:c2",
+        "minority_scholarship_faq:p2:c1",
+        "pms_sc:p14:c2"
+      ]
+    },
+    {
+      "id": "minority-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 75095.97829985432,
+      "retrieved_ids": [
+        "minority_scholarship_faq:p3:c1",
+        "st_national_overseas:p8:c1",
+        "st_national_fellowship_scholarship:p9:c2",
+        "minority_scholarship_faq:p2:c1",
+        "pms_sc:p14:c2"
+      ]
+    },
+    {
+      "id": "minority-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 628.6180000752211,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p21:c1",
+        "csss_2025_26_faq:p6:c1",
+        "minority_scholarship_faq:p7:c2",
+        "st_national_fellowship_scholarship:p20:c9",
+        "minority_scholarship_faq:p7:c3"
+      ]
+    },
+    {
+      "id": "minority-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 10120.313400169834,
+      "retrieved_ids": [
+        "minority_scholarship_faq:p3:c1",
+        "top_class_obc_college_guidelines:p4:c1",
+        "csss_college_university_guidelines:p3:c1",
+        "csss_2025_26_faq:p5:c2",
+        "minority_scholarship_faq:p7:c1"
+      ]
+    },
+    {
+      "id": "minority-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2318.999300012365,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p21:c1",
+        "minority_scholarship_faq:p7:c1",
+        "st_national_fellowship_scholarship:p9:c3",
+        "minority_scholarship_faq:p7:c2",
+        "minority_scholarship_faq:p3:c1"
+      ]
+    },
+    {
+      "id": "minority-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 66355.73889990337,
+      "retrieved_ids": [
+        "minority_scholarship_faq:p7:c2",
+        "st_national_fellowship_scholarship:p9:c3",
+        "st_national_fellowship_scholarship:p21:c1",
+        "minority_scholarship_faq:p7:c1",
+        "minority_scholarship_faq:p3:c1"
+      ]
+    },
+    {
+      "id": "overseas-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 42.07389988005161,
+      "retrieved_ids": [
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p3:c1",
+        "pms_st:p5:c2",
+        "st_national_overseas:p4:c2",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "overseas-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 3663.291599834338,
+      "retrieved_ids": [
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2",
+        "st_national_fellowship_scholarship:p17:c2",
+        "pms_st:p4:c2",
+        "st_national_fellowship_scholarship:p17:c5"
+      ]
+    },
+    {
+      "id": "overseas-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2480.0529999192804,
+      "retrieved_ids": [
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p3:c1",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "overseas-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 61695.27280004695,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_overseas:p3:c1",
+        "pms_st:p5:c2",
+        "st_national_overseas:p1:c2",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "overseas-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 37.824800005182624,
+      "retrieved_ids": [
+        "st_national_overseas:p3:c5",
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2",
+        "st_national_fellowship_scholarship:p20:c3",
+        "csss_2025_26_faq:p2:c1"
+      ]
+    },
+    {
+      "id": "overseas-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 3568.1622000411153,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p4:c1",
+        "st_national_overseas:p7:c1",
+        "pms_st:p4:c2"
+      ]
+    },
+    {
+      "id": "overseas-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2255.210400093347,
+      "retrieved_ids": [
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2",
+        "pms_st:p3:c1",
+        "st_national_overseas:p3:c4",
+        "csss_2025_26_faq:p2:c1"
+      ]
+    },
+    {
+      "id": "overseas-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 40588.426100090146,
+      "retrieved_ids": [
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p3:c4",
+        "pms_st:p3:c1",
+        "csss_2025_26_faq:p2:c1"
+      ]
+    },
+    {
+      "id": "overseas-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 65.67809986881912,
+      "retrieved_ids": [
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p3:c1",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p5:c2",
+        "st_national_fellowship_scholarship:p18:c1"
+      ]
+    },
+    {
+      "id": "overseas-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 4674.455699976534,
+      "retrieved_ids": [
+        "st_national_overseas:p3:c1",
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p4:c1",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p3:c5"
+      ]
+    },
+    {
+      "id": "overseas-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 2230.967399897054,
+      "retrieved_ids": [
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p3:c1",
+        "st_national_fellowship_scholarship:p17:c5",
+        "pms_st:p5:c2",
+        "st_national_overseas:p4:c1"
+      ]
+    },
+    {
+      "id": "overseas-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 30655.7050999254,
+      "retrieved_ids": [
+        "st_national_fellowship_scholarship:p17:c5",
+        "st_national_overseas:p3:c1",
+        "pms_st:p5:c2",
+        "st_national_overseas:p1:c2",
+        "st_national_overseas:p4:c1"
+      ]
+    },
+    {
+      "id": "obc-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 57.203699834644794,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1",
+        "csss_2025_26_faq:p1:c7"
+      ]
+    },
+    {
+      "id": "obc-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 6459.568300051615,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p3:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "obc-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 2621.2514999788254,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p2:c1",
+        "pms_sc:p5:c2"
+      ]
+    },
+    {
+      "id": "obc-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 30458.207900170237,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p2:c1",
+        "pms_sc:p5:c2"
+      ]
+    },
+    {
+      "id": "obc-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 25.90709994547069,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1",
+        "top_class_obc_college_guidelines:p3:c1"
+      ]
+    },
+    {
+      "id": "obc-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "latency_ms": 3923.4817000105977,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p3:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "obc-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "latency_ms": 1901.3612000271678,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p3:c1",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "obc-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 41658.10150001198,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p3:c1",
+        "top_class_obc_college_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "obc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 46.260799979791045,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1",
+        "csss_college_university_guidelines:p1:c5"
+      ]
+    },
+    {
+      "id": "obc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 3074.8671998735517,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p3:c1",
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1",
+        "top_class_obc_college_guidelines:p3:c3",
+        "top_class_obc_college_guidelines:p1:c1"
+      ]
+    },
+    {
+      "id": "obc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 2072.9863001033664,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p2:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p3:c1"
+      ]
+    },
+    {
+      "id": "obc-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 26791.956200031564,
+      "retrieved_ids": [
+        "top_class_obc_college_guidelines:p1:c4",
+        "top_class_obc_college_guidelines:p2:c1",
+        "top_class_obc_college_guidelines:p1:c1",
+        "top_class_obc_college_guidelines:p1:c2",
+        "top_class_obc_college_guidelines:p3:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-en",
+      "language": "en",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 39.705999894067645,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p7:c8",
+        "csss_2025_26_faq:p2:c4",
+        "csss_2025_26_faq:p6:c1",
+        "csss_college_university_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-en",
+      "language": "en",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2706.8571001291275,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "pms_sc:p8:c1",
+        "pms_sc:p13:c1",
+        "pms_sc:p18:c1",
+        "pms_sc:p4:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-en",
+      "language": "en",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 2222.400499973446,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c4",
+        "csss_2025_26_faq:p2:c4",
+        "csss_college_university_guidelines:p2:c2",
+        "csss_college_university_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-en",
+      "language": "en",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 31094.22630001791,
+      "retrieved_ids": [
+        "csss_college_university_guidelines:p2:c2",
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p2:c4",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi",
+      "language": "hi",
+      "method": "bm25",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 24.8114001005888,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p1:c1",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p4:c2"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi",
+      "language": "hi",
+      "method": "vector",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2691.6100000962615,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "pms_sc:p14:c1",
+        "pms_sc:p4:c1",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p4:c2"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi",
+      "language": "hi",
+      "method": "hybrid",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 2022.1806999761611,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p1:c4",
+        "csss_2025_26_faq:p3:c3",
+        "csss_college_university_guidelines:p1:c1",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_2025_26_faq:p4:c2"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi",
+      "language": "hi",
+      "method": "hybrid_rerank",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "latency_ms": 26611.256800126284,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p4:c2",
+        "csss_college_university_guidelines:p1:c1",
+        "csss_2025_26_faq:p4:c2"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi-Latn",
+      "language": "hi-Latn",
+      "method": "bm25",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "latency_ms": 14.41750000230968,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_college_university_guidelines:p2:c2",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p1:c1",
+        "csss_college_university_guidelines:p2:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi-Latn",
+      "language": "hi-Latn",
+      "method": "vector",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "latency_ms": 3138.245200039819,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_2025_26_faq:p5:c2",
+        "pms_sc:p14:c1",
+        "csss_college_university_guidelines:p2:c1",
+        "pms_sc:p4:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 2557.955300202593,
+      "retrieved_ids": [
+        "csss_2025_26_faq:p3:c3",
+        "csss_college_university_guidelines:p2:c2",
+        "csss_college_university_guidelines:p2:c1",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p1:c1"
+      ]
+    },
+    {
+      "id": "csss-renewal-hi-Latn",
+      "language": "hi-Latn",
+      "method": "hybrid_rerank",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "latency_ms": 28338.112500030547,
+      "retrieved_ids": [
+        "csss_college_university_guidelines:p2:c2",
+        "csss_2025_26_faq:p3:c3",
+        "csss_college_university_guidelines:p2:c1",
+        "csss_2025_26_faq:p1:c4",
+        "csss_college_university_guidelines:p1:c1"
+      ]
+    }
+  ]
+}
