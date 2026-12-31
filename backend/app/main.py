@@ -13,6 +13,7 @@ from app.api.routers import (
     retrieval,
 )
 from app.core.config import settings
+from app.routers import chat, traces
 
 
 @asynccontextmanager
@@ -49,6 +50,8 @@ app.include_router(retrieval.router, prefix=settings.api_v1_prefix)
 app.include_router(documents.router, prefix=settings.api_v1_prefix)
 app.include_router(citations.router, prefix=settings.api_v1_prefix)
 app.include_router(eligibility.router, prefix=settings.api_v1_prefix)
+app.include_router(chat.router, prefix=settings.api_v1_prefix)
+app.include_router(traces.router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/")

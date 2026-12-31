@@ -159,6 +159,16 @@ def test_post_chat_stream_returns_ordered_sse_events(monkeypatch):
     assert event_names[-2:] == ["citations", "final"]
 
 
+def test_application_registers_chat_and_trace_routes():
+    from app.main import app
+
+    paths = set(app.openapi()["paths"])
+
+    assert "/api/v1/chat" in paths
+    assert "/api/v1/chat/stream" in paths
+    assert "/api/v1/traces/report" in paths
+
+
 def test_chat_endpoint_returns_429_after_session_request_limit(monkeypatch):
     from app.core.rate_limiter import InMemoryRateLimiter
     from app.routers import chat as chat_router
