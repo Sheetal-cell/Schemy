@@ -255,6 +255,8 @@ describe('SchemeGuide Integrated Frontend Journeys', () => {
     expect(screen.getAllByText(/9\/30/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText(/p50 0\.164 ms/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/Track C Security, Verifier & Pipeline Latency/i)).toBeInTheDocument()
+    expect(screen.getByText(/Track A Live Multilingual Retrieval Benchmark/i)).toBeInTheDocument()
+    expect(screen.getByText('0.2556')).toBeInTheDocument()
     expect(screen.getByText('26 / 26')).toBeInTheDocument()
     expect(screen.getByText('10 / 10')).toBeInTheDocument()
     expect(screen.getByText(/AMD Ryzen 7 7735HS/i)).toBeInTheDocument()

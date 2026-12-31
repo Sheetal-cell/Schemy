@@ -150,6 +150,51 @@ const TRACK_C_STAGE_LATENCY = [
   { stage: 'engine', p50: 0.075, p95: 0.142 },
 ]
 
+const TRACK_A_METHODS = [
+  {
+    method: 'BM25',
+    recallPct: 37.5,
+    mrrScaled: 16.6,
+    recallText: '37.5%',
+    mrrText: '0.1660',
+    p50: '39.5 ms',
+    p95: '531.4 ms',
+  },
+  {
+    method: 'Vector (E5-small)',
+    recallPct: 37.5,
+    mrrScaled: 16.7,
+    recallText: '37.5%',
+    mrrText: '0.1667',
+    p50: '3,923.5 ms',
+    p95: '15,007.6 ms',
+  },
+  {
+    method: 'Hybrid (BM25 + Vector)',
+    recallPct: 50.0,
+    mrrScaled: 22.4,
+    recallText: '50.0%',
+    mrrText: '0.2243',
+    p50: '2,073.0 ms',
+    p95: '3,235.1 ms',
+  },
+  {
+    method: 'Hybrid + BGE Rerank',
+    recallPct: 50.0,
+    mrrScaled: 25.6,
+    recallText: '50.0%',
+    mrrText: '0.2556',
+    p50: '41,658.1 ms',
+    p95: '110,071.1 ms',
+  },
+] as const
+
+const TRACK_A_LANGUAGES = [
+  { lang: 'English (en)', recall: '62.5%', mrr: '0.3625', tone: 'eligible' as const },
+  { lang: 'Roman Hindi (hi-Latn)', recall: '62.5%', mrr: '0.3167', tone: 'accent' as const },
+  { lang: 'Hindi Devanagari (hi)', recall: '25.0%', mrr: '0.0875', tone: 'needsInfo' as const },
+] as const
+
 export default function EvaluationPage(): React.ReactElement {
   const { t } = useTranslation()
   const themeMode = useUiStore((s) => s.themeMode)
@@ -389,6 +434,101 @@ export default function EvaluationPage(): React.ReactElement {
               </tr>
             </tbody>
           </table>
+        </CardContent>
+      </Card>
+
+      {/* Track A Live Multilingual Retrieval Benchmark (PR #23) */}
+      <Card className="overflow-hidden">
+        <CardHeader className="space-y-1 border-b border-border-subtle pb-4">
+          <div className="flex items-center gap-2">
+            <FileCheck2 className="h-4 w-4 text-accent-blue" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-ink-primary">
+              {t('eval.trackASectionTitle')}
+            </h2>
+          </div>
+          <p className="text-xs text-ink-secondary">{t('eval.trackASectionDesc')}</p>
+        </CardHeader>
+        <CardContent className="space-y-5 p-5">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[580px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-border-subtle bg-bg-subtle/60 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="px-4 py-2.5">{t('eval.colMethod')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('eval.colRecall5')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('eval.colMrr5')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('eval.colP50')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('eval.colP95')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle text-xs sm:text-sm">
+                {TRACK_A_METHODS.map((row) => (
+                  <tr key={row.method} className="hover:bg-bg-subtle/40">
+                    <td className="px-4 py-2.5 font-medium text-ink-primary">{row.method}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-ink-primary">
+                      {row.recallText}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-ink-secondary">
+                      {row.mrrText}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-ink-secondary">{row.p50}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-ink-secondary">{row.p95}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                {t('eval.trackAChartTitle')}
+              </h3>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={[...TRACK_A_METHODS]}
+                    margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                    <XAxis dataKey="method" tick={{ fontSize: 10, fill: tickColor }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: tickColor }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Bar
+                      dataKey="recallPct"
+                      name="Recall@5 (%)"
+                      fill={primaryBar}
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="mrrScaled"
+                      name="MRR@5 (×100)"
+                      fill={accentBlueBar}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 lg:col-span-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                {t('eval.trackALangHeading')}
+              </h3>
+              {TRACK_A_LANGUAGES.map((item) => (
+                <div
+                  key={item.lang}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-bg-canvas px-3.5 py-2.5 text-xs"
+                >
+                  <span className="font-medium text-ink-primary">{item.lang}</span>
+                  <div className="flex items-center gap-2 font-mono">
+                    <Badge tone={item.tone}>Recall {item.recall}</Badge>
+                    <span className="text-ink-secondary">MRR {item.mrr}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </CardContent>
       </Card>
 
