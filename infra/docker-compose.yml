@@ -4,16 +4,16 @@ services:
     container_name: schemeguide-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: schemeguide
-      POSTGRES_USER: schemeguide
-      POSTGRES_PASSWORD: schemeguide_dev
+      POSTGRES_DB: ${POSTGRES_DB:-schemeguide}
+      POSTGRES_USER: ${POSTGRES_USER:-schemeguide}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - schemeguide_pgdata:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U schemeguide -d schemeguide"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-schemeguide} -d ${POSTGRES_DB:-schemeguide}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -29,7 +29,7 @@ services:
       APP_ENV: local
       API_V1_PREFIX: /api/v1
       MOCK_MODE: "1"
-      DATABASE_URL: postgresql+psycopg://schemeguide:schemeguide_dev@db:5432/schemeguide
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-schemeguide}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-schemeguide}
       LLM_PROVIDER: ollama
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       OLLAMA_MODEL: qwen2.5:7b
