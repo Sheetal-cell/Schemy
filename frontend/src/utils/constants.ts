@@ -48,7 +48,7 @@ export const INDIAN_STATES_AND_UTS: readonly string[] = [
   'West Bengal',
 ]
 
-export const PROFILE_CATEGORIES = ['GEN', 'OBC', 'SC', 'ST', 'EWS'] as const
+export const PROFILE_CATEGORIES = ['GEN', 'OBC', 'EBC', 'DNT', 'SC', 'ST', 'EWS'] as const
 export const PROFILE_GENDERS = ['female', 'male', 'other'] as const
 export const PROFILE_CLASS_LEVELS = ['class_10', 'class_12', 'ug', 'pg', 'diploma'] as const
 export const PROFILE_INSTITUTION_TYPES = ['government', 'private', 'aided'] as const

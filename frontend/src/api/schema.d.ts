@@ -26,7 +26,7 @@ export interface HealthResponse {
 }
 
 /** `backend/app/schemas/profile.py` (14 fields) */
-export type ProfileCategory = 'GEN' | 'OBC' | 'SC' | 'ST' | 'EWS'
+export type ProfileCategory = 'GEN' | 'OBC' | 'EBC' | 'DNT' | 'SC' | 'ST' | 'EWS'
 export type ProfileGender = 'female' | 'male' | 'other'
 export type ProfileClassLevel = 'class_10' | 'class_12' | 'ug' | 'pg' | 'diploma'
 export type ProfileInstitutionType = 'government' | 'private' | 'aided'
