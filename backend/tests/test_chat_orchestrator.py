@@ -122,6 +122,23 @@ def test_hindi_request_keeps_ui_language_for_answer():
     assert "प्रोफ़ाइल पात्र है" in final["answer_text"]
 
 
+def test_chat_llm_wall_time_cap_starts_when_request_runs(monkeypatch):
+    from app.core import caps
+
+    clock = [0.0]
+    monkeypatch.setattr(caps.time, "monotonic", lambda: clock[0])
+    orchestrator = ChatOrchestrator()
+    clock[0] = 21.0
+
+    events = list(orchestrator.run(make_request(profile=complete_profile())))
+
+    assert events[-1].event == "final"
+    assert not any(
+        event.event == "error" and event.data.get("code") == "LLM_UNAVAILABLE"
+        for event in events
+    )
+
+
 def make_test_client(monkeypatch):
     app = FastAPI()
     app.include_router(chat_router.router, prefix="/api/v1")
