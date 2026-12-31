@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   /* Backgrounds — soft lilac-warm off-white surfaces */
   --sg-bg-canvas: #faf8fc;
   --sg-bg-surface: #ffffff;
@@ -66,6 +67,7 @@
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   /* Backgrounds — Option 3: Pure Carbon & Matte Graphite */
   --sg-bg-canvas: #0c0c0e;
   --sg-bg-surface: #16161a;

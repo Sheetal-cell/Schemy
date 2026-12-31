@@ -90,17 +90,45 @@ export function SlotPrompt({
     }
   }
 
+  const formatAnswerForParser = (raw: string): string => {
+    // Keep submitted chat text aligned with backend `answer_parser.py` synonyms across EN/HI.
+    switch (raw) {
+      case 'class_10':
+        return `${t('profile.options.class_10')} (class 10)`
+      case 'class_12':
+        return `${t('profile.options.class_12')} (class 12)`
+      case 'ug':
+        return t('profile.options.ug')
+      case 'pg':
+        return t('profile.options.pg')
+      case 'aided':
+        return 'aided'
+      case 'true':
+        return t('profile.options.yes')
+      case 'false':
+        return t('profile.options.no')
+      default:
+        return raw
+    }
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!localText.trim()) return
     const fieldLabel = profileField
       ? t(`profile.fields.${profileField}`)
       : rawFieldName || 'detail'
-    onApplyAndRecheck(`${fieldLabel}: ${localText}`)
+    onApplyAndRecheck(`${fieldLabel}: ${formatAnswerForParser(localText)}`)
   }
 
   const selectOptions = React.useMemo(() => {
-    if (slot.options?.length) return slot.options
+    if (slot.options?.length) {
+      return slot.options.map((opt) =>
+        typeof opt === 'string'
+          ? { value: opt, label: t(`profile.options.${opt}`, { defaultValue: opt }) }
+          : opt,
+      )
+    }
     switch (profileField) {
       case 'category':
         return PROFILE_CATEGORIES.map((c) => ({ value: c, label: c }))

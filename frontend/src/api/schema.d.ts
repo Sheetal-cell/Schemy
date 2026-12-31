@@ -163,7 +163,7 @@ export interface SlotQuestionPayload {
   question: string
   input_type?: 'number' | 'select' | 'boolean' | 'text'
   reason?: string
-  options?: Array<{ value: string; label: string }>
+  options?: Array<string | { value: string; label: string }>
 }
 
 export interface ChatFinal {

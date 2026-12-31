@@ -9,7 +9,7 @@ export interface SelectOption {
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string
-  options: readonly SelectOption[]
+  options: readonly (SelectOption | string)[]
   placeholder?: string
   hint?: string
 }
@@ -18,6 +18,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, options, placeholder, hint, id, ...props }, ref) => {
     const generatedId = React.useId()
     const selectId = id ?? generatedId
+    const normalizedOptions = React.useMemo<SelectOption[]>(
+      () =>
+        options.map((opt) =>
+          typeof opt === 'string' ? { value: opt, label: opt } : opt,
+        ),
+      [options],
+    )
 
     return (
       <div className="flex flex-col gap-1.5">
@@ -37,9 +44,17 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             )}
             {...props}
           >
-            {placeholder && <option value="">{placeholder}</option>}
-            {options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
+            {placeholder && (
+              <option value="" className="bg-bg-surface text-ink-primary">
+                {placeholder}
+              </option>
+            )}
+            {normalizedOptions.map((opt) => (
+              <option
+                key={opt.value}
+                value={opt.value}
+                className="bg-bg-surface text-ink-primary"
+              >
                 {opt.label}
               </option>
             ))}
